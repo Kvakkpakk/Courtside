@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <title>Play COURTSIDE</title>
+  </head>
+  <body>
+    <header class="top-bar">
+      <h1 class="site-title">COURTSIDE</h1>
+    </header>
+    <main>
+      <p id="menu-message" class="start-page__message" aria-live="polite"></p>
+      <nav aria-label="Game menu" class="main-menu">
+        <button id="new-game-button" type="button" class="main-menu__button">
+          New game
+        </button>
+        <button
+          id="load-save-button"
+          type="button"
+          class="main-menu__button"
+          disabled
+          title="Coming later"
+        >
+          Load save
+        </button>
+        <button
+          id="settings-button"
+          type="button"
+          class="main-menu__button"
+          disabled
+          title="Coming later"
+        >
+          Settings
+        </button>
+        <button id="clear-saves-button" type="button" class="main-menu__button">
+          Delete all saves
+        </button>
+      </nav>
+    </main>
+    <footer>
+      <p>Student project, not an official or affiliated website.</p>
+    </footer>
+    <script type="module" src="./js/newGame.js"></script>
+  </body>
+</html>

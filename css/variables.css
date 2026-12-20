@@ -1,0 +1,29 @@
+:root {
+  --color-custom-bg: #111315;
+  --color-custom-text: #f6efe5;
+  --color-custom-surface: #1d2022;
+  --color-custom-accent: #f58a38;
+  --color-hover-accent: color-mix(
+    in srgb,
+    var(--color-custom-accent) 15%,
+    transparent
+  );
+
+  --font-heading: Nunito, Arial, sans-serif;
+  --font-body: Nunito, Arial, sans-serif;
+
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: clamp(2rem, 10vw, 4rem);
+
+  --border-radius-sm: 12px;
+
+  --layout-max-width: 85rem;
+}

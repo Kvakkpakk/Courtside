@@ -1,0 +1,29 @@
+.main-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  max-width: 24rem;
+}
+.main-menu__button {
+  color: var(--color-custom-text);
+  background-color: var(--color-custom-bg);
+  border: 2px solid var(--color-custom-accent);
+  border-radius: var(--border-radius-sm);
+  padding: var(--space-md);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.main-menu__button:hover {
+  background-color: var(--color-hover-accent);
+}
+
+.main-menu__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.start-page__message {
+  margin-bottom: var(--space-md);
+}

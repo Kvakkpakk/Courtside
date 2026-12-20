@@ -1,0 +1,70 @@
+.player-table-wrapper {
+  overflow-x: auto;
+}
+
+.player-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.player-table__sort-button {
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  position: relative;
+}
+
+.player-table__sort-button::after {
+  position: absolute;
+  left: 100%;
+  content: "\00a0↕";
+}
+
+th[aria-sort="ascending"] .player-table__sort-button::after {
+  content: "\00a0↑";
+}
+th[aria-sort="descending"] .player-table__sort-button::after {
+  content: "\00a0↓";
+}
+th[aria-sort] .player-table__sort-button {
+  color: var(--color-custom-accent);
+}
+
+.player-table th {
+  padding: var(--space-sm);
+  text-align: center;
+  background-color: var(--color-custom-surface);
+  border-bottom: 1px solid;
+}
+
+abbr {
+  text-decoration: none;
+}
+
+.player-table td {
+  padding: var(--space-sm);
+  text-align: center;
+}
+.player-table th:nth-child(2),
+.player-table th:nth-child(3),
+.player-table td:nth-child(2),
+.player-table td:nth-child(3) {
+  text-align: left;
+}
+
+.player-table tbody tr:nth-child(even) {
+  background-color: var(--color-custom-surface);
+}
+
+.player-table tbody tr:hover {
+  background-color: var(--color-hover-accent);
+}
+
+@media (min-width: 48rem) {
+  .player-table td {
+    padding: var(--space-md);
+  }
+}

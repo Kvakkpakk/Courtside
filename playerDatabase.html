@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <title>Player Database</title>
+  </head>
+  <body>
+    <header class="top-bar">
+      <p class="site-title">COURTSIDE</p>
+      <nav aria-label="Page navigation">
+        <a class="top-bar__link" href="./index.html">Main menu</a>
+      </nav>
+    </header>
+    <main>
+      <h1>Player database</h1>
+      <search class="player-database__controls">
+        <input
+          type="search"
+          id="search-input"
+          class="player-database__search"
+          placeholder="Search first or last name"
+          aria-label="Search first or last name"
+        />
+        <fieldset class="position-filter" aria-label="Filter by position">
+          <input
+            type="checkbox"
+            class="position-checkbox"
+            id="position-pg"
+            value="pg"
+          />
+          <label for="position-pg">PG</label>
+
+          <input
+            type="checkbox"
+            class="position-checkbox"
+            id="position-sg"
+            value="sg"
+          />
+          <label for="position-sg">SG</label>
+
+          <input
+            type="checkbox"
+            class="position-checkbox"
+            id="position-sf"
+            value="sf"
+          />
+          <label for="position-sf">SF</label>
+
+          <input
+            type="checkbox"
+            class="position-checkbox"
+            id="position-pf"
+            value="pf"
+          />
+          <label for="position-pf">PF</label>
+
+          <input
+            type="checkbox"
+            class="position-checkbox"
+            id="position-c"
+            value="c"
+          />
+          <label for="position-c">C</label>
+        </fieldset>
+      </search>
+      <div class="player-table-wrapper">
+        <table class="player-table">
+          <thead class="player-table__head">
+            <tr>
+              <th scope="col" aria-label="Select player"></th>
+              <th scope="col">
+                <button
+                  class="player-table__sort-button"
+                  type="button"
+                  data-sort="firstName"
+                >
+                  First name
+                </button>
+              </th>
+              <th scope="col">
+                <button
+                  class="player-table__sort-button"
+                  type="button"
+                  data-sort="lastName"
+                >
+                  Last name
+                </button>
+              </th>
+              <th scope="col">
+                <button
+                  class="player-table__sort-button"
+                  type="button"
+                  data-sort="positions"
+                >
+                  <abbr title="Position">POS</abbr>
+                </button>
+              </th>
+              <th scope="col">
+                <button
+                  class="player-table__sort-button"
+                  type="button"
+                  data-sort="age"
+                >
+                  Age
+                </button>
+              </th>
+              <th scope="col">
+                <button
+                  class="player-table__sort-button"
+                  type="button"
+                  data-sort="outsideShooting"
+                >
+                  <abbr title="Outside shooting">OSH</abbr>
+                </button>
+              </th>
+              <th scope="col">
+                <button
+                  class="player-table__sort-button"
+                  type="button"
+                  data-sort="insideShooting"
+                >
+                  <abbr title="Inside shooting">ISH</abbr>
+                </button>
+              </th>
+              <th scope="col">
+                <button
+                  class="player-table__sort-button"
+                  type="button"
+                  data-sort="passing"
+                >
+                  <abbr title="Passing">PAS</abbr>
+                </button>
+              </th>
+              <th scope="col">
+                <button
+                  class="player-table__sort-button"
+                  type="button"
+                  data-sort="rebounding"
+                >
+                  <abbr title="Rebounding">REB</abbr>
+                </button>
+              </th>
+              <th scope="col">
+                <button
+                  class="player-table__sort-button"
+                  type="button"
+                  data-sort="perimeterDefense"
+                >
+                  <abbr title="Perimeter defense">PD</abbr>
+                </button>
+              </th>
+              <th scope="col">
+                <button
+                  class="player-table__sort-button"
+                  type="button"
+                  data-sort="interiorDefense"
+                >
+                  <abbr title="Interior defense">ID</abbr>
+                </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="player-database-table-body"></tbody>
+        </table>
+      </div>
+    </main>
+    <footer>
+      <p>Student project, not an official or affiliated website.</p>
+    </footer>
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
