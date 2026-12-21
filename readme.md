@@ -1,36 +1,21 @@
-# Courtside
+# Planned features
 
-## Description
+Things we have talked about and decided on, but not built yet. One file per part of the game. When something is built, move it out of its file (or delete the line).
 
-Courtside is the start of a basketball management game. You start a new game, which generates 30 fictional players, and browse them in a player database where you can search by name, filter by position and sort by any column. Each game is saved in your browser (localStorage) in one of three save slots.
+- [league.md](league.md): circuit, tournaments, cup, draft, trades, salary cap, free agency
+- [players.md](players.md): progression, potential, mentors, relationships, contracts, loadout
+- [match.md](match.md): possessions, cards, openness, defense, stamina, play-by-play
+- [world.md](world.md): fictional academies, classes, academy leaders
+- [media.md](media.md): newspapers, journalists, the rumor mill
+- [relationships.md](relationships.md): friendship, rivalry, ambitions (staged, later)
+- [coaching.md](coaching.md): coach reputation, morale, loadout swaps, coach AI
+- [technical.md](technical.md): saves, tuning, packaging, UI work
 
-## Links
+## Conflicts between the gameplay notes and the card design
+- **Play call vs cards.** Decided: the card design wins. The ball handler chooses Shoot, Pass or Drive. Lines in match.md about picking a play that fills slots are the older model.
+- **3 slots vs 4 playtypes.** Decided: 3 shared slots.
+- **How a playtype is learned.** Decided: the swap (3 tournaments, 4 for older players, mentor cuts one). The training bar model in players.md is the older model.
+- **Defense.** Undecided. Notes: no per-possession defensive calls, only schemes at quarter breaks. Cards: a double team as a defensive option read through defensive IQ. It can end up as a scheme option or a recovery choice.
+- **Playtype list.** Open. Current: isolation, pick and roll (handler), low post, spot-up, cutter, screener, roller, popper, off-screen shooter, transition runner. Three-point in the notes means spot-up.
 
-- GitHub repository: 
-- Deployment: 
-
-## Disclaimer
-
-This is a student project created for educational purposes and is not an official or affiliated website.
-
-## Baseline
-
-To get a quicker start, I copied files from other assignments this semester to use as a baseline.
-
-## Use of AI
-
-I used Claude (Anthropic) during this project. It helped compile and verify the player-name database (see data credits), explained JavaScript concepts, reviewed my code for bugs, and suggested code for the save-storage module, the new-game handler, the table-rendering function, the position filtering, the sorting, the delete-all-saves function and the filter helper functions. The player generator, configuration, page structure, search filtering and the rest of the code were written by me, with Claude's review and hints.
-
-I also used the AI in Figma to make design frames based on my descriptions.
-
-## Data credits
-
-Name pools for the Courtside player generator, grouped by region.
-
-Sources: the CC0 "Popular Names by Country Dataset" (Wikipedia lists, 2023) and names added with AI assistance (Claude). The names were checked against "names-dataset", an open-source Python package with statistics on about 1 million surnames and 700,000 first names, including the countries where each name is most common. Pacific names were checked against web sources.
-
-Players are fictional; regions are a technical grouping only.
-
-## Font credits
-
-The font is Nunito, used under the SIL Open Font License 1.1. The license text is included in `assets/fonts/NunitoOFL.txt`.
+Each line is either **Decided** (we agreed on it) or **Open** (a question we still have to answer).
