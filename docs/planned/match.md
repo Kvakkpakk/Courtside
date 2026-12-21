@@ -95,6 +95,7 @@
 - Decided: the overview shows stamina. Clicking a player shows his cards plus a summary of his defender.
 - Decided: stamina for both sides is a ring or bar around the pieces: green when high, yellow when medium, red when low.
 - Decided: the density is learnable, as in Slay the Spire.
+- Built (match.html): a team, a set (ranked by fit) and a ball handler are chosen at the top, and a half court shows the five in their zones. The default cards are Shoot and Pass. Shoot changes version with the handler's zone (three-point shot, mid-range shot, finish at the rim, in `data/match/shootVersions.js`). The handler's on-ball loadout cards (isolation, pick and roll, low post) appear as cards, passive ones do not. Pass rolls vision (seeded by team, set and possession, so the same possession gives the same roll), shows the roll label and only the teammates seen, then a confirm step shows the pass difficulty label. Every choice only writes a line to "What happened" for now, there is no outcome, defense or clock yet. The ball handler defaults to the first slot, the page does not yet pick the likeliest handler.
 
 ## Defensive breakdowns
 - Decided: when a play beats the primary defender, he chooses a recovery option from the decision engine:

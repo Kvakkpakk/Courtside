@@ -21,6 +21,9 @@
 - Decided: poor results raise the chance a leader gets fired.
 - Decided: a leader leaves when a coaching job opens in the league. The highest-scoring leaders become candidates.
 
+## Names (to fix when the academies are in place)
+- Open: the name generator picks one of 13 regions uniformly per player, so about 46% of names are European. When the academies are built, take the name region from the academy grouping (or use `REGION_WEIGHTS`), so names follow where a player came from.
+
 ## Depends on
 - A draft system (see league.md). The academy score needs draft results.
 - Coaches (see coaching.md), since leaders move into coaching jobs.

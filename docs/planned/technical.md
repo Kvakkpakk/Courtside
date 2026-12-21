@@ -30,9 +30,22 @@
 - Teams and coaches create the vacancies. "A leader leaves when a coaching job opens" needs teams with coaching staff, so a coaching staff system comes first.
 - A fictional league name is still to be chosen.
 
+## To do: everything that runs over time
+Nothing in the game changes after generation yet. These all depend on a season loop and come as one block:
+- Progression Break payouts (stat bars filled by minutes played in official games).
+- Rolls that scale with the gap to the ceiling (diminishing returns).
+- The maxed marker, and maintenance training for a maxed or declining stat.
+- Yearly decline by stat type (athletic, skill, iq).
+- The draft (2 rounds, 32 picks, from a larger eligible class).
+- Academy classes and rookie generation (7 academies, recruiting attribute sets the prospect pool).
+- Retirements and players leaving the league (about 15 to 20 exits a year was the working number).
+- The pool's persistence rule: some undrafted players stay in the pool, weighted to the better ones, personality may decide.
+- Team labels and ceilings over time: labels are always computed from the live roster (`getTeamProfiles`), so they follow automatically. Ceilings are fixed per player for now, check whether they should move with development.
+
 ## UI work not done
 - Grouped columns in the player table, once the stat list is settled.
-- Match page updated to the new card model.
+- Team column and a team page in the player database, showing the `getTeamProfiles` labels (age, strength, star power), and a free-agent indicator for the pool players (`teamId` is null).
+- Match page: the card model is built (set, ball handler, Shoot version, loadout cards, Pass with vision roll and confirm step). Still missing: what a choice does (no outcome yet), defenders, the clock, the rest of the match format.
 - A coaching screen.
 - A way into `match.html`, which nothing links to yet.
 

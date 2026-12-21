@@ -86,3 +86,137 @@
 .option-form__status {
   min-height: 1.5em;
 }
+
+.match-message {
+  font-size: var(--text-lg);
+}
+
+.match-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.match-setup__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.match-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+}
+
+.match-field select {
+  padding: var(--space-sm);
+  color: var(--color-custom-text);
+  background-color: var(--color-custom-surface);
+  border: 2px solid var(--color-custom-accent);
+  border-radius: var(--border-radius-sm);
+  font: inherit;
+}
+
+.match-board {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+  align-items: flex-start;
+}
+
+.court {
+  width: 100%;
+  max-width: 37.5rem;
+  background-color: var(--color-custom-surface);
+  border: 2px solid var(--color-custom-accent);
+  border-radius: var(--border-radius-sm);
+}
+
+.court__player circle {
+  fill: var(--color-custom-bg);
+  stroke: var(--color-custom-text);
+  stroke-width: 2;
+}
+
+.court__player text {
+  fill: var(--color-custom-text);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.court__player--handler circle {
+  fill: var(--color-custom-accent);
+  stroke: var(--color-custom-accent);
+}
+
+.court__player--handler text {
+  fill: var(--color-custom-bg);
+}
+
+.slot-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  list-style: none;
+  padding: 0;
+}
+
+.slot-list__handler {
+  font-weight: 800;
+  color: var(--color-custom-accent);
+}
+
+.option-card__extra {
+  font-size: var(--text-sm);
+  font-weight: 800;
+  color: var(--color-custom-accent);
+}
+
+.option-card__input:checked + .option-card__body .option-card__extra {
+  color: var(--color-custom-bg);
+}
+
+.match-actions {
+  display: flex;
+  gap: var(--space-md);
+}
+
+.match-button {
+  padding: var(--space-sm) var(--space-lg);
+  color: var(--color-custom-bg);
+  background-color: var(--color-custom-accent);
+  border: 2px solid var(--color-custom-accent);
+  border-radius: var(--border-radius-sm);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.match-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.match-button--secondary {
+  color: var(--color-custom-text);
+  background-color: transparent;
+}
+
+.pass-section,
+.match-log-section {
+  margin-top: var(--space-lg);
+}
+
+.match-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding-left: var(--space-lg);
+}
+
+[hidden] {
+  display: none !important;
+}

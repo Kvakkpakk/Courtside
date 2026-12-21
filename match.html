@@ -15,19 +15,69 @@
     </header>
     <main>
       <h1>Match</h1>
-      <form id="option-form" class="option-form">
-        <fieldset class="option-group">
-          <legend class="option-group__title">Default options</legend>
-          <div id="default-card-list" class="option-group__cards"></div>
-        </fieldset>
-        <fieldset class="option-group">
-          <legend class="option-group__title">Extra options</legend>
-          <div id="extra-card-list" class="option-group__cards"></div>
-        </fieldset>
-        <p id="selected-option" class="option-form__status" aria-live="polite">
-          Choose an option.
-        </p>
-      </form>
+      <p id="match-message" class="match-message" hidden></p>
+
+      <div id="match-content" hidden>
+        <section class="match-setup" aria-labelledby="setup-title">
+          <h2 id="setup-title" class="option-group__title">Set</h2>
+          <div class="match-setup__controls">
+            <label class="match-field">
+              <span>Team</span>
+              <select id="team-select"></select>
+            </label>
+            <label class="match-field">
+              <span>Set (fit with the roster)</span>
+              <select id="set-select"></select>
+            </label>
+            <label class="match-field">
+              <span>Ball handler</span>
+              <select id="handler-select"></select>
+            </label>
+          </div>
+          <div class="match-board">
+            <svg id="court" class="court" role="img" aria-label="Half court with the five players in their zones"></svg>
+            <ul id="slot-list" class="slot-list"></ul>
+          </div>
+        </section>
+
+        <form id="option-form" class="option-form">
+          <fieldset class="option-group">
+            <legend id="handler-title" class="option-group__title">Default options</legend>
+            <div id="default-card-list" class="option-group__cards"></div>
+          </fieldset>
+          <fieldset class="option-group">
+            <legend class="option-group__title">Loadout cards</legend>
+            <div id="loadout-card-list" class="option-group__cards"></div>
+          </fieldset>
+          <div class="match-actions">
+            <button id="choose-button" class="match-button" type="submit" disabled>Choose</button>
+          </div>
+        </form>
+
+        <section id="pass-section" class="pass-section" aria-labelledby="pass-title" hidden>
+          <h2 id="pass-title" class="option-group__title">Pass</h2>
+          <p id="vision-result" class="option-form__status" aria-live="polite"></p>
+          <form id="target-form" class="option-form">
+            <div id="target-list" class="option-group__cards"></div>
+            <div class="match-actions">
+              <button id="target-continue" class="match-button" type="submit" disabled>Continue</button>
+              <button id="target-back" class="match-button match-button--secondary" type="button">Back</button>
+            </div>
+          </form>
+          <div id="confirm-panel" class="confirm-panel" hidden>
+            <p id="confirm-text" class="option-form__status" aria-live="polite"></p>
+            <div class="match-actions">
+              <button id="confirm-button" class="match-button" type="button">Confirm pass</button>
+              <button id="confirm-back" class="match-button match-button--secondary" type="button">Back</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="match-log-section" aria-labelledby="log-title">
+          <h2 id="log-title" class="option-group__title">What happened</h2>
+          <ol id="match-log" class="match-log" reversed></ol>
+        </section>
+      </div>
     </main>
     <footer>
       <p>Student project, not an official or affiliated website.</p>

@@ -27,7 +27,9 @@ export const decline = {
 };
 
 // Potential grade: the band a stat's hidden ceiling is in. The first band whose min is reached wins.
+// S is above the normal top (89), so only the rare outlier reaches it. It is per stat, like every grade.
 export const POTENTIAL_BANDS = [
+  { grade: "S", min: 90 },
   { grade: "A", min: 82 },
   { grade: "B", min: 74 },
   { grade: "C", min: 66 },

@@ -1,0 +1,97 @@
+# Players
+
+## Attributes
+- Decided: 17 stats are in the game now (see `data/playerConfig.js`). Rebounding is split into offensive and defensive rebounding.
+- Decided: overalls stay "flat", and specialties should stand out.
+- Decided: off the dribble sets the size of the penalty relative to catch and shoot. Elite creators have a small penalty.
+- Open: grouped columns in the player table, waiting until the stat list is settled.
+- Open: what shot IQ does exactly. The idea is the same role as pass IQ: spotting and choosing a good shot (see match.md).
+
+## Progression
+- Decided: per-stat bars filled by minutes played.
+- Decided: age sets the bar size and the roll quality.
+- Decided: potential grade A to F per stat.
+- Decided: involvement scales progression, so decoys don't farm minutes.
+- Decided (Ola): progression and maintenance come only from official games, not from practice or the gym. A stat develops or holds in proportion to its impact on the court, so a stat that is used a lot (a shooter's three) is built or kept faster than one that is not.
+- Decided: a skill that is never used does not develop (for example a hook with no low-post card).
+- Decided: the rating scale stays 25 to 99, and 99 is a limit that almost nobody reaches. A cap that players hit is a problem, so there is no clamp pile-up.
+- Decided: the starting league ("the universe") is a snapshot of players at every career stage. Its normal top is the high 80s for every stat, not just three-point. Players generated later enter young with a lower baseline and earn their way up through development.
+- Decided: a rare outlier can exist, a Jordan-type in one stat. A tiny chance per player (about 0.4%, a config value) pushes one stat to about 90 to 92, a few points above the normal top of the high 80s. The rest of his stats are generated as usual. A league with no outlier is a normal case.
+- Decided and built: the rare outlier is a hidden S grade. `POTENTIAL_BANDS` has a top band, S at 90 and above, above the A band (82 to 88). Normal generation never reaches S, only the outlier does, and an S is per stat (an "S shooter"). It is hidden like every ceiling. Open: it shows when the stat is maxed out (needs the maxed marker). Measured over 300 leagues: S is 0.02% of stat ceilings, about 0.7 players per league. See media.md for the "next S" claims.
+- Built: starting ratings follow age. See the generation model under Built in this section.
+- Decided: each player gets his own peak age, drawn from a range (about 24 to 31, to be tuned), and his growth and decline curve is built around it. A label derived from the peak age (early peaker, standard, late bloomer) is shown on the player card. The cutoffs for the labels go in the config.
+- Decided: growth and decline follow an Aging Profile built from each player's own peak age. G, the total gain to peak, is a share of the distance from the minimum rating to each stat's ceiling, so it is tuned in the config and later by the career simulation.
+- Open: diminishing returns in progression (each point costs more bar the higher the stat). Risk: it rewards spreading points across many stats. The fixes are the minutes-filled bars (an unused skill does not develop) and a potential grade per stat that sets each player's own ceiling.
+- Decided (Ola): the potential grade (A to F) is a hidden ceiling per player per stat, not the size of the gain. Rough bands: A about 82 to 88, B 74 to 81, C 66 to 73, D 58 to 65, F below 58 (to be tuned). A player's gain is the distance from his current rating to his ceiling, so growth varies: a high-floor player has less to grow. Draft prospects are uncertain, "he's a bust" can happen, and scouting, academies and mentors have something to act on.
+- Open: rolls that scale with the distance left to the ceiling would give diminishing returns without a separate rule.
+- Open: when a stat reaches its ceiling the player card shows it as maxed out, which also reveals the ceiling for that stat. A training focus on a maxed stat is flagged at the next Progression Break.
+- Open (Ola's idea): a focus on a maxed or declining stat becomes maintenance for older players (after about 30): the yearly decline on that stat is reduced, for example halved. One focus per player, so the choice is which stat to protect. For a young player still before his decline, a focus on a maxed stat is just flagged as wasted. Maintenance fills with minutes, so a starter protects a stat better than a bench veteran.
+- Open (proposal): decline by stat type. Athletic stats start declining around 31 at 2 to 3 a year, skill stats around 33 at about 1 a year, IQ stats around 34 at 0 to 1 a year. By 38 that is about 15 to 20 lost in athletic stats, 8 to 10 in skill and 3 to 5 in IQ.
+
+### Built: generation model
+- Built: every stat has a hidden ceiling (`ceilings`, from the position's base rating plus a bell variation). The current rating is the ceiling minus what is still to grow at the player's age, minus what age has taken. The ceiling grade bands (A 82+, B 74+, C 66+, D 58+, F) are in `data/player/developmentConfig.js`, with `getPotentialGrade` in `js/generation/development.js`.
+- Built: every stat is scaled so its highest base over the positions is 74, so every stat tops out in the high 80s (the highest normal ceiling in 300 test leagues was 89).
+- Built: each player has a peak age (24 to 31, bell around 27) and a label from it (early peaker 25 and under, late bloomer 29 and over, `getPeakLabel`). Growth runs from age 18 to the peak with a share of the gap drawn per stat (15 to 40%), fast early and slower near the peak.
+- Built: decline after the peak by stat type (`agingType` per stat in `playerConfig.js`): athletic stats start 3 years after the peak and lose 2.5 a year, skill stats start after 5 years and lose 1.5, IQ stats after 6 years and 0.75. In tests, players 34 and older and well past their peak had lost about 15 (athletic), 6 (skill) and 2.5 (IQ) points.
+- Built: the outlier. A 0.4% chance per player that one of his three best stats gets a ceiling of 90 to 92. About 0.77 per league, and 46% of leagues have none. Free agents never get one.
+- Not built: the Progression Break that pays out growth, the maxed marker and maintenance, and the player card (peak label, grades). Ceilings are stored in the save but not shown.
+
+## Mentors
+- Decided: bench mentors are allowed ("locker room guys"). No rotation requirement. The cost is salary and a roster slot.
+- Decided: declined veterans are wanted as mentors for what they bring, not for their current rating.
+- Decided: a veteran mentors one rookie at a time, and only a stat where his Highest Historical Stat (HHS) is above the rookie's current stat and his potential grade matches or beats the rookie's.
+- Decided: the mentor speeds up how fast the rookie's targeted bar fills per minute. He doesn't change potential. The boost ends when the link is cut, the mentor retires or is traded.
+- Decided: links can only be reassigned at Progression Breaks.
+- Open (my proposal): a mentor lock for loadout swaps. A mentor only cuts a swap if he stays linked to that player from the start of the swap to the end. Moving him cancels the cut, so one mentor can't be passed around to boost everyone. This reuses the one-mentee rule and the Progression Break rule.
+
+## Relationships
+- Decided: friendship and rivalry should develop. See relationships.md.
+
+## Free agency and contracts (details)
+- Decided: veterans may want longer deals, and giving one is a strategic choice.
+- Open: players rank offers by a utility of money, years, promised minutes, team quality and relationships to other players.
+- Open: signing a rookie long and cheap lets you keep his development surplus until the deal ends, then he renegotiates at his new rating.
+- Decided (Ola): because development comes only from minutes, a good team that stashes young players on its bench loses their growth. Prospects are worth less to a deep team than to a team that can play them, which discourages hoarding and sends prospects to teams that give them minutes.
+- Open: a promised-minutes clause in the contract (talented veterans on the bench paired with high-potential young players).
+- Open: playing time as part of what a player asks for, so benching him has a cost.
+
+## Rolls and decline
+- Decided: when a stat bar fills it resets and rolls again, and it can fill several times in one break. Each stat has its own cap.
+- Decided: one raw seeded draw per (player, roll counter) is turned into +1 to +4 by the stat's own weight table, so switching focus can't find a hidden +4. The result is clamped at the stat cap. Wasting the overflow is the simplest choice.
+- Decided: positions have probability curves instead of hard walls, so a rare "unicorn" is possible.
+- Decided: ratings decline with age through year-end Aging Profile shifts.
+- Open: the weight table (potential, age, position) is tuned by simulating thousands of careers.
+- Open: check that rookies don't reach their stat caps within one or two breaks.
+
+## Contracts and roster
+- Decided: no injuries.
+- Decided: roster size is a config constant. Currently 5 per team, moving to 12 later by editing the roster template in `data/teamConfig.js`.
+
+## Loadout
+- Decided: 3 shared slots per player. Shoot and Pass are default cards and don't use slots.
+- Decided: slot cards are the on-ball playtypes (isolation, pick and roll, low post) and the off-ball passive ones (spot-up, cutter, screener).
+- Decided: off-ball playtypes are passive cards. They never show up as options, they give a bonus when the player is off the ball. Spot-up strengthens catch and shoot, cutter helps a pass into the paint, screener helps the pick and roll.
+- Decided (Ola): on-ball cards are an unlock (without the card the option doesn't appear). Passive cards are a bonus: almost every player can do the role at a baseline (set a screen, cut, spot up), and the card marks the one who does it extra well. A set never needs a specific card to run.
+- Decided: no stat requirement for a card. Low stats just make the card bad.
+- Decided: at generation, cards are picked by weighted random from stat fit, so players don't all become the same. Empty slots are allowed.
+- Decided: swapping a card takes 3 tournaments, or 4 for older players. A mentor active during the swap cuts it by one (no stacking). The old card stays active until the swap is done. One swap at a time per player.
+- Open: the age cutoff for "older". Both costs and the cutoff go in the config.
+- Decided: the pick and roll has separate cards for its other end: roller and popper (pick and pop). They are passive like the other off-ball ones. When the ball handler runs a pick and roll, passing to a roller leads to the layup or dunk context, and passing to a popper leads to catch and shoot.
+- Decided: two more passive playtypes, off-screen shooter and transition runner. Cutter helps a player get open inside, off-screen shooter helps a player get open outside.
+- Open: the playtype list is currently isolation, pick and roll (handler), low post (on-ball), and spot-up, cutter, screener, roller, popper, off-screen shooter, transition runner (passive). Decided: screener stays as its own card. It helps with screens in general, and roller and popper are separate cards that enhance the finish after the screen (a player like Anthony Davis can carry both). Open: how a screener helps an off-screen shooter. One idea is a single screen quality that applies to any screen, pick and roll or off-ball, so a good screener in the lineup raises the openness gain of the shooter coming off it.
+- Decided (Ola): coverage rule, at generation only (the start of the game). Later, a stat only develops by being used and cards change through swaps, so the rule is not needed during play. A player who is very good in a stat has to have a card that uses it, since a stat only gets that good by being used. Built in `loadoutGenerator.js`: after the random pick, the generator looks at the player's best stat among `LOADOUT_COVERAGE_STATS` (the offensive ones). If its rating is at or above `LOADOUT_COVERAGE_MIN_RATING` and no card uses it with weight 0.25 or more, the card with the lowest fit is replaced by a card that does, picked by weighted fit like the first pick, so similar players don't all get the same card. Only the single best stat is covered, and the loadout never changes size. The threshold is 76, between the A band (82) and B (74). Over 300 leagues, 26% of players have such a stat, a card was replaced for about 10%, the best stat was covered for every affected player, and the loadout size shares stayed at the rule-free ones (about 15%, 25%, 60%). Among players whose best stat is three-point, the card held was spot-up for 54%, off-screen shooter 47%, popper 46%, so the cards still vary.
+- Decided (Ola): there will be more cards than the current ten, because cards bring personality to the game. More cards means the random pick covers a given stat less often, so the coverage rule will fire more, and the stat-to-card mapping matters more.
+- Open: card diversity. A lower threshold forces more players into cards by their stats and makes players more alike. Revisit when the card pool is more settled.
+- Open: which card belongs to which stat. The rule now reads it from the playtype weights (a stat counts if its weight in the card is 0.25 or more). It should be defined explicitly when the card pool is settled.
+- Built: playtype definitions (`data/playtypes.js`), loadout constants (`data/loadoutConfig.js`) and generation (`js/loadoutGenerator.js`). Each playtype's fit is a weighted average of the stats it uses, and the pick is weighted random by fit^5. The chance of stopping early grows with each filled slot (0%, 15%, 30% for slots 1 to 3), so some players have only one or two cards. The swap costs and the 30-year age cutoff (placeholder) are in the config but not used yet.
+- Open: tuning. In a test of 300 leagues, 56% of players had at least one on-ball card, point guards mostly isolation and pick and roll (about 45% each), centers mostly low post (41%). The stat weights per playtype are my first guess.
+
+## Stars and specialties (Ola's notes)
+- Decided: overall ratings are flat, but players can stand out in single stats.
+- Decided: high-overall players get a star, and specialties get their own marker (for example a three-point icon for an elite shooter).
+- Decided: the playtype set is finite and small.
+
+## Learning playtypes (older model, superseded by the swap in Loadout)
+- A player's single training focus is either a stat or a playtype slot. A playtype bar fills with minutes, sized by age. When it fills, the playtype is added, replacing one if the player already has four.
+- Mentors can teach playtypes, with the HHS rule carried over.
+- Conflict with the loadout swap above: see README.
