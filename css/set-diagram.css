@@ -1,0 +1,108 @@
+.set-diagram {
+  display: block;
+  width: 100%;
+}
+
+.set-diagram__lines {
+  fill: none;
+  stroke: var(--color-custom-text);
+  stroke-opacity: 0.35;
+  stroke-width: 0.7;
+}
+
+.set-diagram__player--three {
+  fill: var(--color-zone-three);
+}
+
+.set-diagram__player--mid {
+  fill: var(--color-zone-mid);
+}
+
+.set-diagram__player--inside {
+  fill: var(--color-zone-inside);
+}
+
+.set-diagram__label {
+  fill: var(--color-custom-bg);
+  font-size: 3px;
+  font-weight: 800;
+}
+
+.shape-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block: var(--space-md);
+}
+
+.shape-filters__button {
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-custom-text);
+  background-color: transparent;
+  border: 1px solid var(--color-custom-accent);
+  border-radius: var(--border-radius-sm);
+  padding: var(--space-xs) var(--space-sm);
+  cursor: pointer;
+}
+
+.shape-filters__button[aria-pressed="true"] {
+  color: var(--color-custom-bg);
+  background-color: var(--color-custom-accent);
+}
+
+.shape-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.shape-legend__dot {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: var(--space-xs);
+  border-radius: 50%;
+}
+
+.shape-legend__dot--three {
+  background-color: var(--color-zone-three);
+}
+
+.shape-legend__dot--mid {
+  background-color: var(--color-zone-mid);
+}
+
+.shape-legend__dot--inside {
+  background-color: var(--color-zone-inside);
+}
+
+.shape-family {
+  margin-block: var(--space-lg);
+}
+
+.shape-family__title {
+  font-size: var(--text-lg);
+}
+
+.shape-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: var(--space-sm);
+  list-style: none;
+}
+
+.shape-card {
+  background-color: var(--color-custom-surface);
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-sm);
+  padding: var(--space-xs);
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
+.shape-card--current {
+  border-color: var(--color-custom-accent);
+}

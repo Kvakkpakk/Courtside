@@ -1,0 +1,404 @@
+import { zones } from "../../data/match/zones.js";
+import { playtypes } from "../../data/player/playtypes.js";
+import { createDefenders, advanceDefenders, getDistanceFromMan } from "./defense.js";
+import { rollVision } from "./vision.js";
+import { getPassDifficulty } from "./passDifficulty.js";
+import { matchDefenders } from "./matchTeam.js";
+import {
+  getShotKindOfZone,
+  getShotChance,
+  getFoulChance,
+  getFreeThrowChance,
+  getPassChance,
+  getSeparation,
+  getCardStrengthOf,
+  getOffensiveReboundChance,
+  normalizeRating,
+} from "./outcomes.js";
+import {
+  shotPoints,
+  ISOLATION,
+  PICK_AND_ROLL,
+  LOW_POST,
+  PICK_TEMPERATURE,
+  PASS_VALUE_FACTOR,
+  ACTIONS_PER_POSSESSION,
+  ACTIONS_AFTER_OFFENSIVE_REBOUND,
+} from "../../data/match/outcomeConfig.js";
+
+// One possession of an offense against a defense, picked and rolled automatically.
+// offense and defense come from createMatchTeam. rng is a function that returns a number from 0 up to 1.
+// Returns what happened: { points, shots, fta, ftm, turnover, assists, offensiveRebounds, passes, ended }.
+// shots is a list of { kind, made, assisted, shooterId }.
+
+function getBallHandlerScore(player) {
+  return player.ballHandling * 0.5 + player.passing * 0.3 + player.passIQ * 0.2;
+}
+
+// The state of the possession as it goes on.
+function createContext(offense, defense, rng) {
+  const attackers = offense.assignment.map(function (id) {
+    return { id, zone: offense.zoneOf[id], threePoint: offense.playersById[id].threePoint };
+  });
+  const starter = offense.players.reduce(function (best, player) {
+    return getBallHandlerScore(player) > getBallHandlerScore(best) ? player : best;
+  });
+
+  return {
+    offense,
+    defense,
+    rng,
+    attackers,
+    matchup: matchDefenders(offense, defense),
+    handlerId: starter.id,
+    defenders: createDefenders(attackers, starter.id),
+    caught: false,
+    afterPickAndRoll: false,
+    pickAndRoll: null,
+    bonusFeet: {},
+    lastPasserId: null,
+    actionsLeft: ACTIONS_PER_POSSESSION,
+    visionSeed: Math.floor(rng() * 1e9),
+    visionCount: 0,
+  };
+}
+
+function getPlayer(context, playerId) {
+  return context.offense.playersById[playerId];
+}
+
+// How far the defender of this player stands from him, with any separation a card gave him.
+function getDefenderDistance(context, playerId) {
+  const defender = context.defenders.find(function (entry) {
+    return entry.manId === playerId;
+  });
+  return getDistanceFromMan(defender, context.attackers) + (context.bonusFeet[playerId] || 0);
+}
+
+// The kind of shot a player takes. A rolling screener rolls to the rim, everyone else shoots from his zone.
+function getShotKind(context, playerId) {
+  const roll = context.afterPickAndRoll && context.pickAndRoll.role === "roll" && context.pickAndRoll.screenerId === playerId;
+  return roll ? "rim" : getShotKindOfZone(context.offense.zoneOf[playerId]);
+}
+
+// The situation of a shot, as getShotChance wants it. defenders and distance can be given for a player who has not caught the ball yet.
+function getSituation(context, playerId, options) {
+  const defenders = options.defenders || context.defenders;
+  const defender = defenders.find(function (entry) {
+    return entry.manId === playerId;
+  });
+  const distance = getDistanceFromMan(defender, context.attackers) + (options.extraFeet || 0) + (context.bonusFeet[playerId] || 0);
+
+  return {
+    defenderDistance: distance,
+    defender: context.matchup[playerId],
+    defenderPoints: defenders.map(function (entry) {
+      return { x: entry.x, y: entry.y, player: context.matchup[entry.manId] };
+    }),
+    caught: options.caught,
+    afterPickAndRoll: context.afterPickAndRoll && options.caught,
+    late: options.late === true,
+  };
+}
+
+// The expected points of a shot, including free throws from a foul.
+function getShotValue(context, playerId, kind, options) {
+  const player = getPlayer(context, playerId);
+  const situation = getSituation(context, playerId, options);
+  const chance = getShotChance(player, kind, situation);
+  const foulChance = getFoulChance(kind, situation.defenderDistance);
+  const freeThrow = getFreeThrowChance(player);
+  const freeThrows = kind === "three" ? 3 : 2;
+
+  const value = chance * shotPoints[kind] + foulChance * (chance * freeThrow + (1 - chance) * freeThrows * freeThrow);
+  return { value, chance, foulChance, freeThrow, situation };
+}
+
+// The value of a player taking a pass: his shot after the defenders have moved toward him.
+function getCatchValue(context, receiverId, extraFeet) {
+  const movedDefenders = advanceDefenders(context.defenders, context.attackers, receiverId);
+  return getShotValue(context, receiverId, getShotKind(context, receiverId), {
+    defenders: movedDefenders,
+    caught: true,
+    extraFeet,
+  }).value;
+}
+
+// Everything the ball handler can do now, each with its expected points and what to do if it is picked.
+function getOptions(context, visibleIds) {
+  const handlerId = context.handlerId;
+  const handler = getPlayer(context, handlerId);
+  const handlerZone = context.offense.zoneOf[handlerId];
+  const defender = context.matchup[handlerId];
+  const options = [];
+
+  const last = context.actionsLeft <= 1;
+  const shotKind = getShotKind(context, handlerId);
+  const shoot = getShotValue(context, handlerId, shotKind, { caught: context.caught, late: last });
+  options.push({ type: "shoot", kind: shotKind, value: shoot.value });
+  if (last) {
+    return options;
+  }
+
+  const baseDistance = getDefenderDistance(context, handlerId);
+  const turnoverMultiplier = 1.5 - normalizeRating(handler.ballHandling);
+
+  if (handler.loadout.includes("isolation")) {
+    const feet = getSeparation(handler, "isolation", defender, ISOLATION.maxFeet);
+    const value = getShotValue(context, handlerId, shotKind, { caught: false, extraFeet: feet });
+    const turnover = ISOLATION.turnoverChance * turnoverMultiplier;
+    options.push({ type: "isolation", kind: shotKind, feet, turnover, value: (1 - turnover) * value.value });
+  }
+
+  const insideHandler = zones[handlerZone].shotType === "inside" || handlerZone === "highPost";
+  if (handler.loadout.includes("lowPost") && insideHandler) {
+    const feet = getSeparation(handler, "lowPost", defender, LOW_POST.maxFeet);
+    const value = getShotValue(context, handlerId, "post", { caught: false, extraFeet: feet });
+    const turnover = LOW_POST.turnoverChance * turnoverMultiplier;
+    options.push({ type: "lowPost", kind: "post", feet, turnover, value: (1 - turnover) * value.value });
+  }
+
+  if (handler.loadout.includes("pickAndRoll") && context.pickAndRoll === null) {
+    options.push(...getPickAndRollOption(context, turnoverMultiplier));
+  }
+
+  for (const receiverId of visibleIds) {
+    const difficulty = getPassDifficulty(handlerZone, context.offense.zoneOf[receiverId], context.defenders, handlerId);
+    const passChance = getPassChance(handler, difficulty);
+    const value = PASS_VALUE_FACTOR * passChance * getCatchValue(context, receiverId, 0);
+    options.push({ type: "pass", receiverId, difficulty, passChance, value });
+  }
+  return options;
+}
+
+// The pick and roll: the best screener among the teammates, rolling or popping depending on which card he is better at.
+function getPickAndRollOption(context, turnoverMultiplier) {
+  const handlerId = context.handlerId;
+  const handler = getPlayer(context, handlerId);
+  const defender = context.matchup[handlerId];
+
+  let screenerId = null;
+  let role = "roll";
+  let bestStrength = -1;
+  for (const id of context.offense.assignment) {
+    if (id === handlerId) {
+      continue;
+    }
+    const player = getPlayer(context, id);
+    const rolling = getCardStrengthOf(player, "roller");
+    const popping = getCardStrengthOf(player, "popper");
+    const strength = Math.max(rolling, popping) + getCardStrengthOf(player, "screener");
+    if (strength > bestStrength) {
+      bestStrength = strength;
+      screenerId = id;
+      role = rolling >= popping ? "roll" : "pop";
+    }
+  }
+  if (screenerId === null) {
+    return [];
+  }
+
+  const screener = getPlayer(context, screenerId);
+  const feet = getSeparation(handler, "pickAndRoll", defender, PICK_AND_ROLL.maxFeet) + PICK_AND_ROLL.screenerBonusFeet * getCardStrengthOf(screener, "screener");
+  const turnover = PICK_AND_ROLL.turnoverChance * turnoverMultiplier;
+
+  // What the handler and the screener would have after the pick and roll, to value the card.
+  const after = { ...context, afterPickAndRoll: true, pickAndRoll: { screenerId, role }, bonusFeet: { ...context.bonusFeet } };
+  after.bonusFeet[handlerId] = (after.bonusFeet[handlerId] || 0) + feet;
+  after.bonusFeet[screenerId] = (after.bonusFeet[screenerId] || 0) + PICK_AND_ROLL.rollerFeet;
+
+  const handlerShot = getShotValue(after, handlerId, getShotKind(after, handlerId), { caught: false }).value;
+  const difficulty = getPassDifficulty(context.offense.zoneOf[handlerId], context.offense.zoneOf[screenerId], context.defenders, handlerId);
+  const passChance = getPassChance(handler, difficulty);
+  const screenerShot = PASS_VALUE_FACTOR * passChance * getCatchValue(after, screenerId, 0);
+
+  return [{
+    type: "pickAndRoll",
+    screenerId,
+    role,
+    feet,
+    turnover,
+    value: (1 - turnover) * Math.max(handlerShot, screenerShot),
+  }];
+}
+
+// Picks one option with a softmax over the values, so better options are more likely but never certain.
+function pickOption(options, rng) {
+  const best = Math.max(...options.map(function (option) {
+    return option.value;
+  }));
+  const weights = options.map(function (option) {
+    return Math.exp((option.value - best) / PICK_TEMPERATURE);
+  });
+  const total = weights.reduce(function (sum, weight) {
+    return sum + weight;
+  }, 0);
+
+  let roll = rng() * total;
+  for (let i = 0; i < options.length; i++) {
+    roll -= weights[i];
+    if (roll <= 0) {
+      return options[i];
+    }
+  }
+  return options[options.length - 1];
+}
+
+function getVisibleIds(context) {
+  const handlerId = context.handlerId;
+  const handler = getPlayer(context, handlerId);
+  const teammates = context.offense.assignment.filter(function (id) {
+    return id !== handlerId;
+  }).map(function (id) {
+    return { id, zone: context.offense.zoneOf[id] };
+  });
+  const passer = { id: handlerId, passIQ: handler.passIQ, zone: context.offense.zoneOf[handlerId] };
+  context.visionCount++;
+  return rollVision(passer, teammates, [context.visionSeed, context.visionCount], context.defenders).visibleIds;
+}
+
+function freeThrows(context, shooter, count, result) {
+  const chance = getFreeThrowChance(shooter);
+  for (let i = 0; i < count; i++) {
+    result.fta++;
+    if (context.rng() < chance) {
+      result.ftm++;
+      result.points++;
+    }
+  }
+}
+
+// Takes a shot: foul, make or miss, and what follows. Returns true when the possession is over.
+function takeShot(context, shooterId, kind, extraFeet, late, result) {
+  const shooter = getPlayer(context, shooterId);
+  const info = getShotValue(context, shooterId, kind, { caught: context.caught, extraFeet, late });
+  const fouled = context.rng() < info.foulChance;
+  const made = context.rng() < info.chance;
+
+  result.shots.push({
+    kind,
+    made,
+    assisted: made && context.caught && context.lastPasserId !== null,
+    shooterId,
+  });
+  if (made && context.caught && context.lastPasserId !== null) {
+    result.assists++;
+  }
+
+  if (made) {
+    result.points += shotPoints[kind];
+    if (fouled) {
+      freeThrows(context, shooter, 1, result);
+    }
+    result.ended = "made";
+    return true;
+  }
+  if (fouled) {
+    freeThrows(context, shooter, kind === "three" ? 3 : 2, result);
+    result.ended = "fouled";
+    return true;
+  }
+
+  const chance = getOffensiveReboundChance(context.offense.players, context.defense.players);
+  if (context.rng() >= chance) {
+    result.ended = "defensiveRebound";
+    return true;
+  }
+
+  // Offensive rebound: the possession goes on with the rebounder, and the defense resets.
+  result.offensiveRebounds++;
+  const rebounder = pickRebounder(context);
+  context.handlerId = rebounder;
+  context.defenders = createDefenders(context.attackers, rebounder);
+  context.caught = false;
+  context.afterPickAndRoll = false;
+  context.pickAndRoll = null;
+  context.bonusFeet = {};
+  context.lastPasserId = null;
+  context.actionsLeft = ACTIONS_AFTER_OFFENSIVE_REBOUND;
+  return false;
+}
+
+function pickRebounder(context) {
+  const weights = context.offense.assignment.map(function (id) {
+    return Math.pow(getPlayer(context, id).offensiveRebounding / 100, 4);
+  });
+  const total = weights.reduce(function (sum, weight) {
+    return sum + weight;
+  }, 0);
+  let roll = context.rng() * total;
+  for (let i = 0; i < weights.length; i++) {
+    roll -= weights[i];
+    if (roll <= 0) {
+      return context.offense.assignment[i];
+    }
+  }
+  return context.offense.assignment[0];
+}
+
+export function simulatePossession(offense, defense, rng) {
+  const context = createContext(offense, defense, rng);
+  const result = {
+    points: 0,
+    shots: [],
+    fta: 0,
+    ftm: 0,
+    turnover: false,
+    assists: 0,
+    offensiveRebounds: 0,
+    passes: 0,
+    ended: null,
+  };
+
+  while (true) {
+    const options = getOptions(context, context.actionsLeft <= 1 ? [] : getVisibleIds(context));
+    const picked = pickOption(options, rng);
+    context.actionsLeft--;
+
+    if (picked.type === "shoot") {
+      const late = context.actionsLeft <= 0;
+      if (takeShot(context, context.handlerId, picked.kind, 0, late, result)) {
+        return result;
+      }
+      continue;
+    }
+
+    if (picked.type === "pass") {
+      result.passes++;
+      if (rng() >= picked.passChance) {
+        result.turnover = true;
+        result.ended = "turnover";
+        return result;
+      }
+      context.lastPasserId = context.handlerId;
+      context.handlerId = picked.receiverId;
+      context.defenders = advanceDefenders(context.defenders, context.attackers, picked.receiverId);
+      context.caught = true;
+      context.bonusFeet = { ...context.bonusFeet };
+      continue;
+    }
+
+    // An on-ball card: the handler can lose the ball, or gets separation for his next action.
+    if (rng() < picked.turnover) {
+      result.turnover = true;
+      result.ended = "turnover";
+      return result;
+    }
+    context.caught = false;
+    context.lastPasserId = null;
+    context.bonusFeet = { ...context.bonusFeet };
+    if (picked.type === "pickAndRoll") {
+      context.afterPickAndRoll = true;
+      context.pickAndRoll = { screenerId: picked.screenerId, role: picked.role };
+      context.bonusFeet[context.handlerId] = (context.bonusFeet[context.handlerId] || 0) + picked.feet;
+      context.bonusFeet[picked.screenerId] = (context.bonusFeet[picked.screenerId] || 0) + PICK_AND_ROLL.rollerFeet;
+    } else {
+      context.bonusFeet[context.handlerId] = (context.bonusFeet[context.handlerId] || 0) + picked.feet;
+    }
+  }
+}
+
+// Used by the log text of the match page and the harness.
+export function getPlaytypeLabel(typeId) {
+  return playtypes[typeId].label;
+}

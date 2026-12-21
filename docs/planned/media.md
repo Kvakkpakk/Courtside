@@ -2,6 +2,7 @@
 
 ## Rumor mill
 - Decided: the rumor mill predicts who gets a vacant job. It covers free-agent coaches and academy leaders together.
+- Decided (Ola): the rumor mill also covers trades. In the trade season before a tournament (see league.md), the papers run trade rumors first and then report the actual trades. Open: where the rumors come from (real interest from the AI teams, with noise, or what the papers want to write), and whether a rumor can push a team into a trade.
 
 ## Newspapers and journalists
 - Decided: 3 to 5 newspapers with 3 journalists each.
@@ -9,12 +10,19 @@
 - Decided: accuracy is not the only measure. Tabloids succeed through controversy and reach.
 - Decided: journalists can fixate on anyone: players, leaders or coaches.
 - Decided: papers affect player morale. A paper can fixate on a struggling player, and a viral story can give a player a nickname.
+- Decided (Ola): after every tournament each paper releases its front page. It is the main place the player sees the media layer: one front page per paper per tournament, with a lead story and a few smaller ones.
+- Open: the input is what happened in the tournament (results, performance versus rating, relationship changes, claims). Each paper ranks the same events by what it values (a factual paper leads with the result, a tabloid with the clash), so the same tournament gives different front pages. That needs a newsworthiness score per event and a paper's weighting of event types. The text comes from the headline banks below.
 - Idea from Ola: the unusual part is the ranking dynamics between papers and journalists. He would like to build "these webs" one day.
 
 ## Journalist rankings and coach reputation
 - Decided: the top journalists post a ranking, and an aggregate gives the expected wins or rank. Beating it raises coach reputation and team morale (see coaching.md).
 - Open: how this fits paper types. A factual paper's journalists gain reputation for accuracy, but a tabloid journalist may gain it from reach or controversy. So "closer to the real result" may only apply to some papers.
 - Open: which journalists count as "top", and whether the aggregate weights them by reputation.
+
+## Headline text (Ola)
+- Decided: the game has no model running while it is played (plain browser code), so the text is written ahead of time as data and the game picks from it. Claude drafts the text banks once the event list is settled.
+- Open: the structure. Templates with slots ("{player} says {rival} has been {claim} since the trade") filled from game state (names, stat, team, numbers). Banks keyed by event tag (clash, rivalry, "next S" claim, performance versus rating, and so on) and by media voice (hype, skeptic, analyst), so the same event reads differently per outlet. Enough variants per event that repeats don't show for a long time (about 8 to 12 per event as a first target). Kept in data files like `names.js`, so the voice can be edited without touching code.
+- Depends on: the event list from relationships.md and the claims above.
 
 ## Later
 - Open: how rumors are generated (from real data with noise, or from what the papers want to write).

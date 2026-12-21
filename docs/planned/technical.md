@@ -25,6 +25,9 @@
 ## Out of scope
 - The Figma slogans ("One save. 30 players. Find the right fit."). Only relevant in a later polish stage.
 
+## Running code outside the browser
+- `package.json` in the project root has `"type": "module"`, so Node can run the same modules as the browser. The simulation harness is run with `node tools/simulate.js` (see match.md).
+
 ## Build order dependencies
 - The draft is the hinge. Academy points come from where players are drafted, so the draft system, teams and the league have to exist before academies can be ranked.
 - Teams and coaches create the vacancies. "A leader leaves when a coaching job opens" needs teams with coaching staff, so a coaching staff system comes first.
@@ -40,13 +43,15 @@ Nothing in the game changes after generation yet. These all depend on a season l
 - Academy classes and rookie generation (7 academies, recruiting attribute sets the prospect pool).
 - Retirements and players leaving the league (about 15 to 20 exits a year was the working number).
 - The pool's persistence rule: some undrafted players stay in the pool, weighted to the better ones, personality may decide.
+- Coach playbook, loadout and mastery (see coaching.md): per-player mastery per set, growth from games played, decay with the group floor, the preseason loadout and one swap after each tournament, and a playbook generator for AI coaches.
 - Team labels and ceilings over time: labels are always computed from the live roster (`getTeamProfiles`), so they follow automatically. Ceilings are fixed per player for now, check whether they should move with development.
 
 ## UI work not done
-- Grouped columns in the player table, once the stat list is settled.
+- Grouped columns in the player table, once the stat list is settled (Ola): the stats sit in categories such as athleticism, a toggle shows all stats (with scrolling), each stat can be filtered on its own, and a filter configuration can be saved and reused. With 21 stats the grouping is needed.
 - Team column and a team page in the player database, showing the `getTeamProfiles` labels (age, strength, star power), and a free-agent indicator for the pool players (`teamId` is null).
 - Match page: the card model is built (set, ball handler, Shoot version, loadout cards, Pass with vision roll and confirm step). Still missing: what a choice does (no outcome yet), defenders, the clock, the rest of the match format.
 - A coaching screen.
+- Built (Ola asked for it): the set diagram template. `js/match/setDiagram.js` (`createSetDiagram(shape, { labels, className, title })` draws five zones as a half court with dots coloured by shot type, sizes in `data/match/diagramConfig.js`, colours in `css/variables.css`), `js/match/setShapes.js` (every shape from the zones: `getAllShapes`, mirror handling, `getShapeFamily`, `groupShapesByFamily`, `getDisplayShape` which puts a single block player on the left) and the review page `setShapes.html` (the 132 grouped by family, with a filter per family and the 5 current sets marked). The playbook and the set picker should use `createSetDiagram`. Still to do: a name and description for the shapes that get one, and showing the diagram on the match page and the coaching screen.
 - A way into `match.html`, which nothing links to yet.
 
 ## Future improvements named in Ola's notes

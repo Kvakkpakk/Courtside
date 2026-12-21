@@ -10,6 +10,7 @@
 ## Draft and trades
 - Decided: the draft order is circuit points plus a lottery. Tanking is acceptable.
 - Decided: trades exist. The AI accepts if value in is at least value out.
+- Decided (Ola): there is a trade season before a tournament starts: before tournaments 1, 2 and 3, and not before tournament 4 or the Cup. The window before tournament 3 is the trade deadline. The window closes when tournament 3 starts, so rosters are locked for tournament 3, tournament 4 and the Cup (as they are during every tournament), and the Cup field is stable and late rentals of stars are not possible. Trade rumors come first in each window, then the actual trades, so the paper stories (see media.md) lead into the real moves, and the deadline gets its own front page. Decided (Ola): everything locks when tournament 3 starts, free agency included, so there is no window before tournament 4 (the pool is thin and weak on purpose, and there are no injuries, so a late signing window would add little). Open: how long a window lasts (a set number of steps or days), and how AI teams decide to buy or sell near the deadline.
 - Decided (Ola): teams value the same player differently. A computer-run team's value for a player depends on its own situation: the minutes it can give him, the depth at his position, its cap, and how well he fits its coach's sets (the set fit score in match.md). Different valuations are what make trades possible, because both sides can gain.
 
 ## Money

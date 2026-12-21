@@ -1,0 +1,107 @@
+// The numbers behind what happens in a possession. Everything here is a first guess, to be tuned in the
+// simulation harness (tools/simulate.js) against the targets in docs/planned/match.md.
+//
+// A shot has a kind. The kind decides which stats it uses, what it is worth and how it is contested:
+//   three: threePoint, 3 points.   mid: midRange, 2 points.
+//   rim: layup and dunk, 2 points.   post: hook and fadeaway, 2 points.
+
+// How the shot rating is built from the stats, as weights that add up to 1.
+export const shotStats = {
+  three: { threePoint: 1 },
+  mid: { midRange: 1 },
+  rim: { layup: 0.6, dunk: 0.4 },
+  post: { hook: 0.6, fadeaway: 0.4 },
+};
+
+export const shotPoints = { three: 3, mid: 2, rim: 2, post: 2 };
+
+// The chance to make a shot with a stat at the lowest rating (25) and the highest (99), with no defender
+// and no other effect. The chance moves in a straight line between them.
+export const shotChanceRange = {
+  three: { atMinRating: 0.2, atMaxRating: 0.47 },
+  mid: { atMinRating: 0.32, atMaxRating: 0.58 },
+  rim: { atMinRating: 0.42, atMaxRating: 0.8 },
+  post: { atMinRating: 0.4, atMaxRating: 0.68 },
+};
+
+// How open the shooter is. The defender's distance in feet, from 0 (on him) to OPEN_DISTANCE_FEET (open).
+// A contested shot loses CONTEST_PENALTY, a fully open one gains OPEN_BONUS, in a straight line between.
+export const OPEN_DISTANCE_FEET = 6;
+export const CONTEST_PENALTY = { three: 0.07, mid: 0.07, rim: 0.12, post: 0.08 };
+export const OPEN_BONUS = { three: 0.04, mid: 0.03, rim: 0.03, post: 0.02 };
+
+// The defender's quality. Each rating point above or below DEFENDER_REFERENCE_RATING changes the shooter's chance
+// by this much, scaled by how contested the shot is. Three and mid use perimeterDefense, rim and post use interiorDefense.
+// defensiveIQ is a smaller extra on top.
+export const DEFENDER_REFERENCE_RATING = 60;
+export const DEFENDER_CHANCE_PER_RATING = 0.0014;
+export const DEFENSIVE_IQ_CHANCE_PER_RATING = 0.0005;
+
+// A better shotIQ than the reference gives a better chance on every shot, a worse one a worse chance.
+export const SHOT_IQ_REFERENCE_RATING = 60;
+export const SHOT_IQ_CHANCE_PER_RATING = 0.0006;
+
+// Rim protection. The best interiorDefense among defenders standing within RIM_PROTECT_RADIUS_FEET of the rim
+// lowers the chance of a rim or post shot, up to RIM_PROTECT_MAX at the top rating. An empty paint (a stretch big
+// pulled his defender out) means no protection.
+export const RIM_PROTECT_RADIUS_FEET = 9;
+export const RIM_PROTECT_MAX = 0.1;
+// Every defender within the radius also crowds the rim: each one lowers the chance of a rim or post shot by this much.
+export const RIM_CROWD_PENALTY = 0.012;
+
+// A shot taken when the clock is almost out is harder.
+export const LATE_CLOCK_PENALTY = 0.05;
+
+// Cards in the loadout. A passive card gives a bonus on a matching shot, up to the amount at the card's top fit.
+// when: "caught" the shooter has just received a pass. "afterPickAndRoll" it came out of a pick and roll.
+export const passiveBonuses = {
+  spotUp: { kinds: ["three"], bonus: 0.05, needs: ["caught"] },
+  offScreenShooter: { kinds: ["three", "mid"], bonus: 0.04, needs: ["caught"] },
+  popper: { kinds: ["three", "mid"], bonus: 0.04, needs: ["caught", "afterPickAndRoll"] },
+  cutter: { kinds: ["rim"], bonus: 0.08, needs: ["caught"] },
+  roller: { kinds: ["rim"], bonus: 0.1, needs: ["caught", "afterPickAndRoll"] },
+};
+// transitionRunner has no effect yet, there is no transition. screener is used by the pick and roll below.
+
+// On-ball cards. Each gives the ball handler separation from his defender, in feet.
+// The size is the card's feet at the top of its stat mix, scaled by the mix minus the defender's perimeterDefense (isolation,
+// pick and roll) or interiorDefense (low post). Separation never goes below 0 feet.
+export const ISOLATION = { maxFeet: 5, turnoverChance: 0.06 };
+export const PICK_AND_ROLL = { maxFeet: 5, rollerFeet: 4, turnoverChance: 0.055, screenerBonusFeet: 1.5 };
+export const LOW_POST = { maxFeet: 4, turnoverChance: 0.05 };
+
+// Passing. The chance a pass is completed is PASS_BASE_CHANCE, minus PASS_DIFFICULTY_PENALTY for each point of
+// difficulty (see passDifficulty.js), plus PASS_CHANCE_PER_RATING for each point of the passer's passing above the reference.
+// A pass that is not completed is a turnover.
+export const PASS_BASE_CHANCE = 0.965;
+export const PASS_DIFFICULTY_PENALTY = 0.025;
+export const PASS_REFERENCE_RATING = 60;
+export const PASS_CHANCE_PER_RATING = 0.0007;
+export const PASS_MIN_CHANCE = 0.6;
+export const PASS_MAX_CHANCE = 0.995;
+
+// Fouls. The chance of a shooting foul by kind, when the shot is open. A contested shot is multiplied by up to CONTEST_FOUL_MULTIPLIER.
+// A foul gives free throws (2, or 3 on a three-point shot, or 1 if the shot went in).
+export const FOUL_CHANCE = { three: 0.03, mid: 0.06, rim: 0.17, post: 0.13 };
+export const CONTEST_FOUL_MULTIPLIER = 1.6;
+
+// Free throw chance, from the shooter's average of threePoint and midRange.
+export const FREE_THROW_CHANCE = { atMinRating: 0.55, atMaxRating: 0.92 };
+
+// A missed shot is rebounded by the offense with a chance of OFFENSIVE_REBOUND_BASE, moved by the difference of the team averages
+// of offensiveRebounding (offense) and defensiveRebounding (defense) times OFFENSIVE_REBOUND_PER_RATING.
+export const OFFENSIVE_REBOUND_BASE = 0.26;
+export const OFFENSIVE_REBOUND_PER_RATING = 0.004;
+export const OFFENSIVE_REBOUND_MIN = 0.15;
+export const OFFENSIVE_REBOUND_MAX = 0.4;
+// After an offensive rebound the shot clock is partly reset: this many actions are left.
+export const ACTIONS_AFTER_OFFENSIVE_REBOUND = 3;
+
+// The auto-picker. It scores every option by expected points and picks with a softmax, so a slightly worse option is
+// still chosen sometimes. A higher temperature means more random choices.
+export const PICK_TEMPERATURE = 0.12;
+// Each pass is worth this much of the shot it leads to (a pass takes time and can be lost).
+export const PASS_VALUE_FACTOR = 0.97;
+
+// How many actions (a pass, a card, a shot) fit in one possession. The last one has to be a shot.
+export const ACTIONS_PER_POSSESSION = 7;

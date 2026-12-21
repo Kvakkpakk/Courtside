@@ -9,6 +9,10 @@
     transparent
   );
 
+  --color-zone-three: #1d9e75;
+  --color-zone-mid: #7f77dd;
+  --color-zone-inside: #d85a30;
+
   --font-heading: Nunito, Arial, sans-serif;
   --font-body: Nunito, Arial, sans-serif;
 

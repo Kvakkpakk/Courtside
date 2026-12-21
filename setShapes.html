@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <title>Set shapes</title>
+  </head>
+  <body>
+    <header class="top-bar">
+      <p class="site-title">COURTSIDE</p>
+      <nav aria-label="Page navigation">
+        <a class="top-bar__link" href="./index.html">Main menu</a>
+      </nav>
+    </header>
+    <main>
+      <h1>Set shapes</h1>
+      <p>
+        Every way to place five players in different starting zones, with a shape and its mirror counted once. The
+        numbers only help when talking about a shape, they are not ids.
+      </p>
+      <ul class="shape-legend" aria-label="Colours">
+        <li><span class="shape-legend__dot shape-legend__dot--three"></span>Three-point</li>
+        <li><span class="shape-legend__dot shape-legend__dot--mid"></span>Mid-range (elbows, high post)</li>
+        <li><span class="shape-legend__dot shape-legend__dot--inside"></span>Inside (blocks)</li>
+      </ul>
+      <div id="shape-filters" class="shape-filters"></div>
+      <div id="shape-families"></div>
+    </main>
+    <footer>
+      <p>Student project, not an official or affiliated website.</p>
+    </footer>
+    <script type="module" src="./js/pages/setShapes.js"></script>
+  </body>
+</html>

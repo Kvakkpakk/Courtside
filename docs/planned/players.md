@@ -44,6 +44,14 @@
 - Decided: links can only be reassigned at Progression Breaks.
 - Open (my proposal): a mentor lock for loadout swaps. A mentor only cuts a swap if he stays linked to that player from the start of the swap to the end. Moving him cancels the cut, so one mentor can't be passed around to boost everyone. This reuses the one-mentee rule and the Progression Break rule.
 
+## Strength and height (Ola)
+- Decided: two new physical stats, strength and height. The game had only skill stats before (17), so size only showed through stats like hook and offensiveRebounding.
+- Decided: they are meant to feed rebounding, post offense and defense, rim protection and the high post card (see match.md), and size becomes a real requirement for those roles, not a stand-in.
+- Decided (Ola): height is fixed after the first generation, except for players in an academy under 18, who can still grow. Strength progresses and declines with age like the other stats. A center is taller than a point guard, so the base values per position get their own height and strength numbers.
+- Decided (Ola): sizes are shown in a unit the player picks. The numbers are stored in one unit (cm and kg) and converted when shown, so a settings choice (metric or imperial, ft-in and lb) is easy to add. It belongs with the Settings screen (see technical.md).
+- Open: the scale used inside the formulas (a 25 to 99 rating like the rest, derived from the real size), how strength is split between athletic and skill ageing, how both enter the stat bars and ceilings, and the loadout weights of the cards that use them. Touches the generator, the database table and `playerConfig.js`.
+- Decided (Ola): the game gets two more athletic stats, speed and lateral quickness (the word Ola chose; it covers the first step and the lateral change together). Speed (top speed) sets feet per action in the clock and for carries, entry runs and closeouts, replacing the flat `DEFENDER_SPEED_FEET` of 12. Lateral quickness decides how well a defender stays in front, how much of a closeout offset he removes and how a handler beats his man on a drive. Both age as athletic stats. That makes 21 stats (17, plus strength and height, plus these two). Ola prefers more stats to fewer, because more stats create more variety. Open: the baselines per position and the exact label and abbreviation.
+
 ## Relationships
 - Decided: friendship and rivalry should develop. See relationships.md.
 
