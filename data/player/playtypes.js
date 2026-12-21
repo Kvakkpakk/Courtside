@@ -1,6 +1,7 @@
 // Every playtype a player can have in his loadout.
 // type: "onBall" playtypes become cards in a match. "passive" ones give a bonus when the player is off the ball.
-// stats: which stats make a player a good fit, with weights that add up to 1.
+// stats: which stats make a player a good fit, with weights that add up to 1. "height" means the height rating.
+// zones (on-ball cards only, optional): the zones where the ball handler can run the card. Without it any zone works.
 export const playtypes = {
   isolation: {
     label: "Isolation",
@@ -19,12 +20,27 @@ export const playtypes = {
     abbreviation: "POST",
     type: "onBall",
     stats: { hook: 0.35, fadeaway: 0.25, layup: 0.2, dunk: 0.2 },
+    zones: ["blockLeft", "blockRight", "rim"],
+  },
+  // The hub: a big at the high post or an elbow who faces up, or reads the floor and finds a cutter.
+  highPost: {
+    label: "High post",
+    abbreviation: "HPOST",
+    type: "onBall",
+    stats: { passing: 0.25, passIQ: 0.2, midRange: 0.2, strength: 0.15, height: 0.1, ballHandling: 0.1 },
+    zones: ["highPost", "elbowLeft", "elbowRight"],
   },
   spotUp: {
     label: "Spot-up",
     abbreviation: "SPOT",
     type: "passive",
     stats: { threePoint: 0.7, shotIQ: 0.3 },
+  },
+  cornerSpecialist: {
+    label: "Corner specialist",
+    abbreviation: "CORN",
+    type: "passive",
+    stats: { threePoint: 0.7, offBallIQ: 0.15, shotIQ: 0.15 },
   },
   cutter: {
     label: "Cutter",

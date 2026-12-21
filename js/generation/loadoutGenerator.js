@@ -1,4 +1,5 @@
 import { playtypes, playtypeIds } from "../../data/player/playtypes.js";
+import { getStatValue } from "./size.js";
 import {
   LOADOUT_SLOTS,
   FIT_EXPONENT,
@@ -12,7 +13,7 @@ import {
 export function calculatePlaytypeFit(player, playtypeId) {
   let fit = 0;
   for (const [statName, weight] of Object.entries(playtypes[playtypeId].stats)) {
-    fit += player[statName] * weight;
+    fit += getStatValue(player, statName) * weight;
   }
   return fit;
 }

@@ -8,6 +8,15 @@ import {
   HEIGHT_RATING_HIGH_CM,
 } from "../../data/player/sizeConfig.js";
 
+// A stat of a player for a formula. "height" is the height rating (see getHeightRating), every other name is the stat itself.
+// Players from older saves have no height, strength and so on, so the result can be undefined.
+export function getStatValue(player, statName) {
+  if (statName === "height") {
+    return player.height === undefined ? undefined : getHeightRating(player.height);
+  }
+  return player[statName];
+}
+
 // A random height in centimetres for a position.
 export function createHeight(position) {
   const size = HEIGHT_BY_POSITION[position];

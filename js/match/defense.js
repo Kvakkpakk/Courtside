@@ -1,6 +1,15 @@
 import { sets } from "../../data/match/sets.js";
 import { zones } from "../../data/match/zones.js";
-import { SAG_THREE_POINT_BELOW, SAG_ZONES, DEFENDER_SPEED_FEET } from "../../data/match/defenseConfig.js";
+import {
+  SAG_THREE_POINT_BELOW,
+  SAG_ZONES,
+  DEFENDER_SPEED_FEET,
+  SPEED_REFERENCE_RATING,
+  FEET_PER_SPEED_RATING,
+  DEFENDER_MIN_STEP_FEET,
+  LATERAL_QUICKNESS_REFERENCE_RATING,
+  FEET_PER_LATERAL_QUICKNESS_RATING,
+} from "../../data/match/defenseConfig.js";
 
 // Defenders carry a position in feet and move toward where they should be, a limited distance per action.
 // A defender is { manId, x, y, sagging }. The default is man-to-man: he should stand in his man's zone,
@@ -38,10 +47,25 @@ export function createDefenders(attackers, ballHandlerId) {
   });
 }
 
-// After an action: every defender moves up to DEFENDER_SPEED_FEET toward where he should be now.
+// How many feet a defender can move in one action. defenderPlayer is the player who defends (his speed sets the distance).
+// closingOut is true for the defender of the man who just got the ball: his lateral quickness adds to it.
+// Without a player, or for a player with no speed, it is the flat DEFENDER_SPEED_FEET.
+export function getStepFeet(defenderPlayer, closingOut) {
+  if (defenderPlayer === undefined || defenderPlayer.speed === undefined) {
+    return DEFENDER_SPEED_FEET;
+  }
+  let feet = DEFENDER_SPEED_FEET + (defenderPlayer.speed - SPEED_REFERENCE_RATING) * FEET_PER_SPEED_RATING;
+  if (closingOut && defenderPlayer.lateralQuickness !== undefined) {
+    feet += (defenderPlayer.lateralQuickness - LATERAL_QUICKNESS_REFERENCE_RATING) * FEET_PER_LATERAL_QUICKNESS_RATING;
+  }
+  return Math.max(DEFENDER_MIN_STEP_FEET, feet);
+}
+
+// After an action: every defender moves toward where he should be now, as far as his speed lets him.
 // Call it when the ball handler changes (a pass) so closeouts and sags follow the ball.
+// defenderPlayers is { attackerId: the player who defends him } (the matchup). Leave it out for the flat distance.
 // Returns new defenders and leaves the old ones unchanged.
-export function advanceDefenders(defenders, attackers, ballHandlerId) {
+export function advanceDefenders(defenders, attackers, ballHandlerId, defenderPlayers = {}) {
   return defenders.map(function (defender) {
     const attacker = attackers.find(function (entry) {
       return entry.id === defender.manId;
@@ -52,7 +76,8 @@ export function advanceDefenders(defenders, attackers, ballHandlerId) {
     const dx = goal.x - defender.x;
     const dy = goal.y - defender.y;
     const distance = Math.hypot(dx, dy);
-    const step = Math.min(distance, DEFENDER_SPEED_FEET);
+    const closingOut = !target.sagging && attacker.id === ballHandlerId;
+    const step = Math.min(distance, getStepFeet(defenderPlayers[defender.manId], closingOut));
     const scale = distance === 0 ? 0 : step / distance;
 
     return { manId: defender.manId, x: defender.x + dx * scale, y: defender.y + dy * scale, sagging: target.sagging };

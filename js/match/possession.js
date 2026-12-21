@@ -13,6 +13,7 @@ import {
   getSeparation,
   getCardStrengthOf,
   getOffensiveReboundChance,
+  getReboundRating,
   normalizeRating,
 } from "./outcomes.js";
 import {
@@ -20,6 +21,7 @@ import {
   ISOLATION,
   PICK_AND_ROLL,
   LOW_POST,
+  HIGH_POST,
   PICK_TEMPERATURE,
   PASS_VALUE_FACTOR,
   ACTIONS_PER_POSSESSION,
@@ -28,7 +30,7 @@ import {
 
 // One possession of an offense against a defense, picked and rolled automatically.
 // offense and defense come from createMatchTeam. rng is a function that returns a number from 0 up to 1.
-// Returns what happened: { points, shots, fta, ftm, turnover, assists, offensiveRebounds, passes, ended }.
+// Returns what happened: { points, shots, fta, ftm, turnover, assists, offensiveRebounds, passes, cards (how often each on-ball card was run), ended }.
 // shots is a list of { kind, made, assisted, shooterId }.
 
 function getBallHandlerScore(player) {
@@ -55,6 +57,8 @@ function createContext(offense, defense, rng) {
     caught: false,
     afterPickAndRoll: false,
     pickAndRoll: null,
+    highPostUsed: false,
+    cut: null,
     bonusFeet: {},
     lastPasserId: null,
     actionsLeft: ACTIONS_PER_POSSESSION,
@@ -75,8 +79,11 @@ function getDefenderDistance(context, playerId) {
   return getDistanceFromMan(defender, context.attackers) + (context.bonusFeet[playerId] || 0);
 }
 
-// The kind of shot a player takes. A rolling screener rolls to the rim, everyone else shoots from his zone.
+// The kind of shot a player takes. A rolling screener and a cutter cut to the rim, everyone else shoots from his zone.
 function getShotKind(context, playerId) {
+  if (context.cut !== null && context.cut.playerId === playerId) {
+    return "rim";
+  }
   const roll = context.afterPickAndRoll && context.pickAndRoll.role === "roll" && context.pickAndRoll.screenerId === playerId;
   return roll ? "rim" : getShotKindOfZone(context.offense.zoneOf[playerId]);
 }
@@ -95,6 +102,7 @@ function getSituation(context, playerId, options) {
     defenderPoints: defenders.map(function (entry) {
       return { x: entry.x, y: entry.y, player: context.matchup[entry.manId] };
     }),
+    zone: context.offense.zoneOf[playerId],
     caught: options.caught,
     afterPickAndRoll: context.afterPickAndRoll && options.caught,
     late: options.late === true,
@@ -116,7 +124,7 @@ function getShotValue(context, playerId, kind, options) {
 
 // The value of a player taking a pass: his shot after the defenders have moved toward him.
 function getCatchValue(context, receiverId, extraFeet) {
-  const movedDefenders = advanceDefenders(context.defenders, context.attackers, receiverId);
+  const movedDefenders = advanceDefenders(context.defenders, context.attackers, receiverId, context.matchup);
   return getShotValue(context, receiverId, getShotKind(context, receiverId), {
     defenders: movedDefenders,
     caught: true,
@@ -150,12 +158,15 @@ function getOptions(context, visibleIds) {
     options.push({ type: "isolation", kind: shotKind, feet, turnover, value: (1 - turnover) * value.value });
   }
 
-  const insideHandler = zones[handlerZone].shotType === "inside" || handlerZone === "highPost";
-  if (handler.loadout.includes("lowPost") && insideHandler) {
+  if (canRunCard(handler, "lowPost", handlerZone)) {
     const feet = getSeparation(handler, "lowPost", defender, LOW_POST.maxFeet);
     const value = getShotValue(context, handlerId, "post", { caught: false, extraFeet: feet });
     const turnover = LOW_POST.turnoverChance * turnoverMultiplier;
     options.push({ type: "lowPost", kind: "post", feet, turnover, value: (1 - turnover) * value.value });
+  }
+
+  if (canRunCard(handler, "highPost", handlerZone) && !context.highPostUsed) {
+    options.push(...getHighPostOption(context, turnoverMultiplier));
   }
 
   if (handler.loadout.includes("pickAndRoll") && context.pickAndRoll === null) {
@@ -169,6 +180,50 @@ function getOptions(context, visibleIds) {
     options.push({ type: "pass", receiverId, difficulty, passChance, value });
   }
   return options;
+}
+
+// True if the player has the card in his loadout and the zone is one the card can be run from.
+function canRunCard(player, cardId, zoneId) {
+  const allowed = playtypes[cardId].zones;
+  return player.loadout.includes(cardId) && (allowed === undefined || allowed.includes(zoneId));
+}
+
+// The high post: the hub either gives himself separation for his own shot, or finds the best cutter, who cuts to the rim.
+function getHighPostOption(context, turnoverMultiplier) {
+  const handlerId = context.handlerId;
+  const handler = getPlayer(context, handlerId);
+  const defender = context.matchup[handlerId];
+  const turnover = HIGH_POST.turnoverChance * turnoverMultiplier;
+  const feet = getSeparation(handler, "highPost", defender, HIGH_POST.maxFeet);
+
+  const ownShot = getShotValue(context, handlerId, getShotKind(context, handlerId), { caught: false, extraFeet: feet }).value;
+
+  let cutterId = null;
+  let bestStrength = 0;
+  for (const id of context.offense.assignment) {
+    const strength = id === handlerId ? 0 : getCardStrengthOf(getPlayer(context, id), "cutter");
+    if (strength > bestStrength) {
+      bestStrength = strength;
+      cutterId = id;
+    }
+  }
+
+  let cutValue = 0;
+  if (cutterId !== null) {
+    const after = { ...context, cut: { playerId: cutterId }, bonusFeet: { ...context.bonusFeet } };
+    after.bonusFeet[cutterId] = (after.bonusFeet[cutterId] || 0) + HIGH_POST.cutterFeet * bestStrength;
+    const difficulty = getPassDifficulty(context.offense.zoneOf[handlerId], context.offense.zoneOf[cutterId], context.defenders, handlerId);
+    cutValue = PASS_VALUE_FACTOR * getPassChance(handler, difficulty) * getCatchValue(after, cutterId, 0);
+  }
+
+  return [{
+    type: "highPost",
+    feet,
+    turnover,
+    cutterId: cutValue > ownShot ? cutterId : null,
+    cutterFeet: HIGH_POST.cutterFeet * bestStrength,
+    value: (1 - turnover) * Math.max(ownShot, cutValue),
+  }];
 }
 
 // The pick and roll: the best screener among the teammates, rolling or popping depending on which card he is better at.
@@ -313,6 +368,8 @@ function takeShot(context, shooterId, kind, extraFeet, late, result) {
   context.caught = false;
   context.afterPickAndRoll = false;
   context.pickAndRoll = null;
+  context.highPostUsed = false;
+  context.cut = null;
   context.bonusFeet = {};
   context.lastPasserId = null;
   context.actionsLeft = ACTIONS_AFTER_OFFENSIVE_REBOUND;
@@ -321,7 +378,7 @@ function takeShot(context, shooterId, kind, extraFeet, late, result) {
 
 function pickRebounder(context) {
   const weights = context.offense.assignment.map(function (id) {
-    return Math.pow(getPlayer(context, id).offensiveRebounding / 100, 4);
+    return Math.pow(getReboundRating(getPlayer(context, id), "offensiveRebounding") / 100, 4);
   });
   const total = weights.reduce(function (sum, weight) {
     return sum + weight;
@@ -347,6 +404,7 @@ export function simulatePossession(offense, defense, rng) {
     assists: 0,
     offensiveRebounds: 0,
     passes: 0,
+    cards: {},
     ended: null,
   };
 
@@ -372,13 +430,14 @@ export function simulatePossession(offense, defense, rng) {
       }
       context.lastPasserId = context.handlerId;
       context.handlerId = picked.receiverId;
-      context.defenders = advanceDefenders(context.defenders, context.attackers, picked.receiverId);
+      context.defenders = advanceDefenders(context.defenders, context.attackers, picked.receiverId, context.matchup);
       context.caught = true;
       context.bonusFeet = { ...context.bonusFeet };
       continue;
     }
 
     // An on-ball card: the handler can lose the ball, or gets separation for his next action.
+    result.cards[picked.type] = (result.cards[picked.type] || 0) + 1;
     if (rng() < picked.turnover) {
       result.turnover = true;
       result.ended = "turnover";
@@ -387,7 +446,14 @@ export function simulatePossession(offense, defense, rng) {
     context.caught = false;
     context.lastPasserId = null;
     context.bonusFeet = { ...context.bonusFeet };
-    if (picked.type === "pickAndRoll") {
+    if (picked.type === "highPost") {
+      context.highPostUsed = true;
+      context.bonusFeet[context.handlerId] = (context.bonusFeet[context.handlerId] || 0) + picked.feet;
+      if (picked.cutterId !== null) {
+        context.cut = { playerId: picked.cutterId };
+        context.bonusFeet[picked.cutterId] = (context.bonusFeet[picked.cutterId] || 0) + picked.cutterFeet;
+      }
+    } else if (picked.type === "pickAndRoll") {
       context.afterPickAndRoll = true;
       context.pickAndRoll = { screenerId: picked.screenerId, role: picked.role };
       context.bonusFeet[context.handlerId] = (context.bonusFeet[context.handlerId] || 0) + picked.feet;

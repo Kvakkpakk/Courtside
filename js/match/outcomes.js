@@ -3,6 +3,7 @@ import { playtypes } from "../../data/player/playtypes.js";
 import { zones } from "../../data/match/zones.js";
 import { clamp } from "../shared/utils.js";
 import { calculatePlaytypeFit } from "../generation/loadoutGenerator.js";
+import { getStatValue } from "../generation/size.js";
 import * as config from "../../data/match/outcomeConfig.js";
 
 const RIM = zones.rim;
@@ -52,7 +53,8 @@ function getCardStrength(player, cardId) {
 function getPassiveBonus(player, kind, situation) {
   let bonus = 0;
   for (const [cardId, card] of Object.entries(config.passiveBonuses)) {
-    const applies = card.kinds.includes(kind) && card.needs.every(function (need) {
+    const inZone = card.zones === undefined || card.zones.includes(situation.zone);
+    const applies = inZone && card.kinds.includes(kind) && card.needs.every(function (need) {
       return situation[need];
     });
     if (applies) {
@@ -82,7 +84,7 @@ function getRimProtection(defenderPoints) {
 }
 
 // The chance that a shot goes in.
-// situation: { defenderDistance (feet), defender (player), defenderPoints [{x, y, player}], caught, afterPickAndRoll, late }
+// situation: { defenderDistance (feet), defender (player), defenderPoints [{x, y, player}], zone (of the shooter), caught, afterPickAndRoll, late }
 export function getShotChance(shooter, kind, situation) {
   const range = config.shotChanceRange[kind];
   const rating = normalizeRating(getShotRating(shooter, kind));
@@ -134,22 +136,41 @@ export function getPassChance(passer, difficulty) {
 
 // How many feet of separation an on-ball card gives against this defender. The card's stats are the playtype's own.
 // Never below 0.
+// Cards that use his lateral quickness against the defender's get extra feet, or lose some.
 export function getSeparation(player, cardId, defender, maxFeet) {
   const cardRating = calculatePlaytypeFit(player, cardId);
-  const defenderStat = cardId === "lowPost" ? defender.interiorDefense : defender.perimeterDefense;
+  const bigCard = cardId === "lowPost" || cardId === "highPost";
+  const defenderStat = bigCard ? defender.interiorDefense : defender.perimeterDefense;
   const edge = clamp((cardRating - defenderStat + 25) / 50, 0, 1.5);
-  return maxFeet * edge;
+
+  let feet = maxFeet * edge;
+  const usesQuickness = config.LATERAL_QUICKNESS_SEPARATION_CARDS.includes(cardId);
+  if (usesQuickness && player.lateralQuickness !== undefined && defender.lateralQuickness !== undefined) {
+    feet += (player.lateralQuickness - defender.lateralQuickness) * config.SEPARATION_PER_LATERAL_QUICKNESS_DIFFERENCE;
+  }
+  return Math.max(0, feet);
 }
 
 export function getCardStrengthOf(player, cardId) {
   return getCardStrength(player, cardId);
 }
 
+// A player's rebounding rating for a stat ("offensiveRebounding" or "defensiveRebounding"): the stat, with part of it
+// replaced by his size (height rating and strength). Without a size the stat alone counts.
+export function getReboundRating(player, statName) {
+  const heightRating = getStatValue(player, "height");
+  if (heightRating === undefined || player.strength === undefined) {
+    return player[statName];
+  }
+  const size = (heightRating + player.strength) / 2;
+  return mix(player[statName], size, config.REBOUND_SIZE_SHARE);
+}
+
 // The chance the offense gets the rebound of a miss, from the two teams' averages.
 export function getOffensiveReboundChance(offensePlayers, defensePlayers) {
   function average(players, statName) {
     return players.reduce(function (sum, player) {
-      return sum + player[statName];
+      return sum + getReboundRating(player, statName);
     }, 0) / players.length;
   }
   const difference = average(offensePlayers, "offensiveRebounding") - average(defensePlayers, "defensiveRebounding");

@@ -60,6 +60,9 @@ export const passiveBonuses = {
   popper: { kinds: ["three", "mid"], bonus: 0.04, needs: ["caught", "afterPickAndRoll"] },
   cutter: { kinds: ["rim"], bonus: 0.08, needs: ["caught"] },
   roller: { kinds: ["rim"], bonus: 0.1, needs: ["caught", "afterPickAndRoll"] },
+  // zones: the bonus only counts for a shot from one of these zones. Corner threes are about 3 points better than
+  // other threes in the real data (38.6% against 35.2%), so this card is worth about as much as that gap at its top fit.
+  cornerSpecialist: { kinds: ["three"], bonus: 0.04, needs: ["caught"], zones: ["cornerLeft", "cornerRight"] },
 };
 // transitionRunner has no effect yet, there is no transition. screener is used by the pick and roll below.
 
@@ -69,6 +72,14 @@ export const passiveBonuses = {
 export const ISOLATION = { maxFeet: 5, turnoverChance: 0.06 };
 export const PICK_AND_ROLL = { maxFeet: 5, rollerFeet: 4, turnoverChance: 0.055, screenerBonusFeet: 1.5 };
 export const LOW_POST = { maxFeet: 4, turnoverChance: 0.05 };
+// The high post card. The hub gives himself separation like the low post, but less (a face-up from the high post is a mid-range
+// shot). Or he finds the best cutter on his team: the cutter gets cutterFeet at the top of his card fit, and a cut ends in a rim shot.
+export const HIGH_POST = { maxFeet: 3.5, turnoverChance: 0.035, cutterFeet: 3.5 };
+
+// Lateral quickness on a drive: the handler's lateral quickness minus his defender's gives this many feet of separation per point
+// of difference (it can be negative, separation never goes below 0). It applies to these on-ball cards.
+export const SEPARATION_PER_LATERAL_QUICKNESS_DIFFERENCE = 0.03;
+export const LATERAL_QUICKNESS_SEPARATION_CARDS = ["isolation", "pickAndRoll"];
 
 // Passing. The chance a pass is completed is PASS_BASE_CHANCE, minus PASS_DIFFICULTY_PENALTY for each point of
 // difficulty (see passDifficulty.js), plus PASS_CHANCE_PER_RATING for each point of the passer's passing above the reference.
@@ -87,6 +98,10 @@ export const CONTEST_FOUL_MULTIPLIER = 1.6;
 
 // Free throw chance, from the shooter's average of threePoint and midRange.
 export const FREE_THROW_CHANCE = { atMinRating: 0.55, atMaxRating: 0.92 };
+
+// Size in a rebound. A player's rebounding rating is his rebounding stat, with REBOUND_SIZE_SHARE of it replaced by his size:
+// the average of his height rating and his strength. A player without those values (old save) uses the stat alone.
+export const REBOUND_SIZE_SHARE = 0.25;
 
 // A missed shot is rebounded by the offense with a chance of OFFENSIVE_REBOUND_BASE, moved by the difference of the team averages
 // of offensiveRebounding (offense) and defensiveRebounding (defense) times OFFENSIVE_REBOUND_PER_RATING.

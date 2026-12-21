@@ -17,6 +17,7 @@
 - Decided: salary cap of 1000 per team, 300 max per player.
 - Decided: contracts are salary plus length.
 - Decided: free agency uses a utility of money, years, promised minutes, team quality and relationships.
+- Decided (Ola): a per-player loyalty value (first used for academy offers, see world.md) is reused in free agency. How it enters the utility is open.
 
 ## Fairness and the circuit (from the first outline)
 - Decided: every team plays the same number of matches per tournament, so the pool of court minutes stays equal.
@@ -49,13 +50,13 @@
 - Decided (Ola): a team's label (for example "veteran, star-led, strong") is always computed from its actual roster, never from the dials, so the label at the start and the label later come from the same function. `getTeamProfiles` in `js/generation/teamProfile.js` measures each team's rotation (its best 8 players): average age, average strength and the star gap (the best player minus the average of the next four). A team is labelled by comparing it with the rest of the league: 0.7 standard deviations above or below the league average gets the high or low label (`TEAM_LABEL_Z` in `teamConfig.js`). Player strength is the average of a player's 8 best stats, a placeholder until the game defines an overall rating.
 - Built: in 300 test leagues, team average age varied by 2.6 years (sd, up from 1.1 before the dials) and team strength by 2.6 rating points (up from 1.1). The labels split about 25% / 50% / 25% on each axis. About 5% of teams are veteran and star-led, around 0.8 per league, with an average age of 29.3. The age and strength labels follow the dials closely. The star-power dial is weak: a star-led team's dial averaged only +0.14 against -0.11 for a deep one, so most star-led labels come from the random draw of players. The highest normal ceiling stayed 89.
 - Open: the dials are the start of a team's time horizon. A veteran or strong team wants players who help now, and a young or weak team wants prospects. The team-specific valuation described under Draft and trades should read the dials.
-- Open: the size of an academy class, which sets the total. The rare outlier chance (one stat pushed to about 90 to 92) is set per player, so it scales with the universe.
+- Decided (Ola): an academy class is 12 players (see world.md), 84 graduates a year. The rare outlier chance (one stat pushed to about 90 to 92) is set per player, so it scales with the universe.
 - Open: the free-agency class at season end is much larger than the standing pool, since it holds every expiring contract plus new graduates.
 - Option (Ola, keep open): the quality of the free-agent pool could come from what level of player a team is willing to leave unsigned, instead of a price that falls over time. Each team would have a level it wants at its last roster spots, and players below every team's level stay in the pool.
 - Open: the draft is 2 rounds, 32 players a year, picked from a larger eligible class so scouting matters (about 2 to 3 times the picks, to be tuned). The draft rate and retirements together set the league's turnover. 232 players with 32 entering a year is an average career of about 7 years, so retirements must be frequent enough to take about 32 exits a year. Undrafted academy graduates go to the pool, and old and weak players leave it to keep the total fixed.
 - Decided (Ola): only some undrafted graduates go to the pool, as players who hang around working on their own and hoping to get in. The pick is weighted toward the better ones. The rest leave the league, as if playing abroad, so a scout who misses a prospect can lose him. The share that stays is a config value.
 - Open: personality (see the trait system in technical.md) could decide who sticks around. A player in the pool who stays unsigned could have a growing chance each year of giving up, which keeps the pool thin and the total stable.
-- Open: whether second-round picks are guaranteed a roster spot or can go straight to the pool. Default for now: a pick is a right to sign the player at a rookie scale, and the team may decline.
+- Decided (Ola): no draft pick is guaranteed a roster spot, first round included. A pick is a right to sign the player at a rookie scale, and the team may decline, in which case the player goes to the free-agent pool. Considered and not chosen: guaranteed contracts, an academy stash with rights that last several seasons (can be added once academies exist), and non-guaranteed deals with a dead-cap cost. Open: how long the rights last, and whether a declined first-rounder is worth anything in a trade before he is declined.
 
 ## Not built yet
 - Team names (teams are "Team 1" to "Team 16" for now).

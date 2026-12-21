@@ -17,8 +17,19 @@ export const SAG_ZONES = {
 
 // How far a defender can move toward where he should be during one action, in feet.
 // A sagged defender whose man gets the ball needs more than one action to recover from deep in the paint,
-// so the catch is open. Defender quality (perimeterDefense, defensiveIQ) can scale this later.
+// so the catch is open.
+// DEFENDER_SPEED_FEET is the distance for a defender with the reference speed. Each speed point above or below the
+// reference adds or removes FEET_PER_SPEED_RATING (never below DEFENDER_MIN_STEP_FEET). The reference is about the average
+// speed of the league's players. A defender with no speed rating (a player from an old save) moves the flat distance.
 export const DEFENDER_SPEED_FEET = 12;
+export const SPEED_REFERENCE_RATING = 55;
+export const FEET_PER_SPEED_RATING = 0.1;
+export const DEFENDER_MIN_STEP_FEET = 6;
+
+// Closeout. A defender moving to the man who just got the ball also gets this many feet for each point of
+// lateral quickness above the reference (or loses them below it): the part of the offset he cuts on the way.
+export const LATERAL_QUICKNESS_REFERENCE_RATING = 55;
+export const FEET_PER_LATERAL_QUICKNESS_RATING = 0.05;
 
 // Text on the match page for a defender who is not on his man.
 // He is off his man when he is at least DEFENDER_OFF_MAN_FEET away. Sagging means he is staying off on purpose,

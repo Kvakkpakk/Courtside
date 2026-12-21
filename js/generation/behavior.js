@@ -1,5 +1,5 @@
 import { clamp, randomNormal } from "../shared/utils.js";
-import { getHeightRating } from "./size.js";
+import { getStatValue } from "./size.js";
 import { getPlayerStrength } from "./teamProfile.js";
 import {
   MAX_BEHAVIOR_LEVEL,
@@ -13,17 +13,12 @@ import {
   EGO_TILT,
 } from "../../data/player/behaviorConfig.js";
 
-// The value of a stat for the weights. "height" is the height rating.
-function getWeightedStat(player, statName) {
-  return statName === "height" ? getHeightRating(player.height) : player[statName];
-}
-
 // A level from 0 to MAX_BEHAVIOR_LEVEL: the average level from the weighted stats, plus noise.
 function createLevel(player, weights) {
   let weightedSum = 0;
   let totalWeight = 0;
   for (const [statName, weight] of Object.entries(weights)) {
-    weightedSum += getWeightedStat(player, statName) * weight;
+    weightedSum += getStatValue(player, statName) * weight;
     totalWeight += weight;
   }
   const score = weightedSum / totalWeight;
