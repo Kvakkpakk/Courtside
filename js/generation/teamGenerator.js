@@ -26,13 +26,13 @@ function createTeamDials() {
 
 // The ceiling shift for one roster spot: the slot's own shift, the team's strength, and star power
 // (starters up and bench down when star-led, the other way when deep, plus a bonus for the one star).
-function getSlotShift(slot, slotIndex, starIndex, team) {
+function getSlotShift(slot, slotIndex, starIndex, dials) {
   const slotShift = slot.ceilingShift === undefined ? 0 : slot.ceilingShift;
   const isStarter = slotIndex < STARTER_COUNT;
-  let shift = slotShift + team.strength;
-  shift += (isStarter ? 1 : -1) * team.starPower * STAR_POWER_STARTER_SHIFT;
-  if (slotIndex === starIndex && team.starPower > 0) {
-    shift += team.starPower * STAR_POWER_STAR_BONUS;
+  let shift = slotShift + dials.strength;
+  shift += (isStarter ? 1 : -1) * dials.starPower * STAR_POWER_STARTER_SHIFT;
+  if (slotIndex === starIndex && dials.starPower > 0) {
+    shift += dials.starPower * STAR_POWER_STAR_BONUS;
   }
   return shift;
 }
@@ -49,7 +49,8 @@ export function generateLeague(
   let nextPlayerId = 1;
 
   for (let teamId = 1; teamId <= teamCount; teamId++) {
-    const team = { id: teamId, name: "Team " + teamId, ...createTeamDials() };
+    const dials = createTeamDials();
+    const team = { id: teamId, name: "Team " + teamId, startDials: dials };
     teams.push(team);
 
     // The star is one of the starters.
@@ -57,8 +58,8 @@ export function generateLeague(
 
     template.forEach(function (slot, slotIndex) {
       const player = createPlayer(nextPlayerId, slot, {
-        ceilingShift: getSlotShift(slot, slotIndex, starIndex, team),
-        ageShift: team.ageLean,
+        ceilingShift: getSlotShift(slot, slotIndex, starIndex, dials),
+        ageShift: dials.ageLean,
       });
       player.teamId = teamId;
       players.push(player);
