@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <title>Match</title>
+  </head>
+  <body>
+    <header class="top-bar">
+      <p class="site-title">COURTSIDE</p>
+      <nav aria-label="Page navigation">
+        <a class="top-bar__link" href="./index.html">Main menu</a>
+      </nav>
+    </header>
+    <main>
+      <h1>Match</h1>
+      <form id="option-form" class="option-form">
+        <fieldset class="option-group">
+          <legend class="option-group__title">Default options</legend>
+          <div id="default-card-list" class="option-group__cards"></div>
+        </fieldset>
+        <fieldset class="option-group">
+          <legend class="option-group__title">Extra options</legend>
+          <div id="extra-card-list" class="option-group__cards"></div>
+        </fieldset>
+        <p id="selected-option" class="option-form__status" aria-live="polite">
+          Choose an option.
+        </p>
+      </form>
+    </main>
+    <footer>
+      <p>Student project, not an official or affiliated website.</p>
+    </footer>
+    <script type="module" src="./js/match.js"></script>
+  </body>
+</html>

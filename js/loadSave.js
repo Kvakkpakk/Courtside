@@ -3,7 +3,7 @@ import {
   getCurrentSlot,
   setCurrentSlot,
   deleteGame,
-} from "../storage.js";
+} from "./storage.js";
 
 const saveList = document.getElementById("save-list");
 const loadSaveMessage = document.getElementById("load-save-message");
