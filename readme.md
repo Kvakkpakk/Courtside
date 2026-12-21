@@ -7,7 +7,7 @@ The game is in early development.
 ## What works now
 
 - Start page with New game, Load save and Delete all saves.
-- New game creates a league of 16 teams with 12 players each and a pool of 40 weaker free agents (232 players), and saves it in one of 3 save slots. Players have a peak age, hidden ceilings per stat and ratings that follow their age.
+- New game creates a league of 16 teams with 12 players each and a pool of 40 weaker free agents (232 players), and saves it in one of 3 save slots. Players have a peak age, hidden ceilings per stat and ratings that follow their age. Teams differ in age, strength and star power.
 - Load save page: choose a save, or delete a single one.
 - Player database: search, filter by position, and sort by any column. Each player has 17 attributes.
 - The match options screen exists (`match.html`) but is not linked from the menu yet.

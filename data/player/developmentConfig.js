@@ -40,3 +40,9 @@ export const OUTLIER_CHANCE = 0.004;
 export const OUTLIER_MIN_CEILING = 90;
 export const OUTLIER_MAX_CEILING = 92;
 export const OUTLIER_FROM_TOP_STATS = 3; // picked among his highest N ceilings
+
+// Shifts that move ceilings up (strong teams, stars) are squeezed near the normal top, so nobody
+// piles up at one value. A ceiling already at NORMAL_TOP_CEILING gets no upward shift, and one at
+// or below SHIFT_FULL_BELOW gets all of it. Only the rare outlier goes above the normal top.
+export const NORMAL_TOP_CEILING = 89;
+export const SHIFT_FULL_BELOW = 55;

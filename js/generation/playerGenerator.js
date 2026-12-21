@@ -1,6 +1,6 @@
 import { createName } from "./nameGenerator.js"
 import { createLoadout } from "./loadoutGenerator.js"
-import { getRatingAtAge } from "./development.js"
+import { getRatingAtAge, applyCeilingShift } from "./development.js"
 import { getRandomItem, clamp, randomBell, randomBellAround } from "../shared/utils.js"
 import { MIN_RATING, MAX_RATING, positions, baseRatings, basketballAttributes, MIN_AGE, MAX_AGE, AGE_AVERAGE, AGE_SPREAD, RATING_VARIATION } from "../../data/player/playerConfig.js"
 import {
@@ -22,7 +22,8 @@ function createCeilings(position, ceilingShift) {
   const ceilings = {};
   for (const attribute of basketballAttributes) {
     const base = baseRatings[position][attribute.name];
-    ceilings[attribute.name] = clamp(base + randomBell(-RATING_VARIATION, RATING_VARIATION) + ceilingShift, MIN_RATING, MAX_RATING);
+    const ceiling = clamp(base + randomBell(-RATING_VARIATION, RATING_VARIATION), MIN_RATING, MAX_RATING);
+    ceilings[attribute.name] = applyCeilingShift(ceiling, ceilingShift);
   }
   return ceilings;
 }
@@ -53,7 +54,8 @@ export function createPlayer(id, slot, options = {}) {
   const position = wantedPosition === "any" ? getRandomItem(positions) : wantedPosition;
   const names = createName();
 
-  const age = randomBellAround(AGE_AVERAGE, AGE_SPREAD, MIN_AGE, MAX_AGE);
+  const ageShift = options.ageShift === undefined ? 0 : options.ageShift;
+  const age = randomBellAround(AGE_AVERAGE + ageShift, AGE_SPREAD, MIN_AGE, MAX_AGE);
   const peakAge = randomBellAround(PEAK_AGE_AVERAGE, PEAK_AGE_SPREAD, PEAK_AGE_MIN, PEAK_AGE_MAX);
 
   const ceilings = createCeilings(position, ceilingShift);

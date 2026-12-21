@@ -7,6 +7,8 @@ import {
   GROWTH_CURVE_POWER,
   decline,
   POTENTIAL_BANDS,
+  NORMAL_TOP_CEILING,
+  SHIFT_FULL_BELOW,
 } from "../../data/player/developmentConfig.js";
 
 // The potential grade ("A" to "F") for a ceiling.
@@ -51,4 +53,14 @@ export function getRatingAtAge(ceiling, growthShare, age, peakAge, agingType) {
   const gapLeft = startGap * (1 - getGrowthProgress(age, peakAge));
   const loss = getDeclineLoss(age, peakAge, agingType);
   return clamp(Math.round(ceiling - gapLeft - loss), MIN_RATING, MAX_RATING);
+}
+
+// Moves a ceiling up or down by a shift. A downward shift is applied in full. An upward shift gets smaller
+// the closer the ceiling is to the normal top, so strong teams and stars don't push stats past it.
+export function applyCeilingShift(ceiling, shift) {
+  if (shift <= 0) {
+    return clamp(Math.round(ceiling + shift), MIN_RATING, MAX_RATING);
+  }
+  const room = clamp((NORMAL_TOP_CEILING - ceiling) / (NORMAL_TOP_CEILING - SHIFT_FULL_BELOW), 0, 1);
+  return clamp(Math.round(ceiling + shift * room), MIN_RATING, MAX_RATING);
 }

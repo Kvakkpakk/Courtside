@@ -33,3 +33,23 @@ export const FREE_AGENT_POOL_SIZE = 40;
 
 // How much weaker the free agents are. Every ceiling is moved down by this many points.
 export const FREE_AGENT_CEILING_SHIFT = -16;
+
+// How many of the first roster spots are starters.
+export const STARTER_COUNT = 5;
+
+// Team dials. Every team draws three dials when the league is created, so teams differ from each other.
+// Age lean: years added to the average age of the team's players (positive is a veteran team).
+export const TEAM_AGE_LEAN_SPREAD = 2.5;
+export const TEAM_AGE_LEAN_MAX = 5;
+// Strength: ceiling points added to every player on the team (positive is a strong team).
+export const TEAM_STRENGTH_SPREAD = 2.5;
+export const TEAM_STRENGTH_MAX = 5;
+// Star power, from -1 (deep: stronger bench, weaker starters) to +1 (star-led: one star,
+// stronger starters, weaker bench). Ceiling points at full star power:
+export const STAR_POWER_STARTER_SHIFT = 2; // added to starters, taken from the bench
+export const STAR_POWER_STAR_BONUS = 8; // extra for the one star (only when star-led)
+
+// The thresholds for the labels in teamProfile.js.
+export const AGE_LABEL_YEARS = 2; // age lean at or beyond this is "Veteran" or "Young"
+export const SHAPE_LABEL_POWER = 0.35; // star power at or beyond this is "Star-led" or "Deep"
+export const STRENGTH_LABEL_POINTS = 2.5; // strength at or beyond this is "Strong" or "Weak"

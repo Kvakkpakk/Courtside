@@ -1,6 +1,41 @@
 import { createPlayer } from "./playerGenerator.js";
-import { TEAM_COUNT, ROSTER_TEMPLATE, FREE_AGENT_POOL_SIZE, FREE_AGENT_CEILING_SHIFT } from "../../data/league/teamConfig.js";
+import {
+  TEAM_COUNT,
+  ROSTER_TEMPLATE,
+  FREE_AGENT_POOL_SIZE,
+  FREE_AGENT_CEILING_SHIFT,
+  STARTER_COUNT,
+  TEAM_AGE_LEAN_SPREAD,
+  TEAM_AGE_LEAN_MAX,
+  TEAM_STRENGTH_SPREAD,
+  TEAM_STRENGTH_MAX,
+  STAR_POWER_STARTER_SHIFT,
+  STAR_POWER_STAR_BONUS,
+} from "../../data/league/teamConfig.js";
 import { positions } from "../../data/player/playerConfig.js";
+import { randomBellAround } from "../shared/utils.js";
+
+// Draws a team's three dials: age lean (years), strength (ceiling points) and star power (-1 to 1).
+function createTeamDials() {
+  return {
+    ageLean: randomBellAround(0, TEAM_AGE_LEAN_SPREAD, -TEAM_AGE_LEAN_MAX, TEAM_AGE_LEAN_MAX),
+    strength: randomBellAround(0, TEAM_STRENGTH_SPREAD, -TEAM_STRENGTH_MAX, TEAM_STRENGTH_MAX),
+    starPower: Math.random() + Math.random() - 1,
+  };
+}
+
+// The ceiling shift for one roster spot: the slot's own shift, the team's strength, and star power
+// (starters up and bench down when star-led, the other way when deep, plus a bonus for the one star).
+function getSlotShift(slot, slotIndex, starIndex, team) {
+  const slotShift = slot.ceilingShift === undefined ? 0 : slot.ceilingShift;
+  const isStarter = slotIndex < STARTER_COUNT;
+  let shift = slotShift + team.strength;
+  shift += (isStarter ? 1 : -1) * team.starPower * STAR_POWER_STARTER_SHIFT;
+  if (slotIndex === starIndex && team.starPower > 0) {
+    shift += team.starPower * STAR_POWER_STAR_BONUS;
+  }
+  return shift;
+}
 
 // Creates the teams and fills each one by following the roster template.
 // Then it creates the free-agent pool: weaker players with no team (teamId is null).
@@ -14,14 +49,21 @@ export function generateLeague(
   let nextPlayerId = 1;
 
   for (let teamId = 1; teamId <= teamCount; teamId++) {
-    teams.push({ id: teamId, name: "Team " + teamId });
+    const team = { id: teamId, name: "Team " + teamId, ...createTeamDials() };
+    teams.push(team);
 
-    for (const slot of template) {
-      const player = createPlayer(nextPlayerId, slot);
+    // The star is one of the starters.
+    const starIndex = Math.floor(Math.random() * Math.min(STARTER_COUNT, template.length));
+
+    template.forEach(function (slot, slotIndex) {
+      const player = createPlayer(nextPlayerId, slot, {
+        ceilingShift: getSlotShift(slot, slotIndex, starIndex, team),
+        ageShift: team.ageLean,
+      });
       player.teamId = teamId;
       players.push(player);
       nextPlayerId++;
-    }
+    });
   }
 
   // The pool cycles through the positions, so every position has about the same number of free agents.
