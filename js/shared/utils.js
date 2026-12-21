@@ -18,6 +18,15 @@ export function randomBell(min, max) {
   return Math.round((getRandomIntInRange(min, max) + getRandomIntInRange(min, max)) / 2);
 }
 
+// Random whole number from a bell curve around the average, kept between min and max.
+// spread is the width of the bell: about two thirds of the values land within one spread of the average.
+export function randomBellAround(average, spread, min, max) {
+  const u1 = 1 - Math.random();
+  const u2 = Math.random();
+  const standardNormal = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  return clamp(Math.round(average + standardNormal * spread), min, max);
+}
+
 // Lowercases and strips accents so "Ægir" matches "aegir" and "Lukáš" matches "lukas"
 export function normalizeText(text) {
   return text

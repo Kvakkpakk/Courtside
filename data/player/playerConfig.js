@@ -6,6 +6,11 @@ export const RATING_VARIATION = 15
 export const MIN_AGE = 18;
 export const MAX_AGE = 40;
 
+// Ages in the starting league follow a bell curve around this age. SPREAD is the width of the bell:
+// about two thirds of the players are within one spread of the average.
+export const AGE_AVERAGE = 26;
+export const AGE_SPREAD = 4;
+
 // Basketball positions
 export const positions = ["pg", "sg", "sf", "pf", "c"];
 

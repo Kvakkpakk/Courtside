@@ -12,7 +12,20 @@
 - Decided: age sets the bar size and the roll quality.
 - Decided: potential grade A to F per stat.
 - Decided: involvement scales progression, so decoys don't farm minutes.
+- Decided (Ola): progression and maintenance come only from official games, not from practice or the gym. A stat develops or holds in proportion to its impact on the court, so a stat that is used a lot (a shooter's three) is built or kept faster than one that is not.
 - Decided: a skill that is never used does not develop (for example a hook with no low-post card).
+- Decided: the rating scale stays 25 to 99, and 99 is a limit that almost nobody reaches. A cap that players hit is a problem, so there is no clamp pile-up.
+- Decided: the starting league ("the universe") is a snapshot of players at every career stage. Its normal top is the high 80s for every stat, not just three-point. Players generated later enter young with a lower baseline and earn their way up through development.
+- Decided: a rare generational player can exist. A league may start with a Jordan-type: a tiny chance per league that one player has a few related stats pushed toward 95 to 99. "No star" is the normal case.
+- Open: age and starting rating are independent today. They should follow an age curve: young players lower, prime players highest, veterans declining. Rookie generation uses the same curve, and prospects can be younger than the league's entry age (academies, see world.md).
+- Decided: each player gets his own peak age, drawn from a range (about 24 to 31, to be tuned), and his growth and decline curve is built around it. A label derived from the peak age (early peaker, standard, late bloomer) is shown on the player card. The cutoffs for the labels go in the config.
+- Open (Ola's idea): growth follows an Aging Profile per player instead of one fixed rookie-to-peak length. The profile is the shape of when growth and decline arrive. G, the total points gained to peak, is the size. The starting league uses the same profile: a young player's rating is his peak rating minus the part of G his profile hasn't paid out yet at his age. G is a named constant for now and is tuned later by the career simulation.
+- Open: diminishing returns in progression (each point costs more bar the higher the stat). Risk: it rewards spreading points across many stats. The fixes are the minutes-filled bars (an unused skill does not develop) and a potential grade per stat that sets each player's own ceiling.
+- Decided (Ola): the potential grade (A to F) is a hidden ceiling per player per stat, not the size of the gain. Rough bands: A about 82 to 88, B 74 to 81, C 66 to 73, D 58 to 65, F below 58 (to be tuned). A player's gain is the distance from his current rating to his ceiling, so growth varies: a high-floor player has less to grow. Draft prospects are uncertain, "he's a bust" can happen, and scouting, academies and mentors have something to act on.
+- Open: rolls that scale with the distance left to the ceiling would give diminishing returns without a separate rule.
+- Open: when a stat reaches its ceiling the player card shows it as maxed out, which also reveals the ceiling for that stat. A training focus on a maxed stat is flagged at the next Progression Break.
+- Open (Ola's idea): a focus on a maxed or declining stat becomes maintenance for older players (after about 30): the yearly decline on that stat is reduced, for example halved. One focus per player, so the choice is which stat to protect. For a young player still before his decline, a focus on a maxed stat is just flagged as wasted. Maintenance fills with minutes, so a starter protects a stat better than a bench veteran.
+- Open (proposal): decline by stat type. Athletic stats start declining around 31 at 2 to 3 a year, skill stats around 33 at about 1 a year, IQ stats around 34 at 0 to 1 a year. By 38 that is about 15 to 20 lost in athletic stats, 8 to 10 in skill and 3 to 5 in IQ.
 
 ## Mentors
 - Decided: bench mentors are allowed ("locker room guys"). No rotation requirement. The cost is salary and a roster slot.
@@ -29,6 +42,7 @@
 - Decided: veterans may want longer deals, and giving one is a strategic choice.
 - Open: players rank offers by a utility of money, years, promised minutes, team quality and relationships to other players.
 - Open: signing a rookie long and cheap lets you keep his development surplus until the deal ends, then he renegotiates at his new rating.
+- Decided (Ola): because development comes only from minutes, a good team that stashes young players on its bench loses their growth. Prospects are worth less to a deep team than to a team that can play them, which discourages hoarding and sends prospects to teams that give them minutes.
 - Open: a promised-minutes clause in the contract (talented veterans on the bench paired with high-potential young players).
 - Open: playing time as part of what a player asks for, so benching him has a cost.
 

@@ -10,6 +10,7 @@
 ## Draft and trades
 - Decided: the draft order is circuit points plus a lottery. Tanking is acceptable.
 - Decided: trades exist. The AI accepts if value in is at least value out.
+- Decided (Ola): teams value the same player differently. A computer-run team's value for a player depends on its own situation: the minutes it can give him, the depth at his position, its cap, and how well he fits its coach's sets (the set fit score in match.md). Different valuations are what make trades possible, because both sides can gain.
 
 ## Money
 - Decided: salary cap of 1000 per team, 300 max per player.
@@ -39,6 +40,16 @@
 ## Modes
 - Decided: first version is player career.
 - Open: GM mode comes later.
+
+## Starting universe size (Ola's notes)
+- Decided: the starting universe has the 16 teams on 12-man rosters (192 players), a standing free-agent pool and the academy classes. The pool size is a config constant (a thin pool, about 40 to start, tuned later) and it is the size when all 16 rosters are full. If rosters are not full, the unfilled spots add to the pool, so rostered players plus the pool stay a fixed total. The pool is generated separately with a lower baseline and a few useful veterans. The pool is kept thin on purpose: it makes depth cost real cap space, so teams must choose between a top-heavy roster and depth (decided by Ola).
+- Open: the size of an academy class, which sets the total. The rare outlier chance (one stat pushed to about 90 to 92) is set per player, so it scales with the universe.
+- Open: the free-agency class at season end is much larger than the standing pool, since it holds every expiring contract plus new graduates.
+- Option (Ola, keep open): the quality of the free-agent pool could come from what level of player a team is willing to leave unsigned, instead of a price that falls over time. Each team would have a level it wants at its last roster spots, and players below every team's level stay in the pool.
+- Open: the draft is 2 rounds, 32 players a year, picked from a larger eligible class so scouting matters (about 2 to 3 times the picks, to be tuned). The draft rate and retirements together set the league's turnover. 232 players with 32 entering a year is an average career of about 7 years, so retirements must be frequent enough to take about 32 exits a year. Undrafted academy graduates go to the pool, and old and weak players leave it to keep the total fixed.
+- Decided (Ola): only some undrafted graduates go to the pool, as players who hang around working on their own and hoping to get in. The pick is weighted toward the better ones. The rest leave the league, as if playing abroad, so a scout who misses a prospect can lose him. The share that stays is a config value.
+- Open: personality (see the trait system in technical.md) could decide who sticks around. A player in the pool who stays unsigned could have a growing chance each year of giving up, which keeps the pool thin and the total stable.
+- Open: whether second-round picks are guaranteed a roster spot or can go straight to the pool. Default for now: a pick is a right to sign the player at a rookie scale, and the team may decline.
 
 ## Not built yet
 - Team names (teams are "Team 1" to "Team 16" for now).
