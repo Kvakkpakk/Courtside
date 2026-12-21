@@ -48,6 +48,7 @@
 - Decided: 3 shared slots per player. Shoot and Pass are default cards and don't use slots.
 - Decided: slot cards are the on-ball playtypes (isolation, pick and roll, low post) and the off-ball passive ones (spot-up, cutter, screener).
 - Decided: off-ball playtypes are passive cards. They never show up as options, they give a bonus when the player is off the ball. Spot-up strengthens catch and shoot, cutter helps a pass into the paint, screener helps the pick and roll.
+- Decided (Ola): on-ball cards are an unlock (without the card the option doesn't appear). Passive cards are a bonus: almost every player can do the role at a baseline (set a screen, cut, spot up), and the card marks the one who does it extra well. A set never needs a specific card to run.
 - Decided: no stat requirement for a card. Low stats just make the card bad.
 - Decided: at generation, cards are picked by weighted random from stat fit, so players don't all become the same. Empty slots are allowed.
 - Decided: swapping a card takes 3 tournaments, or 4 for older players. A mentor active during the swap cuts it by one (no stacking). The old card stays active until the swap is done. One swap at a time per player.
