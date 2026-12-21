@@ -66,3 +66,8 @@ Nothing in the game changes after generation yet. These all depend on a season l
 
 ## Cleanup
 - `generatePlayers` in `js/playerGenerator.js` is no longer used by the new game.
+
+## Player table columns (generator batch)
+- Built: the table shows the three new stats, height (formatted by the unit setting), drift, screening and coachability. Players from older saves show a dash and sort last.
+- To do: grouped columns (athleticism and so on), per-stat filters and saved filter configurations (see the table UI items above). With 21 stats plus four extra columns the table is wide.
+- To do: a Settings screen for the unit system (`js/shared/units.js` already reads it).

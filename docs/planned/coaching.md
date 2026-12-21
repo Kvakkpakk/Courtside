@@ -26,6 +26,7 @@
 
 ## Set playbook, loadout and mastery (Ola, still to build)
 - Decided: the 132 set shapes (see match.md) all exist as data, but a coach owns a small playbook of them and brings 3 to each game, like the players' 3 loadout cards. The playbook and the 3 slots are the coach's strategy.
+- Decided (Ola): players drifting into other zones (off-ball movement, see match.md) can make up for a small playbook, so the playbook can stay restrictive.
 - Decided (Ola): the playbook stays small, so a coach cannot cover every roster. Many options would weaken the fit between coach and team. Working number: about 5 to 6 sets (open: the exact cap and the starting playbook from the coach's archetype).
 - Decided: the 3 slots are free, with no required roles. A coach can bring three variants of one idea. A role-covering loadout would be a rigid coach. A specialist's cost is that he is easier to scout and counter.
 - Decided (Ola): the loadout is picked in the preseason and sets the 3 sets for the start of the season. After each tournament the coach can swap one set for another from his playbook, which stands for practice between tournaments. Open: whether the swap also applies before the Cup (up to 4 swaps a season as it stands, after tournaments 1 to 3 and before the Cup). The playbook itself only changes in the offseason, and a new set replaces an old one.

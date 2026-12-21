@@ -1,5 +1,7 @@
 import { loadCurrentGame } from "../shared/storage.js";
 import { playtypes } from "../../data/player/playtypes.js";
+import { BEHAVIOR_LEVELS, COACHABILITY_TYPES } from "../../data/player/behaviorConfig.js";
+import { formatHeight } from "../shared/units.js";
 import {
   basketballAttributes,
   basketballAttributeNames,
@@ -10,6 +12,34 @@ import {
 const gameSave = loadCurrentGame();
 const tableBody = document.getElementById("player-database-table-body");
 let selectedIds = [];
+
+// The columns after the stats. Each has a sort value (a number) and the text shown.
+const levelColumns = [
+  {
+    name: "drift",
+    label: "Drift",
+    getText: function (player) {
+      return player.drift === undefined ? "–" : BEHAVIOR_LEVELS[player.drift];
+    },
+  },
+  {
+    name: "screening",
+    label: "Screening",
+    getText: function (player) {
+      return player.screening === undefined ? "–" : BEHAVIOR_LEVELS[player.screening];
+    },
+  },
+  {
+    name: "coachability",
+    label: "Coachability",
+    getText: function (player) {
+      const type = COACHABILITY_TYPES.find(function (candidate) {
+        return candidate.id === player.coachability;
+      });
+      return type === undefined ? "–" : type.label;
+    },
+  },
+];
 
 // Draws one table row per player in the given list.
 function renderTable(playerList) {
@@ -43,10 +73,21 @@ function renderTable(playerList) {
 
     row.append(selectCell, firstNameCell, lastNameCell, positionCell, ageCell);
 
+    // Saves from before the new stats were added have no value for them, so they show a dash.
     for (const attributeName of basketballAttributeNames) {
       const attributeCell = document.createElement("td");
-      attributeCell.textContent = player[attributeName];
+      attributeCell.textContent = player[attributeName] === undefined ? "–" : player[attributeName];
       row.append(attributeCell);
+    }
+
+    const heightCell = document.createElement("td");
+    heightCell.textContent = formatHeight(player.height);
+    row.append(heightCell);
+
+    for (const column of levelColumns) {
+      const levelCell = document.createElement("td");
+      levelCell.textContent = column.getText(player);
+      row.append(levelCell);
     }
 
     // The loadout is shown as short playtype tags, e.g. "ISO, SPOT".
@@ -91,6 +132,13 @@ function playerMatchesFilters(player, searchText, checkedPositions) {
   return matchesName && matchesPosition;
 }
 
+function getCoachabilityOrder(player) {
+  const index = COACHABILITY_TYPES.findIndex(function (type) {
+    return type.id === player.coachability;
+  });
+  return index === -1 ? COACHABILITY_TYPES.length : index;
+}
+
 // Returns a sorted copy of the player list (numbers and text both work).
 function sortPlayers(playerList, column, direction) {
   const sortedPlayers = [...playerList];
@@ -103,6 +151,12 @@ function sortPlayers(playerList, column, direction) {
       result =
         positionOrder.indexOf(playerA.positions[0]) -
         positionOrder.indexOf(playerB.positions[0]);
+    } else if (column === "coachability") {
+      // Order by how far the coach can push: immovable first, coachable last.
+      result = getCoachabilityOrder(playerA) - getCoachabilityOrder(playerB);
+    } else if (playerA[column] === undefined || playerB[column] === undefined) {
+      // A player from an old save has no value: those go last when ascending.
+      result = (playerA[column] === undefined ? 1 : 0) - (playerB[column] === undefined ? 1 : 0);
     } else if (typeof playerA[column] === "number") {
       result = playerA[column] - playerB[column];
     } else {
@@ -132,6 +186,23 @@ function renderAttributeHeaders() {
     abbreviation.title = attribute.label;
     abbreviation.textContent = attribute.abbreviation;
 
+    button.append(abbreviation);
+    headerCell.append(button);
+    headerRow.append(headerCell);
+  }
+
+  // Height and the per-player levels sort like the stats.
+  const extraColumns = [{ name: "height", label: "Height", abbreviation: "HGT" }, ...levelColumns];
+  for (const column of extraColumns) {
+    const headerCell = document.createElement("th");
+    headerCell.scope = "col";
+    const button = document.createElement("button");
+    button.className = "player-table__sort-button";
+    button.type = "button";
+    button.dataset.sort = column.name;
+    const abbreviation = document.createElement("abbr");
+    abbreviation.title = column.label;
+    abbreviation.textContent = column.abbreviation === undefined ? column.label : column.abbreviation;
     button.append(abbreviation);
     headerCell.append(button);
     headerRow.append(headerCell);

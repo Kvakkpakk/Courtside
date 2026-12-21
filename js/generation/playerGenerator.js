@@ -1,5 +1,7 @@
 import { createName } from "./nameGenerator.js"
 import { createLoadout } from "./loadoutGenerator.js"
+import { createHeight } from "./size.js"
+import { addBehaviorLevels } from "./behavior.js"
 import { getRatingAtAge, applyCeilingShift } from "./development.js"
 import { getRandomItem, clamp, randomBell, randomBellAround } from "../shared/utils.js"
 import { MIN_RATING, MAX_RATING, positions, baseRatings, basketballAttributes, MIN_AGE, MAX_AGE, AGE_AVERAGE, AGE_SPREAD, RATING_VARIATION } from "../../data/player/playerConfig.js"
@@ -71,6 +73,7 @@ export function createPlayer(id, slot, options = {}) {
     positions: [position],
     age: age,
     peakAge: peakAge,
+    height: createHeight(position),
     ceilings: ceilings,
   };
 
@@ -80,6 +83,7 @@ export function createPlayer(id, slot, options = {}) {
     player[attribute.name] = getRatingAtAge(ceilings[attribute.name], growthShare, age, peakAge, attribute.agingType);
   }
 
+  addBehaviorLevels(player);
   player.loadout = createLoadout(player);
 
   return player;

@@ -5,7 +5,7 @@ import { TEAM_LABEL_Z } from "../../data/league/teamConfig.js";
 const ROTATION_SIZE = 8;
 
 // A player's strength: the average of his 8 best stats. A placeholder until the game defines an overall rating.
-function getPlayerStrength(player) {
+export function getPlayerStrength(player) {
   const best = basketballAttributeNames
     .map(function (name) {
       return player[name];
