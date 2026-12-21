@@ -1,10 +1,10 @@
 import { loadCurrentGame } from "../shared/storage.js";
-import { playtypes } from "../../data/playtypes.js";
+import { playtypes } from "../../data/player/playtypes.js";
 import {
   basketballAttributes,
   basketballAttributeNames,
   positions as positionOrder,
-} from "../../data/playerConfig.js";
+} from "../../data/player/playerConfig.js";
 
 // The save the player is currently playing (null if none exists).
 const gameSave = loadCurrentGame();
