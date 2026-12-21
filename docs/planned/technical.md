@@ -7,6 +7,7 @@
 ## Code
 - Decided: HTML, CSS and vanilla JavaScript with ES modules, no libraries.
 - Decided: the sim core stays pure logic, with tuning numbers in config files.
+- Idea (Ola): later, the tuning levers go into a Settings screen so players can adjust them. Keep each lever a named constant in `data/` (for example `FIT_EXPONENT`, `EMPTY_SLOT_CHANCES`, `RATING_VARIATION`), so a settings screen can read and write them without changing the logic.
 - Decided: wrapping for Steam (Electron or Tauri) and mobile (Capacitor) is possible later. Consoles would need an engine.
 
 ## Players and names (Ola's notes)

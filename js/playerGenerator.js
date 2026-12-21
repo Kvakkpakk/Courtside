@@ -1,4 +1,5 @@
 import { createName } from "./nameGenerator.js"
+import { createLoadout } from "./loadoutGenerator.js"
 import { getRandomItem, clamp, randomBell } from "./utils.js"
 import { MIN_RATING, MAX_RATING, positions, baseRatings, basketballAttributeNames, MIN_AGE, MAX_AGE, RATING_VARIATION } from "../data/playerConfig.js"
 
@@ -21,6 +22,8 @@ export function createPlayer(id, slot) {
     const base = baseRatings[position][name];
     player[name] = clamp(base + randomBell(-RATING_VARIATION, RATING_VARIATION), MIN_RATING, MAX_RATING);
   }
+
+  player.loadout = createLoadout(player);
 
   return player;
 }

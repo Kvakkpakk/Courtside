@@ -6,7 +6,22 @@
 - Decided: Shoot is the jumper family. Its version follows context: off the dribble (start of possession, after iso or pick and roll), catch and shoot (after a pass), pull-up (after a drive).
 - Decided: Drive is a default in iso and pick-and-roll contexts, and Layup is the default after a drive. A dunk is an outcome of the Layup card (dunk stat plus openness).
 - Decided: Post-up opens the post moves (hook, fadeaway, drop step) plus Pass.
+- Decided: threading passes. Pass IQ is seeing a teammate, the passing stat is executing the pass. A pass is harder the tighter the window is: a covered or smothered receiver, distance and defenders in the lane all add difficulty, and the passing stat is tested against it. A threaded pass into the paint pays more (a layup or dunk for a cutter or roller) and fails more, and a failed one is a deflection or turnover (turnovers wait for the defense work).
+- Decided: the confirm step after choosing a teammate shows the difficulty as a label, such as "tight window" or "easy pass".
 - Decided: the structure is a graph. Contexts hold cards, and each card ends the possession (a shot), moves to another context, or passes.
+
+## Sets and zones
+- Decided (idea from Ola): sets define where each player starts a possession. Players closer to the ball handler are easier to spot. A player far away is more likely to be open (the defender helps off), but harder for most players to see.
+- Decided: a passer with low pass IQ simply does not see far players. They are missing from his Pass list, not listed with a penalty.
+- Decided: the court is divided into zones, and distances between zones are easy to map.
+- Open (my proposal): about 9 half-court zones: two corners, two wings, the top, two elbows, and the paint. The zones are an adjacency list in a config file, and the distance between two zones is the number of steps between them (a lookup table built from the adjacency list).
+- Open: visibility is distance against pass IQ, and it stays soft: a close teammate is almost always seen, a far one is seen only by high-IQ passers, with some randomness.
+- Open: the set could be the coach's layer (set from the playbook), with the ball handler's cards working inside it. That would settle the play-call versus cards conflict.
+- Open: defenders helping off is a zone shift that raises a player's openness.
+- Decided: an unseen teammate is hidden completely, with no hint. Everyone knows there are 4 players on the court, and the user can tell when his star shooter isn't showing up.
+- Decided (idea from Ola): when the user clicks Pass, the vision roll happens right then and the result is shown as a quality label (for example top roll, excellent roll, medium), together with the number of players that became visible. It is not shown as raw numbers.
+- Open (my proposal): one roll per pass decision sets the passer's reach in zones (pass IQ plus the roll, with the roll's bonus capped). Teammates within reach appear in the list. A top roll extends the reach by a zone or two, but a low pass IQ still caps it, so the last man can stay out of sight even on a top roll.
+- Open: the roll is seeded by (match seed, possession index, decision type, actor), so clicking Pass again gives the same result.
 
 ## Openness
 - Decided: the ladder is smothered, covered, slightly open, open. A possession starts at covered.

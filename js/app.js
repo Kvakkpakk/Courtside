@@ -1,4 +1,5 @@
 import { loadCurrentGame } from "./storage.js";
+import { playtypes } from "../data/playtypes.js";
 import {
   basketballAttributes,
   basketballAttributeNames,
@@ -47,6 +48,15 @@ function renderTable(playerList) {
       attributeCell.textContent = player[attributeName];
       row.append(attributeCell);
     }
+
+    // The loadout is shown as short playtype tags, e.g. "ISO, SPOT".
+    const loadoutCell = document.createElement("td");
+    loadoutCell.textContent = player.loadout
+      .map(function (playtypeId) {
+        return playtypes[playtypeId].abbreviation;
+      })
+      .join(", ");
+    row.append(loadoutCell);
 
     tableBody.append(row);
   }
@@ -126,6 +136,12 @@ function renderAttributeHeaders() {
     headerCell.append(button);
     headerRow.append(headerCell);
   }
+
+  // The loadout column isn't sortable, so it only gets a plain header.
+  const loadoutHeader = document.createElement("th");
+  loadoutHeader.scope = "col";
+  loadoutHeader.textContent = "Loadout";
+  headerRow.append(loadoutHeader);
 }
 
 // Sets up the page: draws the table and connects search, filter and sorting.

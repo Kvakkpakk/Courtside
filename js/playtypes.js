@@ -1,0 +1,68 @@
+// Every playtype a player can have in his loadout.
+// type: "onBall" playtypes become cards in a match. "passive" ones give a bonus when the player is off the ball.
+// stats: which stats make a player a good fit, with weights that add up to 1.
+export const playtypes = {
+  isolation: {
+    label: "Isolation",
+    abbreviation: "ISO",
+    type: "onBall",
+    stats: { offTheDribble: 0.35, ballHandling: 0.35, layup: 0.15, midRange: 0.15 },
+  },
+  pickAndRoll: {
+    label: "Pick and roll",
+    abbreviation: "PNR",
+    type: "onBall",
+    stats: { ballHandling: 0.3, passing: 0.25, offTheDribble: 0.2, passIQ: 0.15, midRange: 0.1 },
+  },
+  lowPost: {
+    label: "Low post",
+    abbreviation: "POST",
+    type: "onBall",
+    stats: { hook: 0.35, fadeaway: 0.25, layup: 0.2, dunk: 0.2 },
+  },
+  spotUp: {
+    label: "Spot-up",
+    abbreviation: "SPOT",
+    type: "passive",
+    stats: { threePoint: 0.7, shotIQ: 0.3 },
+  },
+  cutter: {
+    label: "Cutter",
+    abbreviation: "CUT",
+    type: "passive",
+    stats: { layup: 0.3, dunk: 0.3, shotIQ: 0.2, stamina: 0.2 },
+  },
+  screener: {
+    label: "Screener",
+    abbreviation: "SCR",
+    type: "passive",
+    stats: { interiorDefense: 0.3, offensiveRebounding: 0.3, passIQ: 0.2, shotIQ: 0.2 },
+  },
+  roller: {
+    label: "Roller",
+    abbreviation: "ROLL",
+    type: "passive",
+    stats: { dunk: 0.4, layup: 0.3, offensiveRebounding: 0.15, stamina: 0.15 },
+  },
+  popper: {
+    label: "Popper",
+    abbreviation: "POP",
+    type: "passive",
+    stats: { threePoint: 0.4, midRange: 0.4, shotIQ: 0.2 },
+  },
+  offScreenShooter: {
+    label: "Off-screen shooter",
+    abbreviation: "OFFS",
+    type: "passive",
+    stats: { threePoint: 0.5, midRange: 0.3, stamina: 0.2 },
+  },
+  transitionRunner: {
+    label: "Transition runner",
+    abbreviation: "TRAN",
+    type: "passive",
+    stats: { stamina: 0.4, layup: 0.25, ballHandling: 0.2, dunk: 0.15 },
+  },
+};
+
+// Just the ids, for loops.
+export const playtypeIds = Object.keys(playtypes);
