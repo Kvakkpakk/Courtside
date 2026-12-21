@@ -49,6 +49,15 @@ export const RIM_PROTECT_MAX = 0.1;
 // Every defender within the radius also crowds the rim: each one lowers the chance of a rim or post shot by this much.
 export const RIM_CROWD_PENALTY = 0.012;
 
+// Finishing through contact. On a rim shot (layup, dunk) the shooter's strength scales what contact costs him: the contest
+// penalty and the rim protection (the protector's effect and the crowd in the paint). The scale is 1 at STRENGTH_CONTACT_REFERENCE,
+// goes down by STRENGTH_CONTACT_PER_RATING for each point above it (a strong finisher barely loses anything) and up for each point
+// below, and stays between the minimum and the maximum. An open shot is the same for everyone. Players without strength (old saves) are 1.
+export const STRENGTH_CONTACT_REFERENCE = 55;
+export const STRENGTH_CONTACT_PER_RATING = 0.012;
+export const STRENGTH_CONTACT_MIN = 0.3;
+export const STRENGTH_CONTACT_MAX = 1.4;
+
 // A shot taken when the clock is almost out is harder.
 export const LATE_CLOCK_PENALTY = 0.05;
 
@@ -70,7 +79,9 @@ export const passiveBonuses = {
 // The size is the card's feet at the top of its stat mix, scaled by the mix minus the defender's perimeterDefense (isolation,
 // pick and roll) or interiorDefense (low post). Separation never goes below 0 feet.
 export const ISOLATION = { maxFeet: 5, turnoverChance: 0.06 };
-export const PICK_AND_ROLL = { maxFeet: 5, rollerFeet: 4, turnoverChance: 0.055, screenerBonusFeet: 1.5 };
+// navigationReference and navigationFeetPerRating: the screen takes the handler's defender off him by the feet above. His screenNavigation
+// above the reference takes navigationFeetPerRating feet off for each point (below it, adds feet).
+export const PICK_AND_ROLL = { maxFeet: 5, rollerFeet: 4, turnoverChance: 0.055, screenerBonusFeet: 1.5, navigationReference: 55, navigationFeetPerRating: 0.08 };
 export const LOW_POST = { maxFeet: 4, turnoverChance: 0.05 };
 // The high post card. The hub gives himself separation like the low post, but less (a face-up from the high post is a mid-range
 // shot). Or he finds the best cutter on his team: the cutter gets cutterFeet at the top of his card fit, and a cut ends in a rim shot.
@@ -103,12 +114,30 @@ export const FREE_THROW_CHANCE = { atMinRating: 0.55, atMaxRating: 0.92 };
 // the average of his height rating and his strength. A player without those values (old save) uses the stat alone.
 export const REBOUND_SIZE_SHARE = 0.25;
 
-// A missed shot is rebounded by the offense with a chance of OFFENSIVE_REBOUND_BASE, moved by the difference of the team averages
-// of offensiveRebounding (offense) and defensiveRebounding (defense) times OFFENSIVE_REBOUND_PER_RATING.
-export const OFFENSIVE_REBOUND_BASE = 0.26;
-export const OFFENSIVE_REBOUND_PER_RATING = 0.004;
-export const OFFENSIVE_REBOUND_MIN = 0.15;
-export const OFFENSIVE_REBOUND_MAX = 0.4;
+// A missed shot is a contest between all ten players (see js/match/rebound.js). Each player gets a weight:
+//   his rebounding rating (offensiveRebounding on offense, defensiveRebounding on defense, with size blended in, see above)
+//   as a share of 100, to the power REBOUND_RATING_POWER, times how close he is to where the ball comes down.
+// Closeness is exp(-distance in feet / reach), where reach is REBOUND_REACH_FEET, bigger for a faster player
+// (REBOUND_REACH_PER_SPEED_RATING per speed point above SPEED_REFERENCE_RATING in defenseConfig.js).
+// The ball comes down at a random spot in the half circle around the rim that faces the court, and the radius of that half circle
+// (REBOUND_LANDING_RADIUS_FEET) depends on the kind of shot: a long shot bounces farther. Every spot in it is equally likely.
+export const REBOUND_RATING_POWER = 4;
+export const REBOUND_REACH_FEET = 8;
+export const REBOUND_REACH_PER_SPEED_RATING = 0.01;
+export const REBOUND_LANDING_RADIUS_FEET = { rim: 5, post: 6, mid: 12, three: 20 };
+// Boxed out: an offensive player whose defender stands between him and the rim loses up to REBOUND_BOX_OUT_MAX of his weight
+// (the full amount when the defender is REBOUND_BOX_OUT_FULL_FEET closer to the rim). Each point of the defender's strength above
+// his own adds REBOUND_BOX_OUT_PER_STRENGTH to that loss (and a weaker defender loses some of it). Without strength, it is the plain amount.
+export const REBOUND_BOX_OUT_MAX = 0.5;
+export const REBOUND_BOX_OUT_FULL_FEET = 6;
+export const REBOUND_BOX_OUT_PER_STRENGTH = 0.01;
+// The offense's weights are multiplied by this before the share is taken. It is tuned so that an average offense gets
+// about OFFENSIVE_REBOUND_TARGET of the misses (real NBA about 0.22 to 0.28).
+export const REBOUND_OFFENSE_MULTIPLIER = 0.36;
+export const OFFENSIVE_REBOUND_TARGET = 0.26;
+// The chance of an offensive rebound never goes outside these.
+export const OFFENSIVE_REBOUND_MIN = 0.1;
+export const OFFENSIVE_REBOUND_MAX = 0.5;
 // After an offensive rebound the shot clock is partly reset: this many actions are left.
 export const ACTIONS_AFTER_OFFENSIVE_REBOUND = 3;
 

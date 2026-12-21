@@ -83,6 +83,15 @@ function getRimProtection(defenderPoints) {
   return { best, crowd };
 }
 
+// How much of the cost of contact a shooter takes, from STRENGTH_CONTACT_MIN (very strong) to STRENGTH_CONTACT_MAX (very weak).
+function getContactFactor(player) {
+  if (player.strength === undefined) {
+    return 1;
+  }
+  const factor = 1 - (player.strength - config.STRENGTH_CONTACT_REFERENCE) * config.STRENGTH_CONTACT_PER_RATING;
+  return clamp(factor, config.STRENGTH_CONTACT_MIN, config.STRENGTH_CONTACT_MAX);
+}
+
 // The chance that a shot goes in.
 // situation: { defenderDistance (feet), defender (player), defenderPoints [{x, y, player}], zone (of the shooter), caught, afterPickAndRoll, late }
 export function getShotChance(shooter, kind, situation) {
@@ -91,7 +100,9 @@ export function getShotChance(shooter, kind, situation) {
   let chance = mix(range.atMinRating, range.atMaxRating, rating);
 
   const openness = getOpenness(situation.defenderDistance);
-  chance += mix(-config.CONTEST_PENALTY[kind], config.OPEN_BONUS[kind], openness);
+  // Contact only costs a rim shooter as much as his strength allows (1 for everyone else).
+  const contact = kind === "rim" ? getContactFactor(shooter) : 1;
+  chance += config.OPEN_BONUS[kind] * openness - config.CONTEST_PENALTY[kind] * (1 - openness) * contact;
 
   const defenderStat = kind === "rim" || kind === "post" ? "interiorDefense" : "perimeterDefense";
   const defender = situation.defender;
@@ -105,7 +116,7 @@ export function getShotChance(shooter, kind, situation) {
 
   if (kind === "rim" || kind === "post") {
     const protection = getRimProtection(situation.defenderPoints);
-    chance -= protection.best * config.RIM_PROTECT_MAX + protection.crowd * config.RIM_CROWD_PENALTY;
+    chance -= (protection.best * config.RIM_PROTECT_MAX + protection.crowd * config.RIM_CROWD_PENALTY) * contact;
   }
   if (situation.late) {
     chance -= config.LATE_CLOCK_PENALTY;
@@ -164,21 +175,6 @@ export function getReboundRating(player, statName) {
   }
   const size = (heightRating + player.strength) / 2;
   return mix(player[statName], size, config.REBOUND_SIZE_SHARE);
-}
-
-// The chance the offense gets the rebound of a miss, from the two teams' averages.
-export function getOffensiveReboundChance(offensePlayers, defensePlayers) {
-  function average(players, statName) {
-    return players.reduce(function (sum, player) {
-      return sum + getReboundRating(player, statName);
-    }, 0) / players.length;
-  }
-  const difference = average(offensePlayers, "offensiveRebounding") - average(defensePlayers, "defensiveRebounding");
-  return clamp(
-    config.OFFENSIVE_REBOUND_BASE + difference * config.OFFENSIVE_REBOUND_PER_RATING,
-    config.OFFENSIVE_REBOUND_MIN,
-    config.OFFENSIVE_REBOUND_MAX
-  );
 }
 
 // Used by the log text.

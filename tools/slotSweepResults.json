@@ -1,0 +1,4412 @@
+{
+ "horns": {
+  "meanPoints": 113.2,
+  "r2": 0.227,
+  "noise": 16.5,
+  "slots": [
+   {
+    "zone": "top",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 3.23,
+      "error": 0.27
+     },
+     {
+      "name": "midRange",
+      "weight": -0.01,
+      "error": 0.25
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.46,
+      "error": 0.26
+     },
+     {
+      "name": "layup",
+      "weight": 1.15,
+      "error": 0.25
+     },
+     {
+      "name": "dunk",
+      "weight": 0.37,
+      "error": 0.25
+     },
+     {
+      "name": "hook",
+      "weight": 0.22,
+      "error": 0.25
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.19,
+      "error": 0.25
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.9,
+      "error": 0.25
+     },
+     {
+      "name": "passing",
+      "weight": 0.24,
+      "error": 0.25
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.46,
+      "error": 0.24
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": 0.1,
+      "error": 0.24
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": 0.52,
+      "error": 0.24
+     },
+     {
+      "name": "interiorDefense",
+      "weight": 0.02,
+      "error": 0.24
+     },
+     {
+      "name": "passIQ",
+      "weight": 0.04,
+      "error": 0.24
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.82,
+      "error": 0.24
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": -0.17,
+      "error": 0.24
+     },
+     {
+      "name": "offBallIQ",
+      "weight": -0.51,
+      "error": 0.24
+     },
+     {
+      "name": "stamina",
+      "weight": 0.31,
+      "error": 0.24
+     },
+     {
+      "name": "strength",
+      "weight": 0.02,
+      "error": 0.24
+     },
+     {
+      "name": "speed",
+      "weight": -0.54,
+      "error": 0.24
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.38,
+      "error": 0.24
+     },
+     {
+      "name": "height",
+      "weight": 0.06,
+      "error": 0.24
+     },
+     {
+      "name": "isolation",
+      "weight": -1.38,
+      "error": 0.65
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 6.18,
+      "error": 0.67
+     },
+     {
+      "name": "lowPost",
+      "weight": -0.87,
+      "error": 0.64
+     },
+     {
+      "name": "highPost",
+      "weight": -0.06,
+      "error": 0.66
+     },
+     {
+      "name": "spotUp",
+      "weight": 2.79,
+      "error": 0.67
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": -0.03,
+      "error": 0.68
+     },
+     {
+      "name": "cutter",
+      "weight": 2.74,
+      "error": 0.67
+     },
+     {
+      "name": "screener",
+      "weight": 1.79,
+      "error": 0.68
+     },
+     {
+      "name": "roller",
+      "weight": 2.06,
+      "error": 0.66
+     },
+     {
+      "name": "popper",
+      "weight": -1.91,
+      "error": 0.67
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": -0.38,
+      "error": 0.67
+     },
+     {
+      "name": "transitionRunner",
+      "weight": 0.28,
+      "error": 0.67
+     }
+    ]
+   },
+   {
+    "zone": "wingLeft",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 3.07,
+      "error": 0.27
+     },
+     {
+      "name": "midRange",
+      "weight": 0.2,
+      "error": 0.26
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.1,
+      "error": 0.26
+     },
+     {
+      "name": "layup",
+      "weight": 0.21,
+      "error": 0.24
+     },
+     {
+      "name": "dunk",
+      "weight": 0.46,
+      "error": 0.25
+     },
+     {
+      "name": "hook",
+      "weight": 0.57,
+      "error": 0.25
+     },
+     {
+      "name": "fadeaway",
+      "weight": -0.3,
+      "error": 0.25
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.36,
+      "error": 0.25
+     },
+     {
+      "name": "passing",
+      "weight": 0,
+      "error": 0.25
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.84,
+      "error": 0.24
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": 0.23,
+      "error": 0.23
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.33,
+      "error": 0.24
+     },
+     {
+      "name": "interiorDefense",
+      "weight": 0.1,
+      "error": 0.24
+     },
+     {
+      "name": "passIQ",
+      "weight": -0.38,
+      "error": 0.24
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.48,
+      "error": 0.24
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": 0.14,
+      "error": 0.24
+     },
+     {
+      "name": "offBallIQ",
+      "weight": 0.15,
+      "error": 0.24
+     },
+     {
+      "name": "stamina",
+      "weight": 0.18,
+      "error": 0.24
+     },
+     {
+      "name": "strength",
+      "weight": 0.07,
+      "error": 0.24
+     },
+     {
+      "name": "speed",
+      "weight": 0.06,
+      "error": 0.24
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": -0.23,
+      "error": 0.24
+     },
+     {
+      "name": "height",
+      "weight": -0.29,
+      "error": 0.24
+     },
+     {
+      "name": "isolation",
+      "weight": -1.2,
+      "error": 0.65
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 4.29,
+      "error": 0.66
+     },
+     {
+      "name": "lowPost",
+      "weight": -1.32,
+      "error": 0.63
+     },
+     {
+      "name": "highPost",
+      "weight": -0.41,
+      "error": 0.67
+     },
+     {
+      "name": "spotUp",
+      "weight": 2.07,
+      "error": 0.67
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 0.52,
+      "error": 0.67
+     },
+     {
+      "name": "cutter",
+      "weight": 0.33,
+      "error": 0.66
+     },
+     {
+      "name": "screener",
+      "weight": -0.44,
+      "error": 0.68
+     },
+     {
+      "name": "roller",
+      "weight": 1.12,
+      "error": 0.67
+     },
+     {
+      "name": "popper",
+      "weight": -1.65,
+      "error": 0.67
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.01,
+      "error": 0.69
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -1.05,
+      "error": 0.68
+     }
+    ]
+   },
+   {
+    "zone": "wingRight",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 3.03,
+      "error": 0.27
+     },
+     {
+      "name": "midRange",
+      "weight": 0.09,
+      "error": 0.25
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.03,
+      "error": 0.25
+     },
+     {
+      "name": "layup",
+      "weight": 0.18,
+      "error": 0.25
+     },
+     {
+      "name": "dunk",
+      "weight": 0.95,
+      "error": 0.25
+     },
+     {
+      "name": "hook",
+      "weight": 0.08,
+      "error": 0.25
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.43,
+      "error": 0.25
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.27,
+      "error": 0.25
+     },
+     {
+      "name": "passing",
+      "weight": -0.01,
+      "error": 0.24
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.27,
+      "error": 0.24
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": 0.14,
+      "error": 0.23
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.62,
+      "error": 0.24
+     },
+     {
+      "name": "interiorDefense",
+      "weight": -0.24,
+      "error": 0.24
+     },
+     {
+      "name": "passIQ",
+      "weight": 0,
+      "error": 0.24
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.31,
+      "error": 0.24
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": -0.03,
+      "error": 0.24
+     },
+     {
+      "name": "offBallIQ",
+      "weight": -0.22,
+      "error": 0.24
+     },
+     {
+      "name": "stamina",
+      "weight": 0.16,
+      "error": 0.24
+     },
+     {
+      "name": "strength",
+      "weight": -0.06,
+      "error": 0.24
+     },
+     {
+      "name": "speed",
+      "weight": 0.37,
+      "error": 0.24
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": -0.18,
+      "error": 0.24
+     },
+     {
+      "name": "height",
+      "weight": 0.61,
+      "error": 0.24
+     },
+     {
+      "name": "isolation",
+      "weight": -0.58,
+      "error": 0.64
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 5.03,
+      "error": 0.66
+     },
+     {
+      "name": "lowPost",
+      "weight": -0.28,
+      "error": 0.64
+     },
+     {
+      "name": "highPost",
+      "weight": 0.45,
+      "error": 0.68
+     },
+     {
+      "name": "spotUp",
+      "weight": 1.49,
+      "error": 0.68
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 0.49,
+      "error": 0.69
+     },
+     {
+      "name": "cutter",
+      "weight": 1.51,
+      "error": 0.67
+     },
+     {
+      "name": "screener",
+      "weight": 0.43,
+      "error": 0.69
+     },
+     {
+      "name": "roller",
+      "weight": 1.4,
+      "error": 0.66
+     },
+     {
+      "name": "popper",
+      "weight": -0.83,
+      "error": 0.66
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.56,
+      "error": 0.67
+     },
+     {
+      "name": "transitionRunner",
+      "weight": 0.5,
+      "error": 0.66
+     }
+    ]
+   },
+   {
+    "zone": "elbowLeft",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": -0.16,
+      "error": 0.27
+     },
+     {
+      "name": "midRange",
+      "weight": -0.15,
+      "error": 0.25
+     },
+     {
+      "name": "offTheDribble",
+      "weight": -0.29,
+      "error": 0.26
+     },
+     {
+      "name": "layup",
+      "weight": 0.48,
+      "error": 0.25
+     },
+     {
+      "name": "dunk",
+      "weight": 0.44,
+      "error": 0.25
+     },
+     {
+      "name": "hook",
+      "weight": 0.03,
+      "error": 0.25
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.23,
+      "error": 0.25
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.4,
+      "error": 0.25
+     },
+     {
+      "name": "passing",
+      "weight": 0.34,
+      "error": 0.25
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.75,
+      "error": 0.24
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": 0.13,
+      "error": 0.24
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.4,
+      "error": 0.24
+     },
+     {
+      "name": "interiorDefense",
+      "weight": 0.05,
+      "error": 0.24
+     },
+     {
+      "name": "passIQ",
+      "weight": 0.08,
+      "error": 0.24
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.44,
+      "error": 0.24
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": -0.09,
+      "error": 0.24
+     },
+     {
+      "name": "offBallIQ",
+      "weight": 0.08,
+      "error": 0.24
+     },
+     {
+      "name": "stamina",
+      "weight": -0.13,
+      "error": 0.24
+     },
+     {
+      "name": "strength",
+      "weight": -0.05,
+      "error": 0.24
+     },
+     {
+      "name": "speed",
+      "weight": -0.22,
+      "error": 0.24
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.44,
+      "error": 0.24
+     },
+     {
+      "name": "height",
+      "weight": -0.52,
+      "error": 0.23
+     },
+     {
+      "name": "isolation",
+      "weight": -1.27,
+      "error": 0.65
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 4.82,
+      "error": 0.66
+     },
+     {
+      "name": "lowPost",
+      "weight": -1.09,
+      "error": 0.64
+     },
+     {
+      "name": "highPost",
+      "weight": 2.01,
+      "error": 0.67
+     },
+     {
+      "name": "spotUp",
+      "weight": -0.4,
+      "error": 0.66
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": -0.91,
+      "error": 0.68
+     },
+     {
+      "name": "cutter",
+      "weight": -0.32,
+      "error": 0.67
+     },
+     {
+      "name": "screener",
+      "weight": -0.75,
+      "error": 0.69
+     },
+     {
+      "name": "roller",
+      "weight": 0.71,
+      "error": 0.65
+     },
+     {
+      "name": "popper",
+      "weight": -0.94,
+      "error": 0.68
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": -0.31,
+      "error": 0.67
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.46,
+      "error": 0.69
+     }
+    ]
+   },
+   {
+    "zone": "elbowRight",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": -0.54,
+      "error": 0.26
+     },
+     {
+      "name": "midRange",
+      "weight": 0.02,
+      "error": 0.25
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.04,
+      "error": 0.25
+     },
+     {
+      "name": "layup",
+      "weight": 0.64,
+      "error": 0.25
+     },
+     {
+      "name": "dunk",
+      "weight": -0.07,
+      "error": 0.25
+     },
+     {
+      "name": "hook",
+      "weight": 0.05,
+      "error": 0.25
+     },
+     {
+      "name": "fadeaway",
+      "weight": -0.54,
+      "error": 0.25
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.24,
+      "error": 0.24
+     },
+     {
+      "name": "passing",
+      "weight": 0.61,
+      "error": 0.25
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.68,
+      "error": 0.24
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": 0.09,
+      "error": 0.24
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.1,
+      "error": 0.24
+     },
+     {
+      "name": "interiorDefense",
+      "weight": -0.15,
+      "error": 0.24
+     },
+     {
+      "name": "passIQ",
+      "weight": -0.2,
+      "error": 0.24
+     },
+     {
+      "name": "shotIQ",
+      "weight": -0.3,
+      "error": 0.24
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": 0.1,
+      "error": 0.24
+     },
+     {
+      "name": "offBallIQ",
+      "weight": 0,
+      "error": 0.23
+     },
+     {
+      "name": "stamina",
+      "weight": 0.36,
+      "error": 0.24
+     },
+     {
+      "name": "strength",
+      "weight": 0.43,
+      "error": 0.24
+     },
+     {
+      "name": "speed",
+      "weight": 0.19,
+      "error": 0.23
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0,
+      "error": 0.24
+     },
+     {
+      "name": "height",
+      "weight": -0.07,
+      "error": 0.24
+     },
+     {
+      "name": "isolation",
+      "weight": -0.72,
+      "error": 0.65
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 5.15,
+      "error": 0.64
+     },
+     {
+      "name": "lowPost",
+      "weight": 1.2,
+      "error": 0.64
+     },
+     {
+      "name": "highPost",
+      "weight": 2.48,
+      "error": 0.67
+     },
+     {
+      "name": "spotUp",
+      "weight": -0.37,
+      "error": 0.68
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 1.27,
+      "error": 0.68
+     },
+     {
+      "name": "cutter",
+      "weight": 1.5,
+      "error": 0.65
+     },
+     {
+      "name": "screener",
+      "weight": -0.58,
+      "error": 0.68
+     },
+     {
+      "name": "roller",
+      "weight": 2.12,
+      "error": 0.66
+     },
+     {
+      "name": "popper",
+      "weight": -1.39,
+      "error": 0.67
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.86,
+      "error": 0.68
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.41,
+      "error": 0.67
+     }
+    ]
+   }
+  ]
+ },
+ "fiveOut": {
+  "meanPoints": 114.7,
+  "r2": 0.194,
+  "noise": 15.8,
+  "slots": [
+   {
+    "zone": "top",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 2,
+      "error": 0.26
+     },
+     {
+      "name": "midRange",
+      "weight": 0.11,
+      "error": 0.25
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.17,
+      "error": 0.24
+     },
+     {
+      "name": "layup",
+      "weight": 0.42,
+      "error": 0.24
+     },
+     {
+      "name": "dunk",
+      "weight": 0.43,
+      "error": 0.24
+     },
+     {
+      "name": "hook",
+      "weight": -0.6,
+      "error": 0.24
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.28,
+      "error": 0.24
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.42,
+      "error": 0.24
+     },
+     {
+      "name": "passing",
+      "weight": 0.05,
+      "error": 0.24
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.69,
+      "error": 0.23
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": -0.3,
+      "error": 0.23
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.11,
+      "error": 0.23
+     },
+     {
+      "name": "interiorDefense",
+      "weight": 0.21,
+      "error": 0.23
+     },
+     {
+      "name": "passIQ",
+      "weight": 0.22,
+      "error": 0.23
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.3,
+      "error": 0.23
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": 0.12,
+      "error": 0.23
+     },
+     {
+      "name": "offBallIQ",
+      "weight": -0.18,
+      "error": 0.23
+     },
+     {
+      "name": "stamina",
+      "weight": 0.28,
+      "error": 0.24
+     },
+     {
+      "name": "strength",
+      "weight": -0.2,
+      "error": 0.23
+     },
+     {
+      "name": "speed",
+      "weight": 0.19,
+      "error": 0.23
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.14,
+      "error": 0.22
+     },
+     {
+      "name": "height",
+      "weight": -0.07,
+      "error": 0.23
+     },
+     {
+      "name": "isolation",
+      "weight": -0.43,
+      "error": 0.62
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 4.96,
+      "error": 0.63
+     },
+     {
+      "name": "lowPost",
+      "weight": 0.7,
+      "error": 0.61
+     },
+     {
+      "name": "highPost",
+      "weight": 1.42,
+      "error": 0.65
+     },
+     {
+      "name": "spotUp",
+      "weight": 1.94,
+      "error": 0.65
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 0.23,
+      "error": 0.66
+     },
+     {
+      "name": "cutter",
+      "weight": 1.72,
+      "error": 0.64
+     },
+     {
+      "name": "screener",
+      "weight": -0.77,
+      "error": 0.65
+     },
+     {
+      "name": "roller",
+      "weight": 1.76,
+      "error": 0.63
+     },
+     {
+      "name": "popper",
+      "weight": -0.94,
+      "error": 0.63
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 1.1,
+      "error": 0.65
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.14,
+      "error": 0.64
+     }
+    ]
+   },
+   {
+    "zone": "wingLeft",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 2.27,
+      "error": 0.26
+     },
+     {
+      "name": "midRange",
+      "weight": 0.58,
+      "error": 0.25
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.31,
+      "error": 0.24
+     },
+     {
+      "name": "layup",
+      "weight": 0.17,
+      "error": 0.24
+     },
+     {
+      "name": "dunk",
+      "weight": -0.14,
+      "error": 0.24
+     },
+     {
+      "name": "hook",
+      "weight": -0.1,
+      "error": 0.24
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.09,
+      "error": 0.24
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.57,
+      "error": 0.24
+     },
+     {
+      "name": "passing",
+      "weight": 0.32,
+      "error": 0.24
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.63,
+      "error": 0.23
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": 0.22,
+      "error": 0.23
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": 0.18,
+      "error": 0.23
+     },
+     {
+      "name": "interiorDefense",
+      "weight": -0.12,
+      "error": 0.23
+     },
+     {
+      "name": "passIQ",
+      "weight": 0.62,
+      "error": 0.23
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.34,
+      "error": 0.23
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": 0.14,
+      "error": 0.23
+     },
+     {
+      "name": "offBallIQ",
+      "weight": -0.21,
+      "error": 0.23
+     },
+     {
+      "name": "stamina",
+      "weight": -0.2,
+      "error": 0.23
+     },
+     {
+      "name": "strength",
+      "weight": -0.3,
+      "error": 0.23
+     },
+     {
+      "name": "speed",
+      "weight": 0.03,
+      "error": 0.23
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.55,
+      "error": 0.23
+     },
+     {
+      "name": "height",
+      "weight": -0.2,
+      "error": 0.23
+     },
+     {
+      "name": "isolation",
+      "weight": -0.71,
+      "error": 0.62
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 4.34,
+      "error": 0.62
+     },
+     {
+      "name": "lowPost",
+      "weight": 0.22,
+      "error": 0.61
+     },
+     {
+      "name": "highPost",
+      "weight": 0.02,
+      "error": 0.64
+     },
+     {
+      "name": "spotUp",
+      "weight": 2.33,
+      "error": 0.66
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 0.85,
+      "error": 0.64
+     },
+     {
+      "name": "cutter",
+      "weight": -0.21,
+      "error": 0.63
+     },
+     {
+      "name": "screener",
+      "weight": 0.07,
+      "error": 0.65
+     },
+     {
+      "name": "roller",
+      "weight": 0.68,
+      "error": 0.63
+     },
+     {
+      "name": "popper",
+      "weight": -0.47,
+      "error": 0.64
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.46,
+      "error": 0.65
+     },
+     {
+      "name": "transitionRunner",
+      "weight": 0.32,
+      "error": 0.66
+     }
+    ]
+   },
+   {
+    "zone": "wingRight",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 2.8,
+      "error": 0.26
+     },
+     {
+      "name": "midRange",
+      "weight": -0.35,
+      "error": 0.24
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.03,
+      "error": 0.25
+     },
+     {
+      "name": "layup",
+      "weight": 0.43,
+      "error": 0.23
+     },
+     {
+      "name": "dunk",
+      "weight": 0.43,
+      "error": 0.24
+     },
+     {
+      "name": "hook",
+      "weight": -0.04,
+      "error": 0.24
+     },
+     {
+      "name": "fadeaway",
+      "weight": -0.01,
+      "error": 0.24
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.79,
+      "error": 0.23
+     },
+     {
+      "name": "passing",
+      "weight": 0.13,
+      "error": 0.24
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.72,
+      "error": 0.23
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": -0.04,
+      "error": 0.23
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": 0.12,
+      "error": 0.22
+     },
+     {
+      "name": "interiorDefense",
+      "weight": -0.03,
+      "error": 0.23
+     },
+     {
+      "name": "passIQ",
+      "weight": -0.01,
+      "error": 0.23
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.31,
+      "error": 0.23
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": 0.02,
+      "error": 0.23
+     },
+     {
+      "name": "offBallIQ",
+      "weight": 0.08,
+      "error": 0.23
+     },
+     {
+      "name": "stamina",
+      "weight": 0.05,
+      "error": 0.23
+     },
+     {
+      "name": "strength",
+      "weight": 0.57,
+      "error": 0.23
+     },
+     {
+      "name": "speed",
+      "weight": -0.19,
+      "error": 0.22
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0,
+      "error": 0.23
+     },
+     {
+      "name": "height",
+      "weight": 0.25,
+      "error": 0.23
+     },
+     {
+      "name": "isolation",
+      "weight": 0.05,
+      "error": 0.63
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 4.45,
+      "error": 0.62
+     },
+     {
+      "name": "lowPost",
+      "weight": -0.14,
+      "error": 0.61
+     },
+     {
+      "name": "highPost",
+      "weight": -0.22,
+      "error": 0.64
+     },
+     {
+      "name": "spotUp",
+      "weight": 0.66,
+      "error": 0.65
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": -0.17,
+      "error": 0.65
+     },
+     {
+      "name": "cutter",
+      "weight": -0.58,
+      "error": 0.63
+     },
+     {
+      "name": "screener",
+      "weight": 0.16,
+      "error": 0.66
+     },
+     {
+      "name": "roller",
+      "weight": 1.75,
+      "error": 0.64
+     },
+     {
+      "name": "popper",
+      "weight": -0.54,
+      "error": 0.63
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.62,
+      "error": 0.64
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.45,
+      "error": 0.64
+     }
+    ]
+   },
+   {
+    "zone": "cornerLeft",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 2.46,
+      "error": 0.26
+     },
+     {
+      "name": "midRange",
+      "weight": 0.05,
+      "error": 0.24
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.18,
+      "error": 0.24
+     },
+     {
+      "name": "layup",
+      "weight": 0.26,
+      "error": 0.24
+     },
+     {
+      "name": "dunk",
+      "weight": 0.12,
+      "error": 0.24
+     },
+     {
+      "name": "hook",
+      "weight": -0.2,
+      "error": 0.24
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.11,
+      "error": 0.24
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.39,
+      "error": 0.24
+     },
+     {
+      "name": "passing",
+      "weight": -0.23,
+      "error": 0.24
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.69,
+      "error": 0.23
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": -0.2,
+      "error": 0.23
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": 0.18,
+      "error": 0.23
+     },
+     {
+      "name": "interiorDefense",
+      "weight": 0.1,
+      "error": 0.23
+     },
+     {
+      "name": "passIQ",
+      "weight": 0.1,
+      "error": 0.23
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.33,
+      "error": 0.23
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": 0.19,
+      "error": 0.23
+     },
+     {
+      "name": "offBallIQ",
+      "weight": -0.29,
+      "error": 0.23
+     },
+     {
+      "name": "stamina",
+      "weight": 0.28,
+      "error": 0.23
+     },
+     {
+      "name": "strength",
+      "weight": 0.06,
+      "error": 0.22
+     },
+     {
+      "name": "speed",
+      "weight": -0.01,
+      "error": 0.22
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.27,
+      "error": 0.23
+     },
+     {
+      "name": "height",
+      "weight": -0.24,
+      "error": 0.23
+     },
+     {
+      "name": "isolation",
+      "weight": 0.85,
+      "error": 0.63
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 3.3,
+      "error": 0.62
+     },
+     {
+      "name": "lowPost",
+      "weight": 0.07,
+      "error": 0.61
+     },
+     {
+      "name": "highPost",
+      "weight": -0.32,
+      "error": 0.64
+     },
+     {
+      "name": "spotUp",
+      "weight": 1.67,
+      "error": 0.64
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 2.58,
+      "error": 0.65
+     },
+     {
+      "name": "cutter",
+      "weight": 0.03,
+      "error": 0.63
+     },
+     {
+      "name": "screener",
+      "weight": -0.13,
+      "error": 0.66
+     },
+     {
+      "name": "roller",
+      "weight": 0.68,
+      "error": 0.63
+     },
+     {
+      "name": "popper",
+      "weight": -1.57,
+      "error": 0.65
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.13,
+      "error": 0.66
+     },
+     {
+      "name": "transitionRunner",
+      "weight": 0.43,
+      "error": 0.64
+     }
+    ]
+   },
+   {
+    "zone": "cornerRight",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 2.14,
+      "error": 0.26
+     },
+     {
+      "name": "midRange",
+      "weight": -0.36,
+      "error": 0.24
+     },
+     {
+      "name": "offTheDribble",
+      "weight": -0.02,
+      "error": 0.24
+     },
+     {
+      "name": "layup",
+      "weight": 0.31,
+      "error": 0.24
+     },
+     {
+      "name": "dunk",
+      "weight": -0.14,
+      "error": 0.24
+     },
+     {
+      "name": "hook",
+      "weight": 0.19,
+      "error": 0.24
+     },
+     {
+      "name": "fadeaway",
+      "weight": -0.2,
+      "error": 0.24
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.11,
+      "error": 0.24
+     },
+     {
+      "name": "passing",
+      "weight": 0.18,
+      "error": 0.24
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.86,
+      "error": 0.23
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": -0.09,
+      "error": 0.22
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": 0.02,
+      "error": 0.23
+     },
+     {
+      "name": "interiorDefense",
+      "weight": 0.05,
+      "error": 0.23
+     },
+     {
+      "name": "passIQ",
+      "weight": -0.22,
+      "error": 0.23
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.53,
+      "error": 0.23
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": 0.16,
+      "error": 0.23
+     },
+     {
+      "name": "offBallIQ",
+      "weight": -0.25,
+      "error": 0.23
+     },
+     {
+      "name": "stamina",
+      "weight": -0.25,
+      "error": 0.23
+     },
+     {
+      "name": "strength",
+      "weight": 0.01,
+      "error": 0.23
+     },
+     {
+      "name": "speed",
+      "weight": 0.18,
+      "error": 0.23
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.16,
+      "error": 0.23
+     },
+     {
+      "name": "height",
+      "weight": -0.01,
+      "error": 0.23
+     },
+     {
+      "name": "isolation",
+      "weight": -0.12,
+      "error": 0.61
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 2.59,
+      "error": 0.62
+     },
+     {
+      "name": "lowPost",
+      "weight": 0.62,
+      "error": 0.61
+     },
+     {
+      "name": "highPost",
+      "weight": 0.24,
+      "error": 0.64
+     },
+     {
+      "name": "spotUp",
+      "weight": 1.65,
+      "error": 0.65
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 0.99,
+      "error": 0.65
+     },
+     {
+      "name": "cutter",
+      "weight": -0.09,
+      "error": 0.63
+     },
+     {
+      "name": "screener",
+      "weight": -0.56,
+      "error": 0.67
+     },
+     {
+      "name": "roller",
+      "weight": 1.05,
+      "error": 0.64
+     },
+     {
+      "name": "popper",
+      "weight": -0.06,
+      "error": 0.64
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.14,
+      "error": 0.64
+     },
+     {
+      "name": "transitionRunner",
+      "weight": 0.13,
+      "error": 0.64
+     }
+    ]
+   }
+  ]
+ },
+ "fourOutOneIn": {
+  "meanPoints": 112.1,
+  "r2": 0.183,
+  "noise": 14.8,
+  "slots": [
+   {
+    "zone": "top",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 1.73,
+      "error": 0.24
+     },
+     {
+      "name": "midRange",
+      "weight": -0.08,
+      "error": 0.23
+     },
+     {
+      "name": "offTheDribble",
+      "weight": -0.07,
+      "error": 0.23
+     },
+     {
+      "name": "layup",
+      "weight": 0.41,
+      "error": 0.22
+     },
+     {
+      "name": "dunk",
+      "weight": 0.39,
+      "error": 0.23
+     },
+     {
+      "name": "hook",
+      "weight": 0.1,
+      "error": 0.23
+     },
+     {
+      "name": "fadeaway",
+      "weight": -0.12,
+      "error": 0.22
+     },
+     {
+      "name": "ballHandling",
+      "weight": -0.03,
+      "error": 0.22
+     },
+     {
+      "name": "passing",
+      "weight": 0.38,
+      "error": 0.23
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.81,
+      "error": 0.21
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": -0.02,
+      "error": 0.21
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.39,
+      "error": 0.21
+     },
+     {
+      "name": "interiorDefense",
+      "weight": -0.3,
+      "error": 0.21
+     },
+     {
+      "name": "passIQ",
+      "weight": 0.28,
+      "error": 0.21
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.36,
+      "error": 0.22
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": 0.06,
+      "error": 0.21
+     },
+     {
+      "name": "offBallIQ",
+      "weight": 0.17,
+      "error": 0.21
+     },
+     {
+      "name": "stamina",
+      "weight": -0.09,
+      "error": 0.22
+     },
+     {
+      "name": "strength",
+      "weight": 0.21,
+      "error": 0.21
+     },
+     {
+      "name": "speed",
+      "weight": -0.08,
+      "error": 0.21
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.34,
+      "error": 0.21
+     },
+     {
+      "name": "height",
+      "weight": -0.08,
+      "error": 0.22
+     },
+     {
+      "name": "isolation",
+      "weight": 0.04,
+      "error": 0.59
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 2.8,
+      "error": 0.58
+     },
+     {
+      "name": "lowPost",
+      "weight": -0.94,
+      "error": 0.57
+     },
+     {
+      "name": "highPost",
+      "weight": 1,
+      "error": 0.6
+     },
+     {
+      "name": "spotUp",
+      "weight": 2.39,
+      "error": 0.61
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 0.6,
+      "error": 0.6
+     },
+     {
+      "name": "cutter",
+      "weight": -0.91,
+      "error": 0.59
+     },
+     {
+      "name": "screener",
+      "weight": -0.12,
+      "error": 0.61
+     },
+     {
+      "name": "roller",
+      "weight": 1.84,
+      "error": 0.59
+     },
+     {
+      "name": "popper",
+      "weight": -0.25,
+      "error": 0.6
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.99,
+      "error": 0.59
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.17,
+      "error": 0.6
+     }
+    ]
+   },
+   {
+    "zone": "wingLeft",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 2.25,
+      "error": 0.24
+     },
+     {
+      "name": "midRange",
+      "weight": -0.09,
+      "error": 0.23
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.3,
+      "error": 0.23
+     },
+     {
+      "name": "layup",
+      "weight": 0.26,
+      "error": 0.23
+     },
+     {
+      "name": "dunk",
+      "weight": 0.6,
+      "error": 0.23
+     },
+     {
+      "name": "hook",
+      "weight": -0.07,
+      "error": 0.22
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.04,
+      "error": 0.23
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.52,
+      "error": 0.22
+     },
+     {
+      "name": "passing",
+      "weight": 0.1,
+      "error": 0.22
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.36,
+      "error": 0.21
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": 0.23,
+      "error": 0.21
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": 0.11,
+      "error": 0.21
+     },
+     {
+      "name": "interiorDefense",
+      "weight": 0.2,
+      "error": 0.21
+     },
+     {
+      "name": "passIQ",
+      "weight": 0.17,
+      "error": 0.21
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.27,
+      "error": 0.22
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": -0.32,
+      "error": 0.21
+     },
+     {
+      "name": "offBallIQ",
+      "weight": 0.09,
+      "error": 0.21
+     },
+     {
+      "name": "stamina",
+      "weight": 0.59,
+      "error": 0.22
+     },
+     {
+      "name": "strength",
+      "weight": -0.07,
+      "error": 0.21
+     },
+     {
+      "name": "speed",
+      "weight": -0.4,
+      "error": 0.21
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.09,
+      "error": 0.21
+     },
+     {
+      "name": "height",
+      "weight": 0.13,
+      "error": 0.21
+     },
+     {
+      "name": "isolation",
+      "weight": 0.25,
+      "error": 0.59
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 2.84,
+      "error": 0.59
+     },
+     {
+      "name": "lowPost",
+      "weight": -0.09,
+      "error": 0.57
+     },
+     {
+      "name": "highPost",
+      "weight": -0.16,
+      "error": 0.6
+     },
+     {
+      "name": "spotUp",
+      "weight": 0.87,
+      "error": 0.6
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 0.63,
+      "error": 0.6
+     },
+     {
+      "name": "cutter",
+      "weight": -0.06,
+      "error": 0.59
+     },
+     {
+      "name": "screener",
+      "weight": 0.47,
+      "error": 0.61
+     },
+     {
+      "name": "roller",
+      "weight": 0.36,
+      "error": 0.58
+     },
+     {
+      "name": "popper",
+      "weight": 0.19,
+      "error": 0.6
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.7,
+      "error": 0.61
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.48,
+      "error": 0.61
+     }
+    ]
+   },
+   {
+    "zone": "wingRight",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 2.43,
+      "error": 0.24
+     },
+     {
+      "name": "midRange",
+      "weight": 0.03,
+      "error": 0.23
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.2,
+      "error": 0.23
+     },
+     {
+      "name": "layup",
+      "weight": 0.5,
+      "error": 0.22
+     },
+     {
+      "name": "dunk",
+      "weight": 0.48,
+      "error": 0.22
+     },
+     {
+      "name": "hook",
+      "weight": 0.28,
+      "error": 0.23
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.23,
+      "error": 0.23
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.24,
+      "error": 0.23
+     },
+     {
+      "name": "passing",
+      "weight": 0.48,
+      "error": 0.22
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.87,
+      "error": 0.22
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": -0.39,
+      "error": 0.21
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": 0.11,
+      "error": 0.21
+     },
+     {
+      "name": "interiorDefense",
+      "weight": 0,
+      "error": 0.22
+     },
+     {
+      "name": "passIQ",
+      "weight": 0.07,
+      "error": 0.21
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.25,
+      "error": 0.22
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": -0.2,
+      "error": 0.21
+     },
+     {
+      "name": "offBallIQ",
+      "weight": 0.15,
+      "error": 0.21
+     },
+     {
+      "name": "stamina",
+      "weight": 0.04,
+      "error": 0.22
+     },
+     {
+      "name": "strength",
+      "weight": 0.21,
+      "error": 0.21
+     },
+     {
+      "name": "speed",
+      "weight": -0.2,
+      "error": 0.21
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.03,
+      "error": 0.21
+     },
+     {
+      "name": "height",
+      "weight": 0.01,
+      "error": 0.22
+     },
+     {
+      "name": "isolation",
+      "weight": 0.79,
+      "error": 0.58
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 3.33,
+      "error": 0.59
+     },
+     {
+      "name": "lowPost",
+      "weight": 0.69,
+      "error": 0.58
+     },
+     {
+      "name": "highPost",
+      "weight": 0.02,
+      "error": 0.59
+     },
+     {
+      "name": "spotUp",
+      "weight": 1.52,
+      "error": 0.61
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 1.54,
+      "error": 0.6
+     },
+     {
+      "name": "cutter",
+      "weight": 0.7,
+      "error": 0.59
+     },
+     {
+      "name": "screener",
+      "weight": 0.08,
+      "error": 0.62
+     },
+     {
+      "name": "roller",
+      "weight": 1.15,
+      "error": 0.6
+     },
+     {
+      "name": "popper",
+      "weight": 0.9,
+      "error": 0.6
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 1.48,
+      "error": 0.6
+     },
+     {
+      "name": "transitionRunner",
+      "weight": 0.28,
+      "error": 0.6
+     }
+    ]
+   },
+   {
+    "zone": "cornerRight",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 2.42,
+      "error": 0.24
+     },
+     {
+      "name": "midRange",
+      "weight": -0.14,
+      "error": 0.22
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0,
+      "error": 0.23
+     },
+     {
+      "name": "layup",
+      "weight": 0.46,
+      "error": 0.22
+     },
+     {
+      "name": "dunk",
+      "weight": 0.5,
+      "error": 0.22
+     },
+     {
+      "name": "hook",
+      "weight": 0.45,
+      "error": 0.23
+     },
+     {
+      "name": "fadeaway",
+      "weight": -0.16,
+      "error": 0.22
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.11,
+      "error": 0.23
+     },
+     {
+      "name": "passing",
+      "weight": 0.07,
+      "error": 0.22
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.59,
+      "error": 0.22
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": -0.44,
+      "error": 0.21
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.09,
+      "error": 0.21
+     },
+     {
+      "name": "interiorDefense",
+      "weight": -0.1,
+      "error": 0.21
+     },
+     {
+      "name": "passIQ",
+      "weight": -0.49,
+      "error": 0.21
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.05,
+      "error": 0.22
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": -0.05,
+      "error": 0.21
+     },
+     {
+      "name": "offBallIQ",
+      "weight": 0.13,
+      "error": 0.21
+     },
+     {
+      "name": "stamina",
+      "weight": 0.13,
+      "error": 0.22
+     },
+     {
+      "name": "strength",
+      "weight": -0.01,
+      "error": 0.21
+     },
+     {
+      "name": "speed",
+      "weight": -0.12,
+      "error": 0.21
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0,
+      "error": 0.21
+     },
+     {
+      "name": "height",
+      "weight": -0.14,
+      "error": 0.21
+     },
+     {
+      "name": "isolation",
+      "weight": 0.19,
+      "error": 0.59
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 2.64,
+      "error": 0.59
+     },
+     {
+      "name": "lowPost",
+      "weight": -0.69,
+      "error": 0.57
+     },
+     {
+      "name": "highPost",
+      "weight": 0.53,
+      "error": 0.59
+     },
+     {
+      "name": "spotUp",
+      "weight": 1.43,
+      "error": 0.61
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 2.18,
+      "error": 0.61
+     },
+     {
+      "name": "cutter",
+      "weight": 0.47,
+      "error": 0.6
+     },
+     {
+      "name": "screener",
+      "weight": 0.46,
+      "error": 0.61
+     },
+     {
+      "name": "roller",
+      "weight": 0.5,
+      "error": 0.59
+     },
+     {
+      "name": "popper",
+      "weight": -0.06,
+      "error": 0.6
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": -0.25,
+      "error": 0.6
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.89,
+      "error": 0.6
+     }
+    ]
+   },
+   {
+    "zone": "blockLeft",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 0.14,
+      "error": 0.24
+     },
+     {
+      "name": "midRange",
+      "weight": 0.43,
+      "error": 0.23
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.22,
+      "error": 0.23
+     },
+     {
+      "name": "layup",
+      "weight": 0.2,
+      "error": 0.22
+     },
+     {
+      "name": "dunk",
+      "weight": 0.33,
+      "error": 0.23
+     },
+     {
+      "name": "hook",
+      "weight": 1.29,
+      "error": 0.22
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.68,
+      "error": 0.23
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.69,
+      "error": 0.22
+     },
+     {
+      "name": "passing",
+      "weight": 0.57,
+      "error": 0.22
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.91,
+      "error": 0.22
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": 0,
+      "error": 0.21
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.39,
+      "error": 0.21
+     },
+     {
+      "name": "interiorDefense",
+      "weight": -0.09,
+      "error": 0.22
+     },
+     {
+      "name": "passIQ",
+      "weight": -0.04,
+      "error": 0.21
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.63,
+      "error": 0.21
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": -0.26,
+      "error": 0.21
+     },
+     {
+      "name": "offBallIQ",
+      "weight": -0.09,
+      "error": 0.21
+     },
+     {
+      "name": "stamina",
+      "weight": 0.03,
+      "error": 0.21
+     },
+     {
+      "name": "strength",
+      "weight": 0.18,
+      "error": 0.22
+     },
+     {
+      "name": "speed",
+      "weight": 0.11,
+      "error": 0.21
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.14,
+      "error": 0.21
+     },
+     {
+      "name": "height",
+      "weight": 0.32,
+      "error": 0.21
+     },
+     {
+      "name": "isolation",
+      "weight": -1.16,
+      "error": 0.57
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 2.4,
+      "error": 0.59
+     },
+     {
+      "name": "lowPost",
+      "weight": -0.98,
+      "error": 0.57
+     },
+     {
+      "name": "highPost",
+      "weight": 0.57,
+      "error": 0.59
+     },
+     {
+      "name": "spotUp",
+      "weight": -0.61,
+      "error": 0.62
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 0.62,
+      "error": 0.61
+     },
+     {
+      "name": "cutter",
+      "weight": -0.24,
+      "error": 0.59
+     },
+     {
+      "name": "screener",
+      "weight": -1.59,
+      "error": 0.61
+     },
+     {
+      "name": "roller",
+      "weight": 1.31,
+      "error": 0.6
+     },
+     {
+      "name": "popper",
+      "weight": -1.63,
+      "error": 0.6
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.09,
+      "error": 0.6
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -1.22,
+      "error": 0.6
+     }
+    ]
+   }
+  ]
+ },
+ "highLow": {
+  "meanPoints": 111.8,
+  "r2": 0.184,
+  "noise": 14.4,
+  "slots": [
+   {
+    "zone": "highPost",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": -0.26,
+      "error": 0.23
+     },
+     {
+      "name": "midRange",
+      "weight": -0.25,
+      "error": 0.22
+     },
+     {
+      "name": "offTheDribble",
+      "weight": -0.11,
+      "error": 0.23
+     },
+     {
+      "name": "layup",
+      "weight": 0.85,
+      "error": 0.22
+     },
+     {
+      "name": "dunk",
+      "weight": 0.2,
+      "error": 0.22
+     },
+     {
+      "name": "hook",
+      "weight": -0.44,
+      "error": 0.22
+     },
+     {
+      "name": "fadeaway",
+      "weight": -0.01,
+      "error": 0.22
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.12,
+      "error": 0.22
+     },
+     {
+      "name": "passing",
+      "weight": 0.37,
+      "error": 0.22
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.85,
+      "error": 0.21
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": -0.11,
+      "error": 0.21
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": 0.18,
+      "error": 0.21
+     },
+     {
+      "name": "interiorDefense",
+      "weight": -0.02,
+      "error": 0.21
+     },
+     {
+      "name": "passIQ",
+      "weight": 0.51,
+      "error": 0.21
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.14,
+      "error": 0.21
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": -0.04,
+      "error": 0.2
+     },
+     {
+      "name": "offBallIQ",
+      "weight": 0.39,
+      "error": 0.21
+     },
+     {
+      "name": "stamina",
+      "weight": -0.09,
+      "error": 0.21
+     },
+     {
+      "name": "strength",
+      "weight": -0.13,
+      "error": 0.21
+     },
+     {
+      "name": "speed",
+      "weight": 0.21,
+      "error": 0.21
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": -0.15,
+      "error": 0.21
+     },
+     {
+      "name": "height",
+      "weight": -0.03,
+      "error": 0.21
+     },
+     {
+      "name": "isolation",
+      "weight": -1.42,
+      "error": 0.58
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 2.82,
+      "error": 0.58
+     },
+     {
+      "name": "lowPost",
+      "weight": 0.01,
+      "error": 0.56
+     },
+     {
+      "name": "highPost",
+      "weight": 2.18,
+      "error": 0.59
+     },
+     {
+      "name": "spotUp",
+      "weight": -0.25,
+      "error": 0.6
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": -0.1,
+      "error": 0.6
+     },
+     {
+      "name": "cutter",
+      "weight": -0.01,
+      "error": 0.59
+     },
+     {
+      "name": "screener",
+      "weight": -0.59,
+      "error": 0.58
+     },
+     {
+      "name": "roller",
+      "weight": 0.84,
+      "error": 0.59
+     },
+     {
+      "name": "popper",
+      "weight": -0.55,
+      "error": 0.57
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.03,
+      "error": 0.58
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.33,
+      "error": 0.58
+     }
+    ]
+   },
+   {
+    "zone": "blockRight",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 0.23,
+      "error": 0.23
+     },
+     {
+      "name": "midRange",
+      "weight": 0.2,
+      "error": 0.22
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.39,
+      "error": 0.23
+     },
+     {
+      "name": "layup",
+      "weight": 0.47,
+      "error": 0.22
+     },
+     {
+      "name": "dunk",
+      "weight": 0.28,
+      "error": 0.22
+     },
+     {
+      "name": "hook",
+      "weight": 1.86,
+      "error": 0.22
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.75,
+      "error": 0.22
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.61,
+      "error": 0.22
+     },
+     {
+      "name": "passing",
+      "weight": 0.39,
+      "error": 0.22
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.93,
+      "error": 0.21
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": -0.11,
+      "error": 0.2
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.2,
+      "error": 0.21
+     },
+     {
+      "name": "interiorDefense",
+      "weight": 0.37,
+      "error": 0.21
+     },
+     {
+      "name": "passIQ",
+      "weight": 0.21,
+      "error": 0.21
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.26,
+      "error": 0.21
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": -0.05,
+      "error": 0.21
+     },
+     {
+      "name": "offBallIQ",
+      "weight": -0.26,
+      "error": 0.21
+     },
+     {
+      "name": "stamina",
+      "weight": 0.09,
+      "error": 0.21
+     },
+     {
+      "name": "strength",
+      "weight": 0.18,
+      "error": 0.21
+     },
+     {
+      "name": "speed",
+      "weight": 0.4,
+      "error": 0.21
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.49,
+      "error": 0.21
+     },
+     {
+      "name": "height",
+      "weight": 0.58,
+      "error": 0.21
+     },
+     {
+      "name": "isolation",
+      "weight": -0.92,
+      "error": 0.57
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 2.79,
+      "error": 0.57
+     },
+     {
+      "name": "lowPost",
+      "weight": -0.87,
+      "error": 0.56
+     },
+     {
+      "name": "highPost",
+      "weight": 0.28,
+      "error": 0.58
+     },
+     {
+      "name": "spotUp",
+      "weight": 1.04,
+      "error": 0.6
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": -0.53,
+      "error": 0.6
+     },
+     {
+      "name": "cutter",
+      "weight": 0.62,
+      "error": 0.58
+     },
+     {
+      "name": "screener",
+      "weight": 0.32,
+      "error": 0.59
+     },
+     {
+      "name": "roller",
+      "weight": 1.39,
+      "error": 0.58
+     },
+     {
+      "name": "popper",
+      "weight": -0.49,
+      "error": 0.59
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.37,
+      "error": 0.59
+     },
+     {
+      "name": "transitionRunner",
+      "weight": 0.61,
+      "error": 0.59
+     }
+    ]
+   },
+   {
+    "zone": "top",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 2.04,
+      "error": 0.23
+     },
+     {
+      "name": "midRange",
+      "weight": -0.13,
+      "error": 0.22
+     },
+     {
+      "name": "offTheDribble",
+      "weight": -0.07,
+      "error": 0.23
+     },
+     {
+      "name": "layup",
+      "weight": 0.63,
+      "error": 0.21
+     },
+     {
+      "name": "dunk",
+      "weight": 0.63,
+      "error": 0.23
+     },
+     {
+      "name": "hook",
+      "weight": 0.24,
+      "error": 0.22
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.56,
+      "error": 0.22
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.32,
+      "error": 0.22
+     },
+     {
+      "name": "passing",
+      "weight": 0.27,
+      "error": 0.22
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.53,
+      "error": 0.21
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": -0.32,
+      "error": 0.21
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.34,
+      "error": 0.21
+     },
+     {
+      "name": "interiorDefense",
+      "weight": 0.1,
+      "error": 0.21
+     },
+     {
+      "name": "passIQ",
+      "weight": 0.08,
+      "error": 0.21
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.32,
+      "error": 0.21
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": 0.26,
+      "error": 0.2
+     },
+     {
+      "name": "offBallIQ",
+      "weight": 0.05,
+      "error": 0.21
+     },
+     {
+      "name": "stamina",
+      "weight": 0.1,
+      "error": 0.21
+     },
+     {
+      "name": "strength",
+      "weight": 0.15,
+      "error": 0.21
+     },
+     {
+      "name": "speed",
+      "weight": -0.29,
+      "error": 0.21
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.17,
+      "error": 0.21
+     },
+     {
+      "name": "height",
+      "weight": 0.13,
+      "error": 0.21
+     },
+     {
+      "name": "isolation",
+      "weight": 0.01,
+      "error": 0.57
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 3.73,
+      "error": 0.57
+     },
+     {
+      "name": "lowPost",
+      "weight": -0.69,
+      "error": 0.56
+     },
+     {
+      "name": "highPost",
+      "weight": 0.5,
+      "error": 0.59
+     },
+     {
+      "name": "spotUp",
+      "weight": 2.07,
+      "error": 0.59
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": -0.33,
+      "error": 0.59
+     },
+     {
+      "name": "cutter",
+      "weight": 0.74,
+      "error": 0.58
+     },
+     {
+      "name": "screener",
+      "weight": 0.34,
+      "error": 0.59
+     },
+     {
+      "name": "roller",
+      "weight": 1.4,
+      "error": 0.59
+     },
+     {
+      "name": "popper",
+      "weight": 0.36,
+      "error": 0.59
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.59,
+      "error": 0.58
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.02,
+      "error": 0.6
+     }
+    ]
+   },
+   {
+    "zone": "wingLeft",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 2.48,
+      "error": 0.24
+     },
+     {
+      "name": "midRange",
+      "weight": -0.28,
+      "error": 0.22
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.17,
+      "error": 0.22
+     },
+     {
+      "name": "layup",
+      "weight": 0.44,
+      "error": 0.22
+     },
+     {
+      "name": "dunk",
+      "weight": 0.18,
+      "error": 0.22
+     },
+     {
+      "name": "hook",
+      "weight": -0.05,
+      "error": 0.22
+     },
+     {
+      "name": "fadeaway",
+      "weight": -0.09,
+      "error": 0.22
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.4,
+      "error": 0.22
+     },
+     {
+      "name": "passing",
+      "weight": 0.28,
+      "error": 0.22
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.59,
+      "error": 0.21
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": -0.05,
+      "error": 0.2
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.05,
+      "error": 0.21
+     },
+     {
+      "name": "interiorDefense",
+      "weight": -0.15,
+      "error": 0.21
+     },
+     {
+      "name": "passIQ",
+      "weight": -0.44,
+      "error": 0.21
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.39,
+      "error": 0.21
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": -0.37,
+      "error": 0.21
+     },
+     {
+      "name": "offBallIQ",
+      "weight": 0.17,
+      "error": 0.21
+     },
+     {
+      "name": "stamina",
+      "weight": 0.42,
+      "error": 0.21
+     },
+     {
+      "name": "strength",
+      "weight": -0.09,
+      "error": 0.21
+     },
+     {
+      "name": "speed",
+      "weight": 0.32,
+      "error": 0.21
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": -0.03,
+      "error": 0.21
+     },
+     {
+      "name": "height",
+      "weight": 0.17,
+      "error": 0.21
+     },
+     {
+      "name": "isolation",
+      "weight": 0.69,
+      "error": 0.57
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 2.92,
+      "error": 0.58
+     },
+     {
+      "name": "lowPost",
+      "weight": -0.41,
+      "error": 0.56
+     },
+     {
+      "name": "highPost",
+      "weight": 0.09,
+      "error": 0.57
+     },
+     {
+      "name": "spotUp",
+      "weight": 1.51,
+      "error": 0.59
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 0.46,
+      "error": 0.59
+     },
+     {
+      "name": "cutter",
+      "weight": 0.49,
+      "error": 0.58
+     },
+     {
+      "name": "screener",
+      "weight": 0.33,
+      "error": 0.6
+     },
+     {
+      "name": "roller",
+      "weight": 2.01,
+      "error": 0.58
+     },
+     {
+      "name": "popper",
+      "weight": -0.13,
+      "error": 0.58
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 1.04,
+      "error": 0.6
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.59,
+      "error": 0.59
+     }
+    ]
+   },
+   {
+    "zone": "wingRight",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 2.48,
+      "error": 0.23
+     },
+     {
+      "name": "midRange",
+      "weight": 0.46,
+      "error": 0.22
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.13,
+      "error": 0.22
+     },
+     {
+      "name": "layup",
+      "weight": 0.39,
+      "error": 0.22
+     },
+     {
+      "name": "dunk",
+      "weight": 0.29,
+      "error": 0.22
+     },
+     {
+      "name": "hook",
+      "weight": -0.25,
+      "error": 0.22
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.24,
+      "error": 0.22
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.5,
+      "error": 0.22
+     },
+     {
+      "name": "passing",
+      "weight": -0.2,
+      "error": 0.22
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.36,
+      "error": 0.21
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": 0.18,
+      "error": 0.21
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.2,
+      "error": 0.21
+     },
+     {
+      "name": "interiorDefense",
+      "weight": -0.2,
+      "error": 0.21
+     },
+     {
+      "name": "passIQ",
+      "weight": -0.22,
+      "error": 0.21
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.33,
+      "error": 0.21
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": 0.08,
+      "error": 0.21
+     },
+     {
+      "name": "offBallIQ",
+      "weight": 0.22,
+      "error": 0.21
+     },
+     {
+      "name": "stamina",
+      "weight": -0.07,
+      "error": 0.21
+     },
+     {
+      "name": "strength",
+      "weight": -0.14,
+      "error": 0.21
+     },
+     {
+      "name": "speed",
+      "weight": 0.27,
+      "error": 0.21
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.05,
+      "error": 0.21
+     },
+     {
+      "name": "height",
+      "weight": 0.33,
+      "error": 0.21
+     },
+     {
+      "name": "isolation",
+      "weight": 0.31,
+      "error": 0.57
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 3.63,
+      "error": 0.57
+     },
+     {
+      "name": "lowPost",
+      "weight": 0.14,
+      "error": 0.55
+     },
+     {
+      "name": "highPost",
+      "weight": -0.07,
+      "error": 0.58
+     },
+     {
+      "name": "spotUp",
+      "weight": 2.08,
+      "error": 0.6
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": -0.7,
+      "error": 0.59
+     },
+     {
+      "name": "cutter",
+      "weight": 0.65,
+      "error": 0.59
+     },
+     {
+      "name": "screener",
+      "weight": 1.56,
+      "error": 0.59
+     },
+     {
+      "name": "roller",
+      "weight": 1.71,
+      "error": 0.59
+     },
+     {
+      "name": "popper",
+      "weight": -0.34,
+      "error": 0.58
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.36,
+      "error": 0.58
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.71,
+      "error": 0.58
+     }
+    ]
+   }
+  ]
+ },
+ "box": {
+  "meanPoints": 108.7,
+  "r2": 0.159,
+  "noise": 13,
+  "slots": [
+   {
+    "zone": "blockLeft",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 0.37,
+      "error": 0.21
+     },
+     {
+      "name": "midRange",
+      "weight": 0.55,
+      "error": 0.2
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.29,
+      "error": 0.2
+     },
+     {
+      "name": "layup",
+      "weight": 0.54,
+      "error": 0.2
+     },
+     {
+      "name": "dunk",
+      "weight": 0.57,
+      "error": 0.2
+     },
+     {
+      "name": "hook",
+      "weight": 0.85,
+      "error": 0.2
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.44,
+      "error": 0.2
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.44,
+      "error": 0.2
+     },
+     {
+      "name": "passing",
+      "weight": 0.28,
+      "error": 0.2
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.45,
+      "error": 0.19
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": 0.11,
+      "error": 0.19
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.05,
+      "error": 0.19
+     },
+     {
+      "name": "interiorDefense",
+      "weight": 0.37,
+      "error": 0.19
+     },
+     {
+      "name": "passIQ",
+      "weight": -0.05,
+      "error": 0.19
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.35,
+      "error": 0.19
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": 0.11,
+      "error": 0.19
+     },
+     {
+      "name": "offBallIQ",
+      "weight": -0.05,
+      "error": 0.18
+     },
+     {
+      "name": "stamina",
+      "weight": 0.39,
+      "error": 0.19
+     },
+     {
+      "name": "strength",
+      "weight": 0.38,
+      "error": 0.19
+     },
+     {
+      "name": "speed",
+      "weight": 0.16,
+      "error": 0.19
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.08,
+      "error": 0.19
+     },
+     {
+      "name": "height",
+      "weight": 0.01,
+      "error": 0.19
+     },
+     {
+      "name": "isolation",
+      "weight": -0.73,
+      "error": 0.51
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 3.26,
+      "error": 0.52
+     },
+     {
+      "name": "lowPost",
+      "weight": 0.31,
+      "error": 0.5
+     },
+     {
+      "name": "highPost",
+      "weight": -0.36,
+      "error": 0.53
+     },
+     {
+      "name": "spotUp",
+      "weight": -0.08,
+      "error": 0.54
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 0.36,
+      "error": 0.53
+     },
+     {
+      "name": "cutter",
+      "weight": 1.81,
+      "error": 0.52
+     },
+     {
+      "name": "screener",
+      "weight": -0.24,
+      "error": 0.53
+     },
+     {
+      "name": "roller",
+      "weight": 1.16,
+      "error": 0.53
+     },
+     {
+      "name": "popper",
+      "weight": -1.94,
+      "error": 0.53
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": -0.76,
+      "error": 0.52
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.32,
+      "error": 0.53
+     }
+    ]
+   },
+   {
+    "zone": "blockRight",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 0.2,
+      "error": 0.21
+     },
+     {
+      "name": "midRange",
+      "weight": 0.09,
+      "error": 0.2
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.12,
+      "error": 0.2
+     },
+     {
+      "name": "layup",
+      "weight": 0.63,
+      "error": 0.19
+     },
+     {
+      "name": "dunk",
+      "weight": 0.84,
+      "error": 0.2
+     },
+     {
+      "name": "hook",
+      "weight": 1.11,
+      "error": 0.2
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.53,
+      "error": 0.2
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.25,
+      "error": 0.2
+     },
+     {
+      "name": "passing",
+      "weight": 0.26,
+      "error": 0.2
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.41,
+      "error": 0.19
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": -0.25,
+      "error": 0.19
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.07,
+      "error": 0.18
+     },
+     {
+      "name": "interiorDefense",
+      "weight": 0.22,
+      "error": 0.19
+     },
+     {
+      "name": "passIQ",
+      "weight": -0.36,
+      "error": 0.19
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.61,
+      "error": 0.19
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": -0.12,
+      "error": 0.19
+     },
+     {
+      "name": "offBallIQ",
+      "weight": 0.17,
+      "error": 0.19
+     },
+     {
+      "name": "stamina",
+      "weight": 0.08,
+      "error": 0.19
+     },
+     {
+      "name": "strength",
+      "weight": -0.23,
+      "error": 0.19
+     },
+     {
+      "name": "speed",
+      "weight": 0,
+      "error": 0.19
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": -0.03,
+      "error": 0.18
+     },
+     {
+      "name": "height",
+      "weight": 0.46,
+      "error": 0.19
+     },
+     {
+      "name": "isolation",
+      "weight": -1.28,
+      "error": 0.52
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 2.27,
+      "error": 0.51
+     },
+     {
+      "name": "lowPost",
+      "weight": -0.96,
+      "error": 0.5
+     },
+     {
+      "name": "highPost",
+      "weight": -0.21,
+      "error": 0.53
+     },
+     {
+      "name": "spotUp",
+      "weight": -0.16,
+      "error": 0.53
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 0.06,
+      "error": 0.53
+     },
+     {
+      "name": "cutter",
+      "weight": -0.54,
+      "error": 0.52
+     },
+     {
+      "name": "screener",
+      "weight": -1.07,
+      "error": 0.54
+     },
+     {
+      "name": "roller",
+      "weight": 0.93,
+      "error": 0.52
+     },
+     {
+      "name": "popper",
+      "weight": -1.51,
+      "error": 0.53
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.45,
+      "error": 0.52
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.18,
+      "error": 0.55
+     }
+    ]
+   },
+   {
+    "zone": "elbowLeft",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 0.12,
+      "error": 0.21
+     },
+     {
+      "name": "midRange",
+      "weight": -0.12,
+      "error": 0.2
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0.29,
+      "error": 0.2
+     },
+     {
+      "name": "layup",
+      "weight": 0.19,
+      "error": 0.19
+     },
+     {
+      "name": "dunk",
+      "weight": 0.15,
+      "error": 0.2
+     },
+     {
+      "name": "hook",
+      "weight": 0.17,
+      "error": 0.2
+     },
+     {
+      "name": "fadeaway",
+      "weight": -0.24,
+      "error": 0.2
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.27,
+      "error": 0.2
+     },
+     {
+      "name": "passing",
+      "weight": 0.23,
+      "error": 0.2
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.68,
+      "error": 0.19
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": 0.29,
+      "error": 0.19
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": 0.02,
+      "error": 0.19
+     },
+     {
+      "name": "interiorDefense",
+      "weight": -0.03,
+      "error": 0.19
+     },
+     {
+      "name": "passIQ",
+      "weight": -0.49,
+      "error": 0.19
+     },
+     {
+      "name": "shotIQ",
+      "weight": -0.11,
+      "error": 0.19
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": 0.29,
+      "error": 0.19
+     },
+     {
+      "name": "offBallIQ",
+      "weight": 0.05,
+      "error": 0.19
+     },
+     {
+      "name": "stamina",
+      "weight": 0.23,
+      "error": 0.19
+     },
+     {
+      "name": "strength",
+      "weight": 0.26,
+      "error": 0.19
+     },
+     {
+      "name": "speed",
+      "weight": -0.08,
+      "error": 0.19
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": -0.19,
+      "error": 0.19
+     },
+     {
+      "name": "height",
+      "weight": 0.04,
+      "error": 0.18
+     },
+     {
+      "name": "isolation",
+      "weight": -1,
+      "error": 0.51
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 2.59,
+      "error": 0.52
+     },
+     {
+      "name": "lowPost",
+      "weight": 0.3,
+      "error": 0.51
+     },
+     {
+      "name": "highPost",
+      "weight": 1.59,
+      "error": 0.52
+     },
+     {
+      "name": "spotUp",
+      "weight": 0.29,
+      "error": 0.53
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": -0.73,
+      "error": 0.53
+     },
+     {
+      "name": "cutter",
+      "weight": -0.2,
+      "error": 0.53
+     },
+     {
+      "name": "screener",
+      "weight": -0.41,
+      "error": 0.53
+     },
+     {
+      "name": "roller",
+      "weight": 2.18,
+      "error": 0.53
+     },
+     {
+      "name": "popper",
+      "weight": -0.79,
+      "error": 0.53
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.28,
+      "error": 0.53
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.21,
+      "error": 0.52
+     }
+    ]
+   },
+   {
+    "zone": "elbowRight",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 0.13,
+      "error": 0.21
+     },
+     {
+      "name": "midRange",
+      "weight": 0.2,
+      "error": 0.2
+     },
+     {
+      "name": "offTheDribble",
+      "weight": 0,
+      "error": 0.2
+     },
+     {
+      "name": "layup",
+      "weight": 0.41,
+      "error": 0.2
+     },
+     {
+      "name": "dunk",
+      "weight": 0.59,
+      "error": 0.2
+     },
+     {
+      "name": "hook",
+      "weight": 0.16,
+      "error": 0.2
+     },
+     {
+      "name": "fadeaway",
+      "weight": 0.1,
+      "error": 0.2
+     },
+     {
+      "name": "ballHandling",
+      "weight": -0.15,
+      "error": 0.2
+     },
+     {
+      "name": "passing",
+      "weight": 0.2,
+      "error": 0.2
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.65,
+      "error": 0.19
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": -0.04,
+      "error": 0.19
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.05,
+      "error": 0.19
+     },
+     {
+      "name": "interiorDefense",
+      "weight": -0.37,
+      "error": 0.19
+     },
+     {
+      "name": "passIQ",
+      "weight": -0.02,
+      "error": 0.19
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.18,
+      "error": 0.19
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": -0.2,
+      "error": 0.19
+     },
+     {
+      "name": "offBallIQ",
+      "weight": -0.26,
+      "error": 0.19
+     },
+     {
+      "name": "stamina",
+      "weight": -0.1,
+      "error": 0.19
+     },
+     {
+      "name": "strength",
+      "weight": -0.12,
+      "error": 0.18
+     },
+     {
+      "name": "speed",
+      "weight": -0.12,
+      "error": 0.19
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": -0.01,
+      "error": 0.19
+     },
+     {
+      "name": "height",
+      "weight": 0.01,
+      "error": 0.19
+     },
+     {
+      "name": "isolation",
+      "weight": -0.24,
+      "error": 0.52
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 2.72,
+      "error": 0.51
+     },
+     {
+      "name": "lowPost",
+      "weight": -0.14,
+      "error": 0.51
+     },
+     {
+      "name": "highPost",
+      "weight": 2.3,
+      "error": 0.52
+     },
+     {
+      "name": "spotUp",
+      "weight": -0.09,
+      "error": 0.54
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 0.21,
+      "error": 0.55
+     },
+     {
+      "name": "cutter",
+      "weight": 0.03,
+      "error": 0.52
+     },
+     {
+      "name": "screener",
+      "weight": -0.05,
+      "error": 0.52
+     },
+     {
+      "name": "roller",
+      "weight": 1.76,
+      "error": 0.53
+     },
+     {
+      "name": "popper",
+      "weight": -1.46,
+      "error": 0.53
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 0.28,
+      "error": 0.53
+     },
+     {
+      "name": "transitionRunner",
+      "weight": 0.57,
+      "error": 0.52
+     }
+    ]
+   },
+   {
+    "zone": "top",
+    "features": [
+     {
+      "name": "threePoint",
+      "weight": 2.08,
+      "error": 0.22
+     },
+     {
+      "name": "midRange",
+      "weight": -0.08,
+      "error": 0.2
+     },
+     {
+      "name": "offTheDribble",
+      "weight": -0.01,
+      "error": 0.2
+     },
+     {
+      "name": "layup",
+      "weight": 0.82,
+      "error": 0.2
+     },
+     {
+      "name": "dunk",
+      "weight": 0.24,
+      "error": 0.2
+     },
+     {
+      "name": "hook",
+      "weight": 0.05,
+      "error": 0.2
+     },
+     {
+      "name": "fadeaway",
+      "weight": -0.28,
+      "error": 0.2
+     },
+     {
+      "name": "ballHandling",
+      "weight": 0.28,
+      "error": 0.2
+     },
+     {
+      "name": "passing",
+      "weight": -0.06,
+      "error": 0.2
+     },
+     {
+      "name": "offensiveRebounding",
+      "weight": 0.59,
+      "error": 0.19
+     },
+     {
+      "name": "defensiveRebounding",
+      "weight": -0.18,
+      "error": 0.18
+     },
+     {
+      "name": "perimeterDefense",
+      "weight": -0.05,
+      "error": 0.18
+     },
+     {
+      "name": "interiorDefense",
+      "weight": 0.17,
+      "error": 0.19
+     },
+     {
+      "name": "passIQ",
+      "weight": -0.3,
+      "error": 0.19
+     },
+     {
+      "name": "shotIQ",
+      "weight": 0.56,
+      "error": 0.19
+     },
+     {
+      "name": "defensiveIQ",
+      "weight": -0.36,
+      "error": 0.19
+     },
+     {
+      "name": "offBallIQ",
+      "weight": -0.02,
+      "error": 0.19
+     },
+     {
+      "name": "stamina",
+      "weight": 0.49,
+      "error": 0.19
+     },
+     {
+      "name": "strength",
+      "weight": 0.08,
+      "error": 0.19
+     },
+     {
+      "name": "speed",
+      "weight": 0.32,
+      "error": 0.19
+     },
+     {
+      "name": "lateralQuickness",
+      "weight": 0.04,
+      "error": 0.19
+     },
+     {
+      "name": "height",
+      "weight": 0.01,
+      "error": 0.19
+     },
+     {
+      "name": "isolation",
+      "weight": -0.38,
+      "error": 0.52
+     },
+     {
+      "name": "pickAndRoll",
+      "weight": 3.36,
+      "error": 0.51
+     },
+     {
+      "name": "lowPost",
+      "weight": -0.12,
+      "error": 0.5
+     },
+     {
+      "name": "highPost",
+      "weight": -0.51,
+      "error": 0.53
+     },
+     {
+      "name": "spotUp",
+      "weight": 1.76,
+      "error": 0.54
+     },
+     {
+      "name": "cornerSpecialist",
+      "weight": 1.21,
+      "error": 0.54
+     },
+     {
+      "name": "cutter",
+      "weight": 1.13,
+      "error": 0.53
+     },
+     {
+      "name": "screener",
+      "weight": 0.17,
+      "error": 0.54
+     },
+     {
+      "name": "roller",
+      "weight": 1.74,
+      "error": 0.52
+     },
+     {
+      "name": "popper",
+      "weight": -0.61,
+      "error": 0.52
+     },
+     {
+      "name": "offScreenShooter",
+      "weight": 1.06,
+      "error": 0.53
+     },
+     {
+      "name": "transitionRunner",
+      "weight": -0.92,
+      "error": 0.53
+     }
+    ]
+   }
+  ]
+ }
+}
