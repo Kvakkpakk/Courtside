@@ -1,7 +1,7 @@
 import { getZoneDistance } from "./zoneMap.js";
 import { getSeededRandom } from "./seededRandom.js";
-import { zones } from "../data/zones.js";
-import { MIN_IQ_BY_DISTANCE, ROLL_BONUS_MAX, ROLL_LABELS, CONGESTION_VISION_PENALTY } from "../data/visionConfig.js";
+import { zones } from "../../data/match/zones.js";
+import { MIN_IQ_BY_DISTANCE, ROLL_BONUS_MAX, ROLL_LABELS, CONGESTION_VISION_PENALTY } from "../../data/match/visionConfig.js";
 
 // Returns the quality label for a roll between 0 and 1.
 export function getRollLabel(roll) {

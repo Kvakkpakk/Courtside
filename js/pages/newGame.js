@@ -1,5 +1,5 @@
 import { generateLeague } from "../generation/teamGenerator.js";
-import { saveGame, findEmptySlot, clearAllGames } from "../storage.js";
+import { saveGame, findEmptySlot, clearAllGames } from "../shared/storage.js";
 
 const newGameButton = document.getElementById("new-game-button");
 const menuMessage = document.getElementById("menu-message");

@@ -1,4 +1,4 @@
-import { zones, zoneIds, DISTANCE_CUTOFFS_FEET, distanceOverrides } from "../data/zones.js";
+import { zones, zoneIds, DISTANCE_CUTOFFS_FEET, distanceOverrides } from "../../data/match/zones.js";
 
 // The straight-line distance between two zones in feet.
 function getDistanceInFeet(zoneA, zoneB) {

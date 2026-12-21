@@ -1,6 +1,6 @@
 import { getZoneDistance } from "./zoneMap.js";
-import { zones } from "../data/zones.js";
-import { CONGESTION_DIFFICULTY_WEIGHT, DIFFICULTY_LABELS } from "../data/passConfig.js";
+import { zones } from "../../data/match/zones.js";
+import { CONGESTION_DIFFICULTY_WEIGHT, DIFFICULTY_LABELS } from "../../data/match/passConfig.js";
 
 // How hard a pass is to complete: a longer pass is harder, and so is a pass into a busy zone.
 // The passing stat will be tested against this number later.

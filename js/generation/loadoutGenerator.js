@@ -1,5 +1,5 @@
-import { playtypes, playtypeIds } from "../../data/playtypes.js";
-import { LOADOUT_SLOTS, FIT_EXPONENT, EMPTY_SLOT_CHANCES } from "../../data/loadoutConfig.js";
+import { playtypes, playtypeIds } from "../../data/player/playtypes.js";
+import { LOADOUT_SLOTS, FIT_EXPONENT, EMPTY_SLOT_CHANCES } from "../../data/player/loadoutConfig.js";
 
 // How well a player's stats suit a playtype: the weighted average of the stats it uses.
 export function calculatePlaytypeFit(player, playtypeId) {
