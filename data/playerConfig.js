@@ -21,7 +21,8 @@ export const basketballAttributes = [
   { name: "fadeaway", label: "Fadeaway", abbreviation: "FAD" },
   { name: "ballHandling", label: "Ball handling", abbreviation: "BHL" },
   { name: "passing", label: "Passing", abbreviation: "PAS" },
-  { name: "rebounding", label: "Rebounding", abbreviation: "REB" },
+  { name: "offensiveRebounding", label: "Offensive rebounding", abbreviation: "OREB" },
+  { name: "defensiveRebounding", label: "Defensive rebounding", abbreviation: "DREB" },
   { name: "perimeterDefense", label: "Perimeter defense", abbreviation: "PD" },
   { name: "interiorDefense", label: "Interior defense", abbreviation: "ID" },
   { name: "passIQ", label: "Pass IQ", abbreviation: "PIQ" },
@@ -37,9 +38,9 @@ export const basketballAttributeNames = basketballAttributes.map(function (attri
 
 // Typical rating for each position. Players get these +/- some random variation.
 export const baseRatings = {
-  pg: { threePoint: 70, midRange: 66, offTheDribble: 70, layup: 66, dunk: 40, hook: 30, fadeaway: 40, ballHandling: 78, passing: 78, rebounding: 45, perimeterDefense: 68, interiorDefense: 42, passIQ: 72, shotIQ: 62, defensiveIQ: 60, stamina: 70 },
-  sg: { threePoint: 76, midRange: 70, offTheDribble: 68, layup: 64, dunk: 48, hook: 30, fadeaway: 48, ballHandling: 68, passing: 60, rebounding: 48, perimeterDefense: 66, interiorDefense: 44, passIQ: 58, shotIQ: 64, defensiveIQ: 58, stamina: 70 },
-  sf: { threePoint: 66, midRange: 64, offTheDribble: 58, layup: 66, dunk: 58, hook: 38, fadeaway: 50, ballHandling: 58, passing: 56, rebounding: 58, perimeterDefense: 62, interiorDefense: 54, passIQ: 56, shotIQ: 58, defensiveIQ: 60, stamina: 68 },
-  pf: { threePoint: 52, midRange: 62, offTheDribble: 44, layup: 64, dunk: 66, hook: 56, fadeaway: 52, ballHandling: 42, passing: 50, rebounding: 70, perimeterDefense: 52, interiorDefense: 68, passIQ: 52, shotIQ: 56, defensiveIQ: 62, stamina: 64 },
-   c: { threePoint: 40, midRange: 52, offTheDribble: 36, layup: 66, dunk: 74, hook: 68, fadeaway: 44, ballHandling: 36, passing: 46, rebounding: 78, perimeterDefense: 46, interiorDefense: 76, passIQ: 50, shotIQ: 52, defensiveIQ: 66, stamina: 60 },
+  pg: { threePoint: 70, midRange: 66, offTheDribble: 70, layup: 66, dunk: 40, hook: 30, fadeaway: 40, ballHandling: 78, passing: 78, offensiveRebounding: 38, defensiveRebounding: 46, perimeterDefense: 68, interiorDefense: 42, passIQ: 72, shotIQ: 62, defensiveIQ: 60, stamina: 70 },
+  sg: { threePoint: 76, midRange: 70, offTheDribble: 68, layup: 64, dunk: 48, hook: 30, fadeaway: 48, ballHandling: 68, passing: 60, offensiveRebounding: 40, defensiveRebounding: 49, perimeterDefense: 66, interiorDefense: 44, passIQ: 58, shotIQ: 64, defensiveIQ: 58, stamina: 70 },
+  sf: { threePoint: 66, midRange: 64, offTheDribble: 58, layup: 66, dunk: 58, hook: 38, fadeaway: 50, ballHandling: 58, passing: 56, offensiveRebounding: 52, defensiveRebounding: 58, perimeterDefense: 62, interiorDefense: 54, passIQ: 56, shotIQ: 58, defensiveIQ: 60, stamina: 68 },
+  pf: { threePoint: 52, midRange: 62, offTheDribble: 44, layup: 64, dunk: 66, hook: 56, fadeaway: 52, ballHandling: 42, passing: 50, offensiveRebounding: 68, defensiveRebounding: 70, perimeterDefense: 52, interiorDefense: 68, passIQ: 52, shotIQ: 56, defensiveIQ: 62, stamina: 64 },
+   c: { threePoint: 40, midRange: 52, offTheDribble: 36, layup: 66, dunk: 74, hook: 68, fadeaway: 44, ballHandling: 36, passing: 46, offensiveRebounding: 76, defensiveRebounding: 80, perimeterDefense: 46, interiorDefense: 76, passIQ: 50, shotIQ: 52, defensiveIQ: 66, stamina: 60 },
 };
