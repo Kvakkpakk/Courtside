@@ -1,0 +1,66 @@
+.load-save__message {
+  margin-block: var(--space-md);
+  min-height: 1.5em;
+}
+
+.save-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  max-width: 40rem;
+  list-style: none;
+}
+
+.save-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  background-color: var(--color-custom-surface);
+  border: 1px solid var(--color-custom-accent);
+  border-radius: var(--border-radius-sm);
+}
+
+.save-list__title {
+  font-size: var(--text-lg);
+}
+
+.save-list__details {
+  font-size: var(--text-sm);
+}
+
+.save-list__actions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.save-list__button {
+  color: var(--color-custom-bg);
+  background-color: var(--color-custom-accent);
+  border: 2px solid var(--color-custom-accent);
+  border-radius: var(--border-radius-sm);
+  padding: var(--space-sm) var(--space-md);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.save-list__button:focus-visible {
+  outline: 2px solid var(--color-custom-text);
+  outline-offset: 2px;
+}
+
+.save-list__button--delete {
+  color: var(--color-custom-text);
+  background-color: var(--color-custom-bg);
+}
+
+.save-list__button--delete:hover {
+  background-color: var(--color-hover-accent);
+}
+
+.save-list__empty {
+  padding: var(--space-md);
+}

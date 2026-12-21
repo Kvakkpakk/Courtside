@@ -32,6 +32,40 @@ export function findEmptySlot() {
   return null;
 }
 
+// Returns the number of the slot being played, or null if there is none
+export function getCurrentSlot() {
+  const slot = localStorage.getItem(CURRENT_SLOT_KEY);
+  if (slot === null) {
+    return null;
+  }
+  return Number(slot);
+}
+
+// Makes a slot the one the other pages load from
+export function setCurrentSlot(slot) {
+  localStorage.setItem(CURRENT_SLOT_KEY, slot);
+}
+
+// Returns a list with one entry ({ slot, save }) for each used slot
+export function listSaves() {
+  const saves = [];
+  for (let slot = 1; slot <= SLOT_COUNT; slot++) {
+    const save = loadGame(slot);
+    if (save !== null) {
+      saves.push({ slot: slot, save: save });
+    }
+  }
+  return saves;
+}
+
+// Deletes one save, and forgets the current-slot marker if it pointed to it
+export function deleteGame(slot) {
+  localStorage.removeItem(SAVE_KEY_PREFIX + slot);
+  if (getCurrentSlot() === slot) {
+    localStorage.removeItem(CURRENT_SLOT_KEY);
+  }
+}
+
 // Removes all save slots and the current-slot marker.
 export function clearAllGames() {
   for (let slot = 1; slot <= SLOT_COUNT; slot++) {

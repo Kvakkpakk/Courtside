@@ -13,8 +13,14 @@ newGameButton.addEventListener("click", function () {
     return;
   }
   const players = generatePlayers(PLAYER_COUNT);
-  saveGame(slot, { playerDatabase: players });
+  saveGame(slot, { playerDatabase: players, createdAt: Date.now() });
   window.location.href = "playerDatabase.html";
+});
+
+const loadSaveButton = document.getElementById("load-save-button");
+
+loadSaveButton.addEventListener("click", function () {
+  window.location.href = "loadSave.html";
 });
 
 const clearSavesButton = document.getElementById("clear-saves-button");
