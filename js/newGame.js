@@ -1,5 +1,4 @@
-import { generatePlayers } from "./playerGenerator.js";
-import { PLAYER_COUNT } from "../data/playerConfig.js";
+import { generateLeague } from "./teamGenerator.js";
 import { saveGame, findEmptySlot, clearAllGames } from "./storage.js";
 
 const newGameButton = document.getElementById("new-game-button");
@@ -12,8 +11,12 @@ newGameButton.addEventListener("click", function () {
     menuMessage.textContent = "All 3 save slots are in use.";
     return;
   }
-  const players = generatePlayers(PLAYER_COUNT);
-  saveGame(slot, { playerDatabase: players, createdAt: Date.now() });
+  const league = generateLeague();
+  saveGame(slot, {
+    teams: league.teams,
+    playerDatabase: league.players,
+    createdAt: Date.now(),
+  });
   window.location.href = "playerDatabase.html";
 });
 

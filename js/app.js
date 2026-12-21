@@ -1,5 +1,6 @@
 import { loadCurrentGame } from "./storage.js";
 import {
+  basketballAttributes,
   basketballAttributeNames,
   positions as positionOrder,
 } from "../data/playerConfig.js";
@@ -104,9 +105,35 @@ function sortPlayers(playerList, column, direction) {
   return sortedPlayers;
 }
 
+// Adds one sortable header cell per attribute in the config.
+function renderAttributeHeaders() {
+  const headerRow = document.getElementById("player-table-header-row");
+
+  for (const attribute of basketballAttributes) {
+    const headerCell = document.createElement("th");
+    headerCell.scope = "col";
+
+    const button = document.createElement("button");
+    button.className = "player-table__sort-button";
+    button.type = "button";
+    button.dataset.sort = attribute.name;
+
+    const abbreviation = document.createElement("abbr");
+    abbreviation.title = attribute.label;
+    abbreviation.textContent = attribute.abbreviation;
+
+    button.append(abbreviation);
+    headerCell.append(button);
+    headerRow.append(headerCell);
+  }
+}
+
 // Sets up the page: draws the table and connects search, filter and sorting.
 function startPage() {
   const players = gameSave.playerDatabase;
+
+  // The attribute headers must exist before the sort buttons are collected below.
+  renderAttributeHeaders();
 
   const searchInput = document.getElementById("search-input");
   const positionCheckboxes = document.querySelectorAll(".position-checkbox");

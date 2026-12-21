@@ -2,8 +2,12 @@ const SAVE_KEY_PREFIX = "gameSave";
 const CURRENT_SLOT_KEY = "currentSlot";
 const SLOT_COUNT = 3;
 
+// Bump this when the save format changes, so old saves can be told apart.
+const CURRENT_SAVE_VERSION = 1;
+
 // Save the game
 export function saveGame(slot, gameSave) {
+  gameSave.saveVersion = CURRENT_SAVE_VERSION;
   localStorage.setItem(SAVE_KEY_PREFIX + slot, JSON.stringify(gameSave));
   localStorage.setItem(CURRENT_SLOT_KEY, slot);
 }

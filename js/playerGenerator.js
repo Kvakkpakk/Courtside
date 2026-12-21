@@ -2,8 +2,10 @@ import { createName } from "./nameGenerator.js"
 import { getRandomItem, clamp, randomBell } from "./utils.js"
 import { MIN_RATING, MAX_RATING, positions, baseRatings, basketballAttributeNames, MIN_AGE, MAX_AGE, RATING_VARIATION } from "../data/playerConfig.js"
 
-export function createPlayer(id) {
-  const position = getRandomItem(positions);
+// slot is an entry from the roster template. Without a slot, or with "any", the position is random.
+export function createPlayer(id, slot) {
+  const wantedPosition = slot === undefined ? "any" : slot.position;
+  const position = wantedPosition === "any" ? getRandomItem(positions) : wantedPosition;
   const names = createName();
 
   const player = {
