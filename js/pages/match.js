@@ -7,11 +7,14 @@ import { shootVersions } from "../../data/match/shootVersions.js";
 import { rankSetsByFit, getPlayerZones, getSetFit } from "../match/setAssignment.js";
 import { rollVision } from "../match/vision.js";
 import { getPassDifficultyLabel } from "../match/passDifficulty.js";
+import { createDefenders, advanceDefenders, getAttackers, getDistanceFromMan } from "../match/defense.js";
+import { DEFENDER_OFF_MAN_FEET, DEFENDER_SAG_TEXT, DEFENDER_CLOSING_TEXT } from "../../data/match/defenseConfig.js";
 import { loadCurrentGame } from "../shared/storage.js";
 
 const COURT_WIDTH_FEET = 50;
 const COURT_DEPTH_FEET = 35;
 const FEET_TO_PIXELS = 12;
+const DEFENDER_OFFSET_PIXELS = 18;
 
 const matchMessage = document.getElementById("match-message");
 const matchContent = document.getElementById("match-content");
@@ -48,6 +51,7 @@ const state = {
   possessionIndex: 0,
   vision: null,
   passTargetId: null,
+  defenders: [],
 };
 
 function showMessage(text) {
@@ -67,10 +71,18 @@ function getZoneOf(playerId) {
   return found.zone;
 }
 
-function getFivePlayers() {
-  return state.assignment.map(function (id) {
-    return state.playersById[id];
-  });
+function getCurrentAttackers() {
+  return getAttackers(state.setId, state.assignment, state.playersById);
+}
+
+// The defenders keep their positions between actions, and move after a pass (see advanceDefenders).
+function getDefenders() {
+  return state.defenders;
+}
+
+// A new possession: every defender is where he should be.
+function resetDefenders() {
+  state.defenders = createDefenders(getCurrentAttackers(), state.handlerId);
 }
 
 function addOption(select, value, text) {
@@ -143,6 +155,28 @@ function drawCourt() {
     group.append(circle, label);
     court.append(group);
   }
+
+  for (const defender of getDefenders()) {
+    const x = (defender.x + COURT_WIDTH_FEET / 2) * FEET_TO_PIXELS + DEFENDER_OFFSET_PIXELS;
+    const y = (COURT_DEPTH_FEET - defender.y) * FEET_TO_PIXELS - DEFENDER_OFFSET_PIXELS;
+
+    const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    group.setAttribute("class", defender.sagging ? "court__defender court__defender--sagging" : "court__defender");
+
+    const mark = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    mark.setAttribute("cx", x);
+    mark.setAttribute("cy", y);
+    mark.setAttribute("r", 8);
+
+    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    label.setAttribute("x", x);
+    label.setAttribute("y", y + 3);
+    label.setAttribute("text-anchor", "middle");
+    label.textContent = "D";
+
+    group.append(mark, label);
+    court.append(group);
+  }
 }
 
 function drawSlotList() {
@@ -154,6 +188,12 @@ function drawSlotList() {
     if (entry.id === state.handlerId) {
       item.className = "slot-list__handler";
       item.textContent += " has the ball";
+    }
+    const defender = state.defenders.find(function (entry) {
+      return entry.manId === player.id;
+    });
+    if (getDistanceFromMan(defender, getCurrentAttackers()) >= DEFENDER_OFF_MAN_FEET) {
+      item.textContent += ", " + (defender.sagging ? DEFENDER_SAG_TEXT : DEFENDER_CLOSING_TEXT);
     }
     slotList.append(item);
   }
@@ -212,10 +252,14 @@ function addLog(text) {
   matchLog.prepend(item);
 }
 
+// Ends the possession: the log gets a line and the next possession starts with every defender in place.
 function finishPossession(text) {
   addLog(text);
   state.possessionIndex++;
+  resetDefenders();
   resetPass();
+  drawCourt();
+  drawSlotList();
   optionForm.reset();
   chooseButton.disabled = true;
 }
@@ -233,7 +277,7 @@ function startPass() {
   });
   const passerEntry = { id: passer.id, passIQ: passer.passIQ, zone: getZoneOf(passer.id) };
 
-  state.vision = rollVision(passerEntry, teammates, getSeedParts());
+  state.vision = rollVision(passerEntry, teammates, getSeedParts(), getDefenders());
   visionResult.textContent = state.vision.label + ": " + state.vision.visibleIds.length + " of " + teammates.length + " teammates seen.";
 
   targetList.replaceChildren();
@@ -249,6 +293,7 @@ function startPass() {
 
 function setSelectedHandler() {
   state.handlerId = Number(handlerSelect.value);
+  resetDefenders();
   resetPass();
   drawCourt();
   drawSlotList();
@@ -269,6 +314,7 @@ function chooseSet() {
   state.setId = setSelect.value;
   state.assignment = getSetFit(state.setId, state.rosters[state.teamId]).assignment;
   fillHandlerSelect();
+  resetDefenders();
   resetPass();
   drawCourt();
   drawSlotList();
@@ -350,7 +396,7 @@ targetForm.addEventListener("change", function () {
 targetForm.addEventListener("submit", function (event) {
   event.preventDefault();
   state.passTargetId = Number(targetForm.elements["target"].value);
-  const label = getPassDifficultyLabel(getZoneOf(state.handlerId), getZoneOf(state.passTargetId));
+  const label = getPassDifficultyLabel(getZoneOf(state.handlerId), getZoneOf(state.passTargetId), getDefenders(), state.handlerId);
   const target = state.playersById[state.passTargetId];
   confirmText.textContent = label + " to " + getName(target) + " in the " + zoneLabels[getZoneOf(target.id)].toLowerCase() + ".";
   targetForm.hidden = true;
@@ -367,8 +413,20 @@ confirmBack.addEventListener("click", function () {
 confirmButton.addEventListener("click", function () {
   const handler = state.playersById[state.handlerId];
   const target = state.playersById[state.passTargetId];
-  const label = getPassDifficultyLabel(getZoneOf(handler.id), getZoneOf(target.id));
-  finishPossession(getName(handler) + " passes to " + getName(target) + " (" + label.toLowerCase() + ", " + state.vision.label.toLowerCase() + ").");
+  const label = getPassDifficultyLabel(getZoneOf(handler.id), getZoneOf(target.id), getDefenders(), handler.id);
+  addLog(getName(handler) + " passes to " + getName(target) + " (" + label.toLowerCase() + ", " + state.vision.label.toLowerCase() + ").");
+
+  // The possession goes on: the receiver has the ball and the defenders move toward their new spots.
+  state.handlerId = target.id;
+  state.defenders = advanceDefenders(state.defenders, getCurrentAttackers(), state.handlerId);
+  state.possessionIndex++;
+  handlerSelect.value = target.id;
+  resetPass();
+  optionForm.reset();
+  chooseButton.disabled = true;
+  drawCourt();
+  drawSlotList();
+  renderCards();
 });
 
 start();

@@ -220,3 +220,28 @@
 [hidden] {
   display: none !important;
 }
+
+.court__defender circle {
+  fill: var(--color-custom-bg);
+  stroke: var(--color-custom-text);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  opacity: 0.7;
+}
+
+.court__defender text {
+  fill: var(--color-custom-text);
+  font-size: 9px;
+  font-weight: 800;
+  opacity: 0.7;
+}
+
+.court__defender--sagging circle {
+  stroke: var(--color-custom-accent);
+  opacity: 1;
+}
+
+.court__defender--sagging text {
+  fill: var(--color-custom-accent);
+  opacity: 1;
+}

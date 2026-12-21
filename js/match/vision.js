@@ -1,7 +1,7 @@
 import { getZoneDistance } from "./zoneMap.js";
 import { getSeededRandom } from "./seededRandom.js";
-import { zones } from "../../data/match/zones.js";
-import { MIN_IQ_BY_DISTANCE, ROLL_BONUS_MAX, ROLL_LABELS, CONGESTION_VISION_PENALTY } from "../../data/match/visionConfig.js";
+import { getLaneDefenders } from "./lane.js";
+import { MIN_IQ_BY_DISTANCE, ROLL_BONUS_MAX, ROLL_LABELS, LANE_VISION_PENALTY } from "../../data/match/visionConfig.js";
 
 // Returns the quality label for a roll between 0 and 1.
 export function getRollLabel(roll) {
@@ -14,27 +14,28 @@ export function getRollLabel(roll) {
 }
 
 // Returns true if a passer with this effective pass IQ can see someone this many zones away.
-// A busy zone (high congestion) makes far teammates harder to spot.
-function canSeeDistance(effectiveIQ, distance, passerZone) {
+// Defenders in the passing lane make far teammates harder to spot (laneDefenders is a weighted count).
+function canSeeDistance(effectiveIQ, distance, laneDefenders) {
   let neededIQ = MIN_IQ_BY_DISTANCE[distance];
   if (distance >= 2) {
-    neededIQ += zones[passerZone].congestion * CONGESTION_VISION_PENALTY;
+    neededIQ += laneDefenders * LANE_VISION_PENALTY;
   }
   return effectiveIQ >= neededIQ;
 }
 
 // The vision roll when the user clicks Pass.
-// passer: { id, passIQ, zone }. teammates: [{ id, zone }].
+// passer: { id, passIQ, zone }. teammates: [{ id, zone }]. defenders: [{ manId, x, y }] from createDefenders or advanceDefenders.
 // seedParts: (match seed, possession index, ...), so clicking Pass again gives the same result.
 // Returns the roll, its label and which teammates the passer sees.
-export function rollVision(passer, teammates, seedParts) {
+export function rollVision(passer, teammates, seedParts, defenders) {
   const roll = getSeededRandom(...seedParts, "vision", passer.id);
   const effectiveIQ = passer.passIQ + roll * ROLL_BONUS_MAX;
 
   const visibleIds = [];
   for (const teammate of teammates) {
     const distance = getZoneDistance(passer.zone, teammate.zone);
-    if (canSeeDistance(effectiveIQ, distance, passer.zone)) {
+    const laneDefenders = getLaneDefenders(passer.zone, teammate.zone, defenders, passer.id, teammate.id);
+    if (canSeeDistance(effectiveIQ, distance, laneDefenders)) {
       visibleIds.push(teammate.id);
     }
   }

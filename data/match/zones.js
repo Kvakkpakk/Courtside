@@ -2,8 +2,7 @@
 // x: feet sideways from the middle of the court (left is negative).
 // y: feet from the baseline.
 // shotType: which kind of shot a player in this zone takes by default: "threePoint", "midRange" or "inside".
-// congestion: how busy and hectic the zone is, from 0 (quiet) to 3 (the rim). It makes far teammates
-// harder to spot from the zone, and passes into the zone harder to complete (see js/vision.js and js/passDifficulty.js).
+// congestion: a fixed stand-in, no longer used by the vision or the pass code. Those use the defenders in the passing lane (see js/match/lane.js).
 export const zones = {
   cornerLeft: { x: -22, y: 3, shotType: "threePoint", congestion: 0 },
   wingLeft: { x: -17, y: 22, shotType: "threePoint", congestion: 0 },
