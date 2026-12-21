@@ -1,13 +1,65 @@
 import { createName } from "./nameGenerator.js"
 import { createLoadout } from "./loadoutGenerator.js"
+import { getRatingAtAge } from "./development.js"
 import { getRandomItem, clamp, randomBell, randomBellAround } from "../shared/utils.js"
-import { MIN_RATING, MAX_RATING, positions, baseRatings, basketballAttributeNames, MIN_AGE, MAX_AGE, AGE_AVERAGE, AGE_SPREAD, RATING_VARIATION } from "../../data/player/playerConfig.js"
+import { MIN_RATING, MAX_RATING, positions, baseRatings, basketballAttributes, MIN_AGE, MAX_AGE, AGE_AVERAGE, AGE_SPREAD, RATING_VARIATION } from "../../data/player/playerConfig.js"
+import {
+  PEAK_AGE_AVERAGE,
+  PEAK_AGE_SPREAD,
+  PEAK_AGE_MIN,
+  PEAK_AGE_MAX,
+  GROWTH_SHARE_MIN,
+  GROWTH_SHARE_MAX,
+  OUTLIER_CHANCE,
+  OUTLIER_MIN_CEILING,
+  OUTLIER_MAX_CEILING,
+  OUTLIER_FROM_TOP_STATS,
+} from "../../data/player/developmentConfig.js"
+
+// The hidden ceiling of every stat: the rating the player can reach at his peak.
+// ceilingShift moves all ceilings up or down (used to make free agents weaker).
+function createCeilings(position, ceilingShift) {
+  const ceilings = {};
+  for (const attribute of basketballAttributes) {
+    const base = baseRatings[position][attribute.name];
+    ceilings[attribute.name] = clamp(base + randomBell(-RATING_VARIATION, RATING_VARIATION) + ceilingShift, MIN_RATING, MAX_RATING);
+  }
+  return ceilings;
+}
+
+// With a tiny chance, one of the player's best stats gets a ceiling above the normal top.
+function maybeAddOutlier(ceilings) {
+  if (Math.random() >= OUTLIER_CHANCE) {
+    return;
+  }
+  const bestStats = Object.keys(ceilings)
+    .sort(function (a, b) {
+      return ceilings[b] - ceilings[a];
+    })
+    .slice(0, OUTLIER_FROM_TOP_STATS);
+  const outlierStat = getRandomItem(bestStats);
+  ceilings[outlierStat] = Math.max(ceilings[outlierStat], randomBell(OUTLIER_MIN_CEILING, OUTLIER_MAX_CEILING));
+}
 
 // slot is an entry from the roster template. Without a slot, or with "any", the position is random.
-export function createPlayer(id, slot) {
+// A slot can carry a ceilingShift (bench slots). options.ceilingShift moves every ceiling (negative for weaker players) and wins over the slot's. options.allowOutlier turns the outlier chance on or off.
+export function createPlayer(id, slot, options = {}) {
+  // options override the slot's own shift, and no shift at all means 0.
+  const slotShift = slot !== undefined && slot.ceilingShift !== undefined ? slot.ceilingShift : 0;
+  const ceilingShift = options.ceilingShift === undefined ? slotShift : options.ceilingShift;
+  const allowOutlier = options.allowOutlier === undefined ? true : options.allowOutlier;
+
   const wantedPosition = slot === undefined ? "any" : slot.position;
   const position = wantedPosition === "any" ? getRandomItem(positions) : wantedPosition;
   const names = createName();
+
+  const age = randomBellAround(AGE_AVERAGE, AGE_SPREAD, MIN_AGE, MAX_AGE);
+  const peakAge = randomBellAround(PEAK_AGE_AVERAGE, PEAK_AGE_SPREAD, PEAK_AGE_MIN, PEAK_AGE_MAX);
+
+  const ceilings = createCeilings(position, ceilingShift);
+  if (allowOutlier) {
+    maybeAddOutlier(ceilings);
+  }
 
   const player = {
     id: id,
@@ -15,12 +67,15 @@ export function createPlayer(id, slot) {
     lastName: names.lastName,
     region: names.region,
     positions: [position],
-    age: randomBellAround(AGE_AVERAGE, AGE_SPREAD, MIN_AGE, MAX_AGE),
+    age: age,
+    peakAge: peakAge,
+    ceilings: ceilings,
   };
 
-  for (const name of basketballAttributeNames) {
-    const base = baseRatings[position][name];
-    player[name] = clamp(base + randomBell(-RATING_VARIATION, RATING_VARIATION), MIN_RATING, MAX_RATING);
+  // The current rating is the ceiling minus what is still to grow at this age and what age has taken.
+  for (const attribute of basketballAttributes) {
+    const growthShare = GROWTH_SHARE_MIN + ((Math.random() + Math.random()) / 2) * (GROWTH_SHARE_MAX - GROWTH_SHARE_MIN);
+    player[attribute.name] = getRatingAtAge(ceilings[attribute.name], growthShare, age, peakAge, attribute.agingType);
   }
 
   player.loadout = createLoadout(player);
