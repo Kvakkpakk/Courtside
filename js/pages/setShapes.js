@@ -1,103 +1,84 @@
-import { zones, zoneIds } from "../../data/match/zones.js";
-import { NON_STARTING_ZONES, SHAPE_SIZE } from "../../data/match/setConfig.js";
-import { SHOT_TYPE_ORDER } from "../../data/match/diagramConfig.js";
+import { sets, setIds } from "../../data/match/sets.js";
+import { zoneLabels } from "../../data/match/zoneLabels.js";
+import { getAllShapes, groupShapesByFamily, getDisplayShape, getShapeKey } from "../match/shapes.js";
+import { createSetDiagram } from "../match/setDiagram.js";
 
-// A shape is a list of 5 different zones. A shape and its left-right mirror are the same shape.
+const filters = document.getElementById("shape-filters");
+const families = document.getElementById("shape-families");
 
-// The zone on the other side of the court: same height, opposite sideways position (the top is its own mirror).
-const mirrorOfZone = {};
-for (const id of zoneIds) {
-  mirrorOfZone[id] = zoneIds.find(
-    (other) => zones[other].x === -zones[id].x && zones[other].y === zones[id].y,
-  );
+const ALL_FAMILIES = "all";
+
+const groups = groupShapesByFamily(getAllShapes());
+
+// The current sets, found by their shape, so the page can mark them.
+const currentSetLabels = {};
+for (const setId of setIds) {
+  currentSetLabels[getShapeKey(sets[setId].slots.map((slot) => slot.zone))] = sets[setId].label;
 }
 
-const startingZoneIds = zoneIds.filter((id) => !NON_STARTING_ZONES.includes(id));
-
-// The shape as seen in a mirror.
-export function mirrorShape(shape) {
-  return shape.map((id) => mirrorOfZone[id]);
-}
-
-// The shape's zones in the order of zones.js, as a list of numbers that can be compared.
-function getOrderNumbers(shape) {
-  return shape.map((id) => zoneIds.indexOf(id)).sort((a, b) => a - b);
-}
-
-function compareOrderNumbers(a, b) {
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) {
-      return a[i] - b[i];
-    }
+// A number for each shape in the order shown, only for talking about the shapes.
+let nextNumber = 1;
+for (const group of groups) {
+  for (const shape of group.shapes) {
+    shape.number = nextNumber;
+    nextNumber++;
   }
-  return 0;
 }
 
-// Returns the one version of a shape (it or its mirror) that every copy of the shape is stored as.
-export function getCanonicalShape(shape) {
-  const mirrored = mirrorShape(shape);
-  const useMirror = compareOrderNumbers(getOrderNumbers(mirrored), getOrderNumbers(shape)) < 0;
-  const chosen = useMirror ? mirrored : shape;
-  return [...chosen].sort((a, b) => zoneIds.indexOf(a) - zoneIds.indexOf(b));
+let selectedFamily = ALL_FAMILIES;
+
+function createShapeCard(shape) {
+  const card = document.createElement("li");
+  const setLabel = currentSetLabels[shape.key];
+  card.className = setLabel === undefined ? "shape-card" : "shape-card shape-card--current";
+  card.title = shape.zones.map((id) => zoneLabels[id]).join(", ");
+
+  const text = setLabel === undefined ? "#" + shape.number : "#" + shape.number + " " + setLabel;
+  card.append(createSetDiagram(getDisplayShape(shape.zones)), text);
+  return card;
 }
 
-// A text that is the same for a shape and its mirror, usable as a key.
-export function getShapeKey(shape) {
-  return getCanonicalShape(shape).join("-");
-}
-
-// The number of players in each shot type, as text such as "3-1-1" (three-point, mid-range, inside).
-export function getShapeFamily(shape) {
-  const counts = SHOT_TYPE_ORDER.map(
-    (shotType) => shape.filter((id) => zones[id].shotType === shotType).length,
-  );
-  return counts.join("-");
-}
-
-// All the shapes: every way to pick 5 different starting zones, with mirror images counted once.
-export function getAllShapes() {
-  const shapes = new Map();
-  const picked = [];
-
-  function pick(start) {
-    if (picked.length === SHAPE_SIZE) {
-      const key = getShapeKey(picked);
-      if (!shapes.has(key)) {
-        shapes.set(key, { key, zones: getCanonicalShape(picked), family: getShapeFamily(picked) });
-      }
-      return;
+function drawFamilies() {
+  families.replaceChildren();
+  for (const group of groups) {
+    if (selectedFamily !== ALL_FAMILIES && selectedFamily !== group.family) {
+      continue;
     }
-    for (let i = start; i < startingZoneIds.length; i++) {
-      picked.push(startingZoneIds[i]);
-      pick(i + 1);
-      picked.pop();
-    }
-  }
-  pick(0);
+    const section = document.createElement("section");
+    section.className = "shape-family";
 
-  return [...shapes.values()];
+    const title = document.createElement("h2");
+    title.className = "shape-family__title";
+    title.textContent = group.family + " (" + group.shapes.length + " shapes)";
+
+    const grid = document.createElement("ul");
+    grid.className = "shape-grid";
+    grid.append(...group.shapes.map(createShapeCard));
+
+    section.append(title, grid);
+    families.append(section);
+  }
+  for (const button of filters.children) {
+    button.setAttribute("aria-pressed", String(button.dataset.family === selectedFamily));
+  }
 }
 
-// Groups shapes by family. The biggest families come first, then the families with more three-point players.
-export function groupShapesByFamily(shapes) {
-  const groups = {};
-  for (const shape of shapes) {
-    if (groups[shape.family] === undefined) {
-      groups[shape.family] = [];
-    }
-    groups[shape.family].push(shape);
-  }
-  return Object.entries(groups)
-    .map(([family, familyShapes]) => ({ family, shapes: familyShapes }))
-    .sort((a, b) => b.shapes.length - a.shapes.length || (a.family < b.family ? 1 : -1));
+function addFilterButton(family, text) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "shape-filters__button";
+  button.dataset.family = family;
+  button.textContent = text;
+  button.addEventListener("click", () => {
+    selectedFamily = family;
+    drawFamilies();
+  });
+  filters.append(button);
 }
 
-// The shape in the direction used for drawing: when it has one inside player (a block), he is on the left.
-// That way the shapes of a family line up when they are drawn side by side.
-export function getDisplayShape(shape) {
-  const inside = shape.filter((id) => zones[id].shotType === "inside");
-  if (inside.length === 1 && zones[inside[0]].x > 0) {
-    return mirrorShape(shape);
-  }
-  return shape;
+const totalShapes = groups.reduce((sum, group) => sum + group.shapes.length, 0);
+addFilterButton(ALL_FAMILIES, "All " + totalShapes);
+for (const group of groups) {
+  addFilterButton(group.family, group.family + " (" + group.shapes.length + ")");
 }
+drawFamilies();
