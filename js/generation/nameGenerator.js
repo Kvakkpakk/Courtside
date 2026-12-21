@@ -1,5 +1,5 @@
-import { NAME_POOLS } from "../data/names.js"
-import { getRandomItem } from "./utils.js"
+import { NAME_POOLS } from "../../data/names.js"
+import { getRandomItem } from "../shared/utils.js"
 
 const regionNames = Object.keys(NAME_POOLS);
 

@@ -3,7 +3,7 @@ import {
   getCurrentSlot,
   setCurrentSlot,
   deleteGame,
-} from "./storage.js";
+} from "../shared/storage.js";
 
 const saveList = document.getElementById("save-list");
 const loadSaveMessage = document.getElementById("load-save-message");
@@ -108,7 +108,8 @@ function renderSaves() {
   if (saves.length === 0) {
     const emptyItem = document.createElement("li");
     emptyItem.className = "save-list__empty";
-    emptyItem.textContent = "No saved games yet. Start a new game from the main menu.";
+    emptyItem.textContent =
+      "No saved games yet. Start a new game from the main menu.";
     saveList.append(emptyItem);
     return;
   }

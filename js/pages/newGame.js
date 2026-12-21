@@ -1,9 +1,8 @@
-import { generateLeague } from "./teamGenerator.js";
-import { saveGame, findEmptySlot, clearAllGames } from "./storage.js";
+import { generateLeague } from "../generation/teamGenerator.js";
+import { saveGame, findEmptySlot, clearAllGames } from "../storage.js";
 
 const newGameButton = document.getElementById("new-game-button");
 const menuMessage = document.getElementById("menu-message");
-
 
 newGameButton.addEventListener("click", function () {
   const slot = findEmptySlot();

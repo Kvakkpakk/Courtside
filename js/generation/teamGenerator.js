@@ -1,8 +1,11 @@
 import { createPlayer } from "./playerGenerator.js";
-import { TEAM_COUNT, ROSTER_TEMPLATE } from "../data/teamConfig.js";
+import { TEAM_COUNT, ROSTER_TEMPLATE } from "../../data/teamConfig.js";
 
 // Creates the teams and fills each one by following the roster template.
-export function generateLeague(teamCount = TEAM_COUNT, template = ROSTER_TEMPLATE) {
+export function generateLeague(
+  teamCount = TEAM_COUNT,
+  template = ROSTER_TEMPLATE,
+) {
   const teams = [];
   const players = [];
   let nextPlayerId = 1;

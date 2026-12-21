@@ -1,4 +1,4 @@
-import { defaultOptionCards, EXTRA_CARD_SLOTS } from "../data/optionCards.js";
+import { defaultOptionCards, EXTRA_CARD_SLOTS } from "../../data/optionCards.js";
 
 const optionForm = document.getElementById("option-form");
 const defaultCardList = document.getElementById("default-card-list");
