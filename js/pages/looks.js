@@ -9,7 +9,7 @@ import { createToken, setToken, HALF_VIEWBOX } from "./courtView.js";
 import { drawSidelines } from "./sidelines.js";
 import { createCourtLines, createFarCourtLines, createSvgElement, toPictureY } from "../match/setDiagram.js";
 import { COURT_LENGTH_FEET } from "../../data/match/courtViewConfig.js";
-import { COMMENTATORS, OUTFIT_LABELS } from "../../data/player/coachLookConfig.js";
+import { COMMENTATORS, COMMENTATOR_OUTFIT_WEIGHTS, OUTFIT_LABELS } from "../../data/player/coachLookConfig.js";
 
 // The overview of the looks (Ola): the players and coaches of the current save (filter by team), the commentators, and the expressions and outfits shown on one person.
 const save = loadCurrentGame();
@@ -125,6 +125,12 @@ function expressions() {
   const out = [];
   out.push(make("h2", "", "Expressions (" + getShortName(player) + ")"));
   out.push(grid(Object.keys(EXPRESSION_PARTS).map((id) => card(createAvatarElement(getLook(player), { kit: teamKit(player.teamId), age: player.age, expression: id }), id)), 0, false));
+  out.push(make("h2", "", "Hot and cold (the heat level, with the matching face)"));
+  const heat = [[-2, "cold", "Freezing"], [-1, "cold", "Cold"], [0, "neutral", "Normal"], [1, "hot", "Hot"], [2, "hot", "On fire"]];
+  out.push(grid(heat.map(([level, face, label]) => card(createAvatarElement(getLook(player), { kit: teamKit(player.teamId), age: player.age, expression: face, heat: level }), label)), 0, false));
+  const commentator = (save.commentators || COMMENTATORS)[0];
+  out.push(make("h2", "", "Commentator outfits (" + commentator.firstName + " " + commentator.lastName + ")"));
+  out.push(grid(Object.keys(COMMENTATOR_OUTFIT_WEIGHTS).map((id) => card(createCoachElement({ ...getCoachLook(commentator), outfit: id }, { age: commentator.age, headset: true, seated: true }), OUTFIT_LABELS[id])), 0, false));
   if (coach !== undefined) {
     out.push(make("h2", "", "Coach outfits (" + getShortName(coach) + ")"));
     out.push(grid(Object.keys(OUTFIT_LABELS).map((id) => card(createCoachElement({ ...getCoachLook(coach), outfit: id }, { age: coach.age, tieColor: teamKit(coach.teamId).jersey }), OUTFIT_LABELS[id])), 0, false));

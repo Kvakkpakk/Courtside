@@ -66,7 +66,7 @@ export const EXPRESSION_MOUTHS = {
   hurt: '<path d="M-13,45 Q0,35 13,45 Q0,54 -13,45Z" fill="' + OUTLINE + '"/><path d="M-9,43 Q0,38 9,43" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>',
   laugh: '<path d="M-17,34 Q0,64 17,34Z" fill="' + OUTLINE + '" stroke="' + OUTLINE + '" stroke-width="3" stroke-linejoin="round"/><path d="M-13,35.5 H13 V40 H-13Z" fill="#fff"/>' + TONGUE + line("M-21,38 q-3,3 -1,7 M21,38 q3,3 1,7", 3),
   chatter: '<rect x="-11" y="41" width="22" height="9" rx="2.5" fill="#fff" stroke="' + OUTLINE + '" stroke-width="3.5"/><path d="M-5.5,41 v9 M0,41 v9 M5.5,41 v9" stroke="' + OUTLINE + '" stroke-width="2"/>' + line("M-14,40 l-3,-2 M14,40 l3,-2", 2.5),
-  grinHot: '<path d="M-12,41 Q4,56 15,36" fill="none" stroke="' + OUTLINE + '" stroke-width="4" stroke-linecap="round"/><path d="M0,47 h7 v4 q-3.5,2 -7,0Z" fill="#fff" stroke="' + OUTLINE + '" stroke-width="2" stroke-linejoin="round"/>',
+  grinHot: '<path d="M-13,39 Q2,58 15,37Z" fill="#fff" stroke="' + OUTLINE + '" stroke-width="3.5" stroke-linejoin="round"/><path d="M-8,44.5 Q2,50 11,43.5" fill="none" stroke="' + OUTLINE + '" stroke-width="2"/>',
   smug: line("M-10,45 q12,7 20,-7", 4),
   disbelief: line("M-8,45 q8,-3 16,0", 4),
 };
