@@ -182,3 +182,19 @@
 
 - Every option in the call panel has a one-sentence text of what it does (`data/match/optionHelp.js`, shown under the button). Plain words, no numbers, and never how good the option is: that stays with the likelihood words.
 - A sideways offset from a missed gamble now carries through a pick and roll. The screen still puts the handler's defender behind him by the gap, but he keeps the sideways distance he already had, so a missed gamble plus a screen gives more room than either alone. An offset is just distance between the defender and the player, as everywhere else. Only possessions with an offset change (238 of 9,714 screen placements in six games); the baseline hashes were re-set (full 40226b67…, stripped 5aa88d1e…).
+
+## Built: the lineup panel (Ola: "I can't see the players' stats")
+
+- The game page has a lineup panel under the scoreboard: both fives on the floor, one row per player with position, height, the ratings in `LINEUP_STATS` (`data/match/lineupConfig.js`: three-point, off the dribble, passing, onBallIQ, perimeter defense, defensiveIQ, speed, strength) and energy. Your team first when you play. A click on a row opens the full card (all ratings, cards, usual defender) under the panel, a second click closes it. It follows substitutions.
+- Not shown yet: who actually guards whom (the card's "usually guarded by" is the position matchup, not the matchup the defense chose, see chooseMatchup), and the lineup inside the call panel itself (it is a scroll below it).
+- Fixed: "actions left" showed the raw fraction (6.416666666666667); now one decimal.
+- Removed (Ola): the "usually guarded by" line and the defender's column on the player card. It showed the position matchup, not the matchup the defense chose, so it could mislead. The card shows only the player. Showing the real matchup is open.
+- "Play the scheme" shows the name of your team's defense under the label (e.g. "Man to man"), taken from the lineup's current scheme.
+- A "Defensive matchups" button in the lineup panel shows who guards whom in the possession that waits: the matchup the defense chose (`chooseMatchup`), with position and height for both sides. It is the real matchup, passed out of the game generator (`matchupIds` in what `playGame` yields; no effect on the game). Shown only while a call waits.
+
+## Built: shot quality in the play by play (Ola)
+
+- A setting in Controls, "Show the quality of a shot in the play by play" (default on, `DEFAULT_SHOW_SHOT_QUALITY` in `controlsConfig.js`, saved with the controls). When on, a shot line ends with how open the shooter was and his chance to score it: "Aiden Webb scores a three-pointer. Wide open, 41%." Openness uses the same four bands as the call panel (Smothered, Contested, Open, Wide open) from the true distance; the percentage is the true make chance the shot was rolled with (not misread). Misses, blocks and made shots all get it; the posterizer dunk line does not. Turning it off or on redraws the log at once.
+- The shot event carries `openFeet` and `chance` now (no effect on the game: the stripped hash is unchanged).
+- Note: Ola chose a percentage here, while the options on the call panel stay on words only (decided earlier). The line is after the fact, so it shows what the shot really was.
+- The same setting covers steal gambles (Ola: gambles only, not ordinary turnovers): a gamble steal and a missed gamble end with "Steal chance 14%." (the true chance the gamble was rolled with; for a gamble steal the line is "X loses the ball, stolen by Y. Steal chance 14%."). The gamble and turnover events carry `chance`. Ordinary turnovers get nothing.

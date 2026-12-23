@@ -60,6 +60,7 @@
           <p class="game-settings__note">Shortcut keys for the options of a call. A pass has one key per slot of your lineup (slot 1 is the first player of the lineup).</p>
           <label class="game-settings__check"><input id="confirm-check" type="checkbox" /> Confirm a call before it counts (press Enter, or the Confirm button)</label>
           <label class="game-settings__check"><input id="undo-check" type="checkbox" /> Show an undo button for the last call</label>
+          <label class="game-settings__check"><input id="quality-check" type="checkbox" /> Show the quality of a shot in the play by play (how open he was and his chance to score)</label>
           <div id="keys-grid" class="game-settings__keys"></div>
           <p id="keys-message" class="game-settings__note"></p>
           <button id="keys-reset" class="match-button match-button--secondary" type="button">Reset keys</button>
@@ -83,6 +84,9 @@
             <p id="away-name" class="game-scoreboard__team game-scoreboard__team--away"></p>
           </section>
 
+          <section id="lineup-panel" class="lineup" aria-label="Players on the floor"></section>
+          <section id="game-detail" class="game-detail" hidden></section>
+
           <div class="game-controls">
             <button id="start-button" class="match-button" type="button">Start</button>
             <button id="back-button" class="match-button" type="button">Back</button>
@@ -94,7 +98,6 @@
           </div>
 
           <div id="game-teams" class="game-teams"></div>
-          <section id="game-detail" class="game-detail" hidden></section>
 
           <h2 class="option-group__title">Play by play</h2>
           <div id="game-log" class="game-log"></div>

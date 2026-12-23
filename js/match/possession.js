@@ -855,6 +855,8 @@ function* takeShot(context, shooterId, kind, extraFeet, late, result) {
     fouled,
     assistId: made && context.caught && context.lastPasserId !== null ? context.lastPasserId : null,
     defenderId: context.matchup[shooterId].id,
+    openFeet: info.situation.defenderDistance,
+    chance: info.chance,
     points: made ? shotPoints[kind] : 0,
     posterized: made && kind === "rim" && shooter.dunk >= POSTERIZER_MIN_DUNK && info.situation.defenderDistance < POSTERIZER_MAX_DISTANCE_FEET,
   });
@@ -1062,10 +1064,10 @@ function getReadDistances(context, options) {
 }
 
 // A steal: the possession ends with a turnover by the ball handler and this defender gets the steal.
-function stealBall(context, result, cause, stealerId) {
+function stealBall(context, result, cause, stealerId, chance) {
   result.turnover = true;
   result.ended = "turnover";
-  result.events.push({ type: "turnover", playerId: context.handlerId, cause, stealerId });
+  result.events.push({ type: "turnover", playerId: context.handlerId, cause, stealerId, chance });
 }
 
 // The defender of the ball handler gambles for the ball (Ola). If he gets it, it is a steal. If he misses, he is out of position:
@@ -1083,13 +1085,13 @@ function* tryOnBallGamble(context, result) {
     return false;
   }
   if (context.rng() < chance) {
-    stealBall(context, result, "gamble", defender.id);
+    stealBall(context, result, "gamble", defender.id, chance);
     return true;
   }
   const side = context.rng() < 0.5 ? -1 : 1;
   context.defenders = offsetDefender(context.defenders, handlerId, outFeet, side);
   result.gambles = (result.gambles || 0) + 1;
-  result.events.push({ type: "gamble", kind: "ball", playerId: handlerId, defenderId: defender.id, outFeet, side });
+  result.events.push({ type: "gamble", kind: "ball", playerId: handlerId, defenderId: defender.id, outFeet, side, chance });
   return false;
 }
 
@@ -1124,12 +1126,12 @@ function* tryLaneGamble(context, result, receiverId) {
     return false;
   }
   if (context.rng() < chance) {
-    stealBall(context, result, "gamble", defender.id);
+    stealBall(context, result, "gamble", defender.id, chance);
     return true;
   }
   context.bonusFeet = { ...context.bonusFeet, [manId]: (context.bonusFeet[manId] || 0) + outFeet };
   result.gambles = (result.gambles || 0) + 1;
-  result.events.push({ type: "gamble", kind: "lane", playerId: handlerId, defenderId: defender.id, manId, outFeet });
+  result.events.push({ type: "gamble", kind: "lane", playerId: handlerId, defenderId: defender.id, manId, outFeet, chance });
   return false;
 }
 

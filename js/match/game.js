@@ -210,7 +210,7 @@ export function* playGame(teams, options = {}) {
       const run = startPossession(offense, defense, createRng(seed, possessionNumber), possessionOptions);
       let step = run.next();
       while (step.prompt !== undefined) {
-        const answer = yield { prompt: step.prompt, side: options.control.side, possession: possessionNumber, period: label, score: { ...score }, offenseKey, possessionEvents: step.events, game: { seed, score, periods, events, box, sides, snapshots, possessions: possessionNumber } };
+        const answer = yield { prompt: step.prompt, side: options.control.side, possession: possessionNumber, period: label, score: { ...score }, offenseKey, matchupIds: possessionOptions.matchupIds, possessionEvents: step.events, game: { seed, score, periods, events, box, sides, snapshots, possessions: possessionNumber } };
         step = run.next(answer);
       }
       const result = step.result;

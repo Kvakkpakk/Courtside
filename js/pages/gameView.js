@@ -5,9 +5,10 @@ import { loadControls, saveControls, getKeyType, setKey, resetKeys, findOptionBy
 import { KEY_LABELS } from "../../data/match/controlsConfig.js";
 import { getOptionHelp } from "../../data/match/optionHelp.js";
 import { describeGame, describeEvent } from "../match/log.js";
-import { createMatchTeam, matchDefenders } from "../match/matchTeam.js";
 import { getCardStrengthOf } from "../match/outcomes.js";
 import { basketballAttributes } from "../../data/player/playerConfig.js";
+import { LINEUP_STATS } from "../../data/match/lineupConfig.js";
+import { formatHeight } from "../shared/units.js";
 import { playtypes } from "../../data/player/playtypes.js";
 import { schemes } from "../../data/match/schemes.js";
 import { sets } from "../../data/match/sets.js";
@@ -36,6 +37,7 @@ const periodText = document.getElementById("period-text");
 const slider = document.getElementById("position-slider");
 const positionText = document.getElementById("position-text");
 const teamsBox = document.getElementById("game-teams");
+const lineupBox = document.getElementById("lineup-panel");
 const detailBox = document.getElementById("game-detail");
 const logBox = document.getElementById("game-log");
 const boxBox = document.getElementById("game-box");
@@ -55,10 +57,11 @@ const confirmButton = document.getElementById("confirm-button");
 const undoButton = document.getElementById("undo-button");
 const confirmCheck = document.getElementById("confirm-check");
 const undoCheck = document.getElementById("undo-check");
+const qualityCheck = document.getElementById("quality-check");
 const keysGrid = document.getElementById("keys-grid");
 const keysMessage = document.getElementById("keys-message");
 
-const state = { game: null, rosters: {}, teams: [], names: {}, lines: [], index: 0, selectedId: null, timer: null, session: null, step: null, chosen: -1, shownCounts: [], controlSide: undefined, controls: loadControls() };
+const state = { game: null, rosters: {}, teams: [], names: {}, lines: [], index: 0, selectedId: null, timer: null, session: null, step: null, chosen: -1, shownCounts: [], controlSide: undefined, matchups: null, showMatchups: false, controls: loadControls() };
 
 function getName(player) {
   return player.firstName + " " + player.lastName;
@@ -154,16 +157,6 @@ function drawTeam(key) {
   return column;
 }
 
-// The defender the player usually has: the teams are matched by position as in a possession.
-function getDefenderOf(playerId) {
-  const snapshot = getSnapshot();
-  const key = getSideOf(playerId);
-  const otherKey = key === "home" ? "away" : "home";
-  const offense = createMatchTeam(snapshot[key].lineup.map(function (id) { return getPlayer(id); }), snapshot[key].setId);
-  const defense = createMatchTeam(snapshot[otherKey].lineup.map(function (id) { return getPlayer(id); }), snapshot[otherKey].setId);
-  return matchDefenders(offense, defense)[playerId];
-}
-
 function drawDetail() {
   detailBox.replaceChildren();
   if (state.selectedId === null) {
@@ -186,15 +179,13 @@ function drawDetail() {
     detailBox.append(make("p", "", "On the bench."));
     return;
   }
-  const defender = getDefenderOf(player.id);
-  detailBox.append(make("p", "game-detail__cards", "Usually guarded by " + getName(defender) + "."));
   const table = make("table", "game-table");
   const head = make("tr");
-  head.append(make("th", "", "Stat"), make("th", "", getName(player)), make("th", "", getName(defender)));
+  head.append(make("th", "", "Stat"), make("th", "", getName(player)));
   table.append(head);
   for (const attribute of basketballAttributes) {
     const row = make("tr");
-    row.append(make("td", "", attribute.label), make("td", "", String(Math.round(player[attribute.name]))), make("td", "", String(Math.round(defender[attribute.name]))));
+    row.append(make("td", "", attribute.label), make("td", "", String(Math.round(player[attribute.name]))));
     table.append(row);
   }
   detailBox.append(table);
@@ -278,9 +269,77 @@ function drawBox() {
   }
 }
 
+// Who guards whom in the possession that waits (the matchup the defense chose, see chooseMatchup).
+function drawMatchups() {
+  const offenseKey = state.matchups.offenseKey;
+  const defenseKey = offenseKey === "home" ? "away" : "home";
+  const table = make("table", "game-table lineup__table");
+  const head = make("tr");
+  head.append(make("th", "", state.game.sides[offenseKey].name + " (ball)"), make("th", "", "Pos"), make("th", "", "Hgt"), make("th", "", state.game.sides[defenseKey].name + " (defends)"), make("th", "", "Pos"), make("th", "", "Hgt"));
+  table.append(head);
+  for (const [attackerId, defenderId] of Object.entries(state.matchups.ids)) {
+    const attacker = getPlayer(Number(attackerId));
+    const defender = getPlayer(defenderId);
+    const row = make("tr");
+    row.append(make("td", "", getName(attacker)), make("td", "", attacker.positions[0].toUpperCase()), make("td", "", formatHeight(attacker.height)), make("td", "", getName(defender)), make("td", "", defender.positions[0].toUpperCase()), make("td", "", formatHeight(defender.height)));
+    table.append(row);
+  }
+  return table;
+}
+
+// Both fives on the floor with the ratings that matter in a call. Your team comes first when you play; a click opens the full card.
+function drawLineup() {
+  const snapshot = getSnapshot();
+  const keys = state.controlSide === "away" ? ["away", "home"] : ["home", "away"];
+  const abbreviations = Object.fromEntries(basketballAttributes.map(function (attribute) { return [attribute.name, attribute.abbreviation]; }));
+  lineupBox.replaceChildren();
+  if (state.matchups !== null) {
+    const button = make("button", "match-button match-button--secondary", state.showMatchups ? "Hide matchups" : "Defensive matchups");
+    button.type = "button";
+    button.addEventListener("click", function () {
+      state.showMatchups = !state.showMatchups;
+      draw();
+    });
+    lineupBox.append(button);
+    if (state.showMatchups) {
+      lineupBox.append(drawMatchups());
+    }
+  }
+  for (const key of keys) {
+    const side = state.game.sides[key];
+    const table = make("table", "game-table lineup__table");
+    const head = make("tr");
+    head.append(make("th", "", side.name), make("th", "", "Pos"), make("th", "", "Hgt"));
+    for (const name of LINEUP_STATS) {
+      head.append(make("th", "", abbreviations[name]));
+    }
+    head.append(make("th", "", "En"));
+    table.append(head);
+    for (const id of snapshot[key].lineup) {
+      const player = side.playersById[id];
+      const row = make("tr", "lineup__row");
+      if (state.selectedId === id) {
+        row.classList.add("lineup__row--selected");
+      }
+      row.append(make("td", "", getName(player)), make("td", "", player.positions[0].toUpperCase()), make("td", "", formatHeight(player.height)));
+      for (const name of LINEUP_STATS) {
+        row.append(make("td", "", String(Math.round(player[name]))));
+      }
+      row.append(make("td", "", String(Math.round(snapshot[key].energy[id]))));
+      row.addEventListener("click", function () {
+        state.selectedId = state.selectedId === id ? null : id;
+        draw();
+      });
+      table.append(row);
+    }
+    lineupBox.append(table);
+  }
+}
+
 function draw() {
   drawScoreboard();
   teamsBox.replaceChildren(drawTeam("home"), drawTeam("away"));
+  drawLineup();
   drawDetail();
   drawLog();
   drawBox();
@@ -348,9 +407,10 @@ function play() {
 
 // The finished game (or a game played in full sim): the replay controls and the whole log.
 function showReplay(atEnd) {
-  state.lines = describeGame(state.game);
+  state.lines = describeGame(state.game, undefined, state.controls.showShotQuality);
   state.index = atEnd === true ? state.game.snapshots.length - 1 : 0;
   slider.max = state.game.snapshots.length - 1;
+  state.matchups = null;
   controlsBox.hidden = false;
   callPanel.hidden = true;
   view.hidden = false;
@@ -367,9 +427,10 @@ function showStep() {
   }
   const waiting = step.value;
   state.game = waiting.game;
-  state.lines = describeGame(state.game, state.controlSide);
+  state.lines = describeGame(state.game, state.controlSide, state.controls.showShotQuality);
   state.index = state.game.snapshots.length - 1;
   state.chosen = -1;
+  state.matchups = { offenseKey: waiting.offenseKey, ids: waiting.matchupIds };
   controlsBox.hidden = true;
   draw();
   drawRecent(waiting);
@@ -396,7 +457,7 @@ function drawRecent(waiting) {
   // The team with the ball in each event: an event of the game has it as its team, the ones of the possession that waits are the waiting team's.
   events.slice(from).forEach(function (event, index) {
     const offenseKey = from + index < state.game.events.length ? event.team : waiting.offenseKey;
-    const text = describeEvent(event, names, offenseKey === state.controlSide);
+    const text = describeEvent(event, names, offenseKey === state.controlSide, state.controls.showShotQuality);
     if (text !== null) {
       lines.push(text);
     }
@@ -433,13 +494,16 @@ function describeOption(prompt, option) {
   if (option.type === "gamble") {
     return { label: option.label, detail: words([option.likelihood, option.risk]) };
   }
+  if (option.type === "scheme" && state.controlSide !== undefined) {
+    return { label: option.label, detail: schemes[getSnapshot()[state.controlSide].schemeId].label };
+  }
   return { label: option.label, detail: "" };
 }
 
 function describeCall(prompt) {
   const handler = prompt.handlerId === undefined ? null : getName(getPlayer(prompt.handlerId));
   if (prompt.kind === "pick") {
-    return { title: handler + " has the ball", text: prompt.actionsLeft + " actions left." };
+    return { title: handler + " has the ball", text: String(Math.round(prompt.actionsLeft * 10) / 10) + " actions left." };
   }
   if (prompt.kind === "gamble") {
     const defender = getName(getPlayer(prompt.defenderId));
@@ -620,6 +684,15 @@ confirmCheck.addEventListener("change", function () {
   state.controls.confirm = confirmCheck.checked;
   saveControls(state.controls);
 });
+qualityCheck.addEventListener("change", function () {
+  state.controls.showShotQuality = qualityCheck.checked;
+  saveControls(state.controls);
+  if (state.game !== null) {
+    state.lines = describeGame(state.game, controlsBox.hidden ? state.controlSide : undefined, state.controls.showShotQuality);
+    draw();
+  }
+});
+
 undoCheck.addEventListener("change", function () {
   state.controls.undo = undoCheck.checked;
   saveControls(state.controls);
@@ -666,6 +739,7 @@ document.addEventListener("keydown", function (event) {
 
 confirmCheck.checked = state.controls.confirm;
 undoCheck.checked = state.controls.undo;
+qualityCheck.checked = state.controls.showShotQuality;
 drawKeySettings();
 start();
 updateModeFields();

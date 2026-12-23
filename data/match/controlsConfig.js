@@ -66,6 +66,9 @@ export const KEY_LABELS = {
   leak: "Leak out",
 };
 
+// On by default (Ola): the shot lines of the play by play say how open the shooter was and his chance to score it.
+export const DEFAULT_SHOW_SHOT_QUALITY = true;
+
 // Off by default (Ola): a confirm step before a call counts, and an undo for the last call (for misclicks).
 export const DEFAULT_CONFIRM = false;
 export const DEFAULT_UNDO = false;

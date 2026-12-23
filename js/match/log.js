@@ -2,8 +2,21 @@ import { zoneLabels } from "../../data/match/zoneLabels.js";
 import { schemes } from "../../data/match/schemes.js";
 import { DRIVE_POST_MOVE_NAMES } from "../../data/match/driveConfig.js";
 import { GAMBLE_MISS_WORDS } from "../../data/match/gambleConfig.js";
+import { OPENNESS_BANDS } from "../../data/match/readConfig.js";
 
 // The play-by-play: one line of text for each event of a game (see simulateGame). names is { playerId: "First Last" }.
+
+// How open the shooter was and his chance to score it, as a sentence ("Wide open, 41%."): the true values of the shot, for the shot lines when
+// the setting is on (Ola). Nothing for an event without them.
+function describeShotQuality(event) {
+  if (event.openFeet === undefined || event.chance === undefined) {
+    return "";
+  }
+  const band = OPENNESS_BANDS.find(function (entry) {
+    return event.openFeet < entry.maxFeet;
+  });
+  return " " + band.label + ", " + Math.round(100 * event.chance) + "%.";
+}
 
 const SHOT_TEXT = { three: "a three-pointer", mid: "a mid-range jumper", rim: "at the rim", post: "from the post" };
 
@@ -16,11 +29,12 @@ function zone(id) {
 // The cost is the true state of the court, so it is left out for the team that is not the gambler's while a game is played by a human
 // (hideCost): the handler's onBallIQ decides what he sees (see readOpenness and readOffset in prompts.js). An event without the sizes
 // (an old game) gets the short text.
-function describeGamble(event, names, hideCost) {
+function describeGamble(event, names, hideCost, showQuality) {
+  const quality = showQuality === true && event.chance !== undefined ? " Steal chance " + Math.round(100 * event.chance) + "%." : "";
   const small = event.outFeet !== undefined && event.outFeet < GAMBLE_MISS_WORDS.smallFeet;
   const big = event.outFeet !== undefined && event.outFeet >= GAMBLE_MISS_WORDS.bigFeet;
   if (event.kind === "ball") {
-    const text = names[event.defenderId] + " goes for the steal and misses.";
+    const text = names[event.defenderId] + " goes for the steal and misses." + quality;
     if (event.outFeet === undefined || hideCost) {
       return text;
     }
@@ -28,7 +42,7 @@ function describeGamble(event, names, hideCost) {
     const lane = event.side < 0 ? "right" : "left";
     return text + " " + names[event.playerId] + (small ? " has a half step on him." : big ? " has a free lane to the " + lane + "." : " has the angle to the " + lane + ".");
   }
-  const text = names[event.defenderId] + " jumps the lane and misses.";
+  const text = names[event.defenderId] + " jumps the lane and misses." + quality;
   if (event.outFeet === undefined || event.manId === undefined || hideCost) {
     return text;
   }
@@ -37,7 +51,7 @@ function describeGamble(event, names, hideCost) {
 
 // The text of one event, or null for an event that gets no line of its own.
 // hideCost: leave out what a missed gamble cost (see describeGamble).
-export function describeEvent(event, names, hideCost) {
+export function describeEvent(event, names, hideCost, showQuality) {
   const who = names[event.playerId];
   switch (event.type) {
     case "pass":
@@ -68,7 +82,7 @@ export function describeEvent(event, names, hideCost) {
     case "lowPost":
       return who + " posts up " + names[event.defenderId] + (event.doubledBy !== undefined ? ", and " + names[event.doubledBy] + " doubles him." : ".");
     case "gamble":
-      return describeGamble(event, names, hideCost === true);
+      return describeGamble(event, names, hideCost === true, showQuality);
     case "highPost":
       return who + " works from the high post" + (event.cutterId !== null && event.cutterId !== undefined ? ", looking for " + names[event.cutterId] : "") + ".";
     case "transition":
@@ -79,13 +93,13 @@ export function describeEvent(event, names, hideCost) {
         return who + " dunks over " + names[event.defenderId] + (event.assistId !== null ? " (assist " + names[event.assistId] + ")" : "") + "!";
       }
       if (event.blocked) {
-        return who + " goes up " + place + ", blocked by " + names[event.blockerId] + ".";
+        return who + " goes up " + place + ", blocked by " + names[event.blockerId] + "." + (showQuality === true ? describeShotQuality(event) : "");
       }
       let text = who + (event.made ? " scores " : " misses ") + place;
       if (event.made && event.assistId !== null) {
         text += " (assist " + names[event.assistId] + ")";
       }
-      text += ".";
+      text += "." + (showQuality === true ? describeShotQuality(event) : "");
       if (event.fouled) {
         text += " Fouled by " + names[event.defenderId] + ".";
       }
@@ -99,7 +113,11 @@ export function describeEvent(event, names, hideCost) {
       if (event.defensive === true) {
         return who + " throws the outlet pass away, and " + names[event.stealerId] + " picks it off.";
       }
-      return event.stealerId !== null ? who + " loses the ball, stolen by " + names[event.stealerId] + "." : who + " turns the ball over.";
+      if (event.stealerId !== null) {
+        const quality = showQuality === true && event.cause === "gamble" && event.chance !== undefined ? " Steal chance " + Math.round(100 * event.chance) + "%." : "";
+        return who + " loses the ball, stolen by " + names[event.stealerId] + "." + quality;
+      }
+      return who + " turns the ball over.";
     case "scheme":
       return "The defense changes to: " + schemes[event.schemeId].label.toLowerCase() + ".";
     case "substitution":
@@ -112,7 +130,7 @@ export function describeEvent(event, names, hideCost) {
 // All lines of a game: [{ index (of the event in game.events), period, text, score, team }].
 // viewerSide ("home" or "away", or left out for the whole truth): while a human plays that side, what a gamble cost is left out for him when
 // the gamble was against his team (his team had the ball).
-export function describeGame(game, viewerSide) {
+export function describeGame(game, viewerSide, showQuality) {
   const names = {};
   for (const key of ["home", "away"]) {
     for (const player of game.sides[key].roster) {
@@ -121,7 +139,7 @@ export function describeGame(game, viewerSide) {
   }
   const lines = [];
   game.events.forEach(function (event, index) {
-    const text = describeEvent(event, names, viewerSide !== undefined && event.team === viewerSide);
+    const text = describeEvent(event, names, viewerSide !== undefined && event.team === viewerSide, showQuality);
     if (text !== null) {
       lines.push({ index, period: event.period, text, score: event.score, team: event.team });
     }

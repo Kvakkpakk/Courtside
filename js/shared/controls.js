@@ -1,9 +1,9 @@
-import { CONTROLS_STORAGE_KEY, DEFAULT_KEYS, KEY_GROUPS, KEY_LABELS, DEFAULT_CONFIRM, DEFAULT_UNDO } from "../../data/match/controlsConfig.js";
+import { CONTROLS_STORAGE_KEY, DEFAULT_KEYS, KEY_GROUPS, KEY_LABELS, DEFAULT_CONFIRM, DEFAULT_UNDO, DEFAULT_SHOW_SHOT_QUALITY } from "../../data/match/controlsConfig.js";
 
 // The player's controls for the game screen: the shortcut key of every kind of option, and the confirm and undo settings.
 
 function getDefaults() {
-  return { keys: { ...DEFAULT_KEYS }, confirm: DEFAULT_CONFIRM, undo: DEFAULT_UNDO };
+  return { keys: { ...DEFAULT_KEYS }, confirm: DEFAULT_CONFIRM, undo: DEFAULT_UNDO, showShotQuality: DEFAULT_SHOW_SHOT_QUALITY };
 }
 
 // The saved controls, with the defaults for anything not saved.
@@ -19,6 +19,7 @@ export function loadControls() {
       }
       controls.confirm = saved.confirm === true;
       controls.undo = saved.undo === true;
+      controls.showShotQuality = saved.showShotQuality !== false;
     }
   } catch (error) {
     // A browser without storage, or a broken value: the defaults are used.
