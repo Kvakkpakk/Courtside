@@ -177,6 +177,8 @@ export function displaceDefender(defenders, handlerId, handlerZoneId, gapFeet) {
     if (defender.manId !== handlerId) {
       return defender;
     }
-    return { ...defender, x: point.x - axes.along.x * gapFeet, y: point.y - axes.along.y * gapFeet, sagging: false };
+    // The screen puts him behind the handler by the gap, but any sideways offset he already has (a missed gamble) stays.
+    const across = (defender.x - point.x) * axes.across.x + (defender.y - point.y) * axes.across.y;
+    return { ...defender, x: point.x - axes.along.x * gapFeet + axes.across.x * across, y: point.y - axes.along.y * gapFeet + axes.across.y * across, sagging: false };
   });
 }

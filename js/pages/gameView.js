@@ -3,6 +3,7 @@ import { simulateGame, getBoxAt } from "../match/game.js";
 import { createSession } from "../match/gameSession.js";
 import { loadControls, saveControls, getKeyType, setKey, resetKeys, findOptionByKey } from "../shared/controls.js";
 import { KEY_LABELS } from "../../data/match/controlsConfig.js";
+import { getOptionHelp } from "../../data/match/optionHelp.js";
 import { describeGame, describeEvent } from "../match/log.js";
 import { createMatchTeam, matchDefenders } from "../match/matchTeam.js";
 import { getCardStrengthOf } from "../match/outcomes.js";
@@ -476,6 +477,10 @@ function drawCall(waiting) {
     button.append(document.createTextNode(text.label));
     if (text.detail) {
       button.append(make("span", "call-panel__detail", text.detail));
+    }
+    const help = getOptionHelp(prompt, option);
+    if (help !== "") {
+      button.append(make("span", "call-panel__help", help));
     }
     button.addEventListener("click", function () {
       choose(option.index);

@@ -284,3 +284,14 @@
 .call-panel__recent p {
   margin: var(--space-xs) 0;
 }
+
+.call-panel__option {
+  max-width: 19rem;
+}
+
+.call-panel__help {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  margin-top: var(--space-xs);
+}
