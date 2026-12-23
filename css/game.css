@@ -274,3 +274,13 @@
   gap: var(--space-sm);
   margin-top: var(--space-md);
 }
+
+.call-panel__recent {
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--color-custom-accent);
+}
+
+.call-panel__recent p {
+  margin: var(--space-xs) 0;
+}

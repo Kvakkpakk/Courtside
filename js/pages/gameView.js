@@ -3,7 +3,7 @@ import { simulateGame, getBoxAt } from "../match/game.js";
 import { createSession } from "../match/gameSession.js";
 import { loadControls, saveControls, getKeyType, setKey, resetKeys, findOptionByKey } from "../shared/controls.js";
 import { KEY_LABELS } from "../../data/match/controlsConfig.js";
-import { describeGame } from "../match/log.js";
+import { describeGame, describeEvent } from "../match/log.js";
 import { createMatchTeam, matchDefenders } from "../match/matchTeam.js";
 import { getCardStrengthOf } from "../match/outcomes.js";
 import { basketballAttributes } from "../../data/player/playerConfig.js";
@@ -18,6 +18,7 @@ import { ENERGY_BAR_YELLOW_BELOW, ENERGY_BAR_RED_BELOW } from "../../data/match/
 // the box score follow the replay.
 
 const REPLAY_STEP_MILLISECONDS = 200;
+const RECENT_LINES = 6; // how many lines of what just happened the call panel shows
 const REGULATION_POSSESSIONS = QUARTERS * POSSESSIONS_PER_TEAM_PER_QUARTER * 2;
 
 const message = document.getElementById("game-message");
@@ -45,6 +46,7 @@ const playerField = document.getElementById("player-field");
 const playerSelect = document.getElementById("player-select");
 const controlsBox = document.querySelector(".game-controls");
 const callPanel = document.getElementById("call-panel");
+const callRecent = document.getElementById("call-recent");
 const callTitle = document.getElementById("call-title");
 const callText = document.getElementById("call-text");
 const callOptions = document.getElementById("call-options");
@@ -55,7 +57,7 @@ const undoCheck = document.getElementById("undo-check");
 const keysGrid = document.getElementById("keys-grid");
 const keysMessage = document.getElementById("keys-message");
 
-const state = { game: null, rosters: {}, teams: [], names: {}, lines: [], index: 0, selectedId: null, timer: null, session: null, step: null, chosen: -1, controls: loadControls() };
+const state = { game: null, rosters: {}, teams: [], names: {}, lines: [], index: 0, selectedId: null, timer: null, session: null, step: null, chosen: -1, shownCounts: [], controlSide: undefined, controls: loadControls() };
 
 function getName(player) {
   return player.firstName + " " + player.lastName;
@@ -326,15 +328,18 @@ function play() {
   state.selectedId = null;
   if (modeSelect.value === "sim") {
     state.session = null;
+    state.controlSide = undefined;
     callPanel.hidden = true;
     state.game = simulateGame(teams, { seed: Number(seedInput.value) });
     showReplay();
     return;
   }
   const control = { side: sideSelect.value, mode: modeSelect.value };
+  state.controlSide = control.side;
   if (control.mode === "lock") {
     control.playerId = Number(playerSelect.value);
   }
+  state.shownCounts = [];
   state.session = createSession(teams, { seed: Number(seedInput.value), control });
   view.hidden = false;
   showStep();
@@ -361,12 +366,44 @@ function showStep() {
   }
   const waiting = step.value;
   state.game = waiting.game;
-  state.lines = describeGame(state.game);
+  state.lines = describeGame(state.game, state.controlSide);
   state.index = state.game.snapshots.length - 1;
   state.chosen = -1;
   controlsBox.hidden = true;
   draw();
+  drawRecent(waiting);
   drawCall(waiting);
+}
+
+// What happened since the last call was shown: the outcome of the last answer (a missed gamble, a steal, a shot, the next possession's
+// start). The events of the possession that waits are not in the game yet, so they are added. The count of events at each call is kept
+// so an undo shows the right lines again.
+function drawRecent(waiting) {
+  const events = state.game.events.concat(waiting.possessionEvents);
+  const call = state.session.getAnswerCount();
+  const from = call === 0 ? 0 : state.shownCounts[call - 1];
+  state.shownCounts.length = call;
+  state.shownCounts[call] = events.length;
+  const names = {};
+  for (const key of ["home", "away"]) {
+    for (const player of state.game.sides[key].roster) {
+      names[player.id] = getName(player);
+    }
+  }
+  callRecent.replaceChildren();
+  const lines = [];
+  // The team with the ball in each event: an event of the game has it as its team, the ones of the possession that waits are the waiting team's.
+  events.slice(from).forEach(function (event, index) {
+    const offenseKey = from + index < state.game.events.length ? event.team : waiting.offenseKey;
+    const text = describeEvent(event, names, offenseKey === state.controlSide);
+    if (text !== null) {
+      lines.push(text);
+    }
+  });
+  for (const text of lines.slice(-RECENT_LINES)) {
+    callRecent.append(make("p", "", text));
+  }
+  callRecent.hidden = lines.length === 0;
 }
 
 function getSlotOf(playerId) {

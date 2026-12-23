@@ -1,6 +1,7 @@
 import { zoneLabels } from "../../data/match/zoneLabels.js";
 import { schemes } from "../../data/match/schemes.js";
 import { DRIVE_POST_MOVE_NAMES } from "../../data/match/driveConfig.js";
+import { GAMBLE_MISS_WORDS } from "../../data/match/gambleConfig.js";
 
 // The play-by-play: one line of text for each event of a game (see simulateGame). names is { playerId: "First Last" }.
 
@@ -10,8 +11,33 @@ function zone(id) {
   return zoneLabels[id].toLowerCase();
 }
 
+// A missed gamble: "X goes for the steal and misses." / "X jumps the lane and misses.", and what it cost: the handler getting an edge (a half
+// step, the angle or a free lane, to the side the defender left, on the ball), or the man he left getting more room (in the passing lane).
+// The cost is the true state of the court, so it is left out for the team that is not the gambler's while a game is played by a human
+// (hideCost): the handler's onBallIQ decides what he sees (see readOpenness and readOffset in prompts.js). An event without the sizes
+// (an old game) gets the short text.
+function describeGamble(event, names, hideCost) {
+  const small = event.outFeet !== undefined && event.outFeet < GAMBLE_MISS_WORDS.smallFeet;
+  const big = event.outFeet !== undefined && event.outFeet >= GAMBLE_MISS_WORDS.bigFeet;
+  if (event.kind === "ball") {
+    const text = names[event.defenderId] + " goes for the steal and misses.";
+    if (event.outFeet === undefined || hideCost) {
+      return text;
+    }
+    // The defender is shaded to one side (event.side), so the handler has the other side.
+    const lane = event.side < 0 ? "right" : "left";
+    return text + " " + names[event.playerId] + (small ? " has a half step on him." : big ? " has a free lane to the " + lane + "." : " has the angle to the " + lane + ".");
+  }
+  const text = names[event.defenderId] + " jumps the lane and misses.";
+  if (event.outFeet === undefined || event.manId === undefined || hideCost) {
+    return text;
+  }
+  return text + " " + names[event.manId] + (small ? " has a little room." : big ? " is wide open." : " is open.");
+}
+
 // The text of one event, or null for an event that gets no line of its own.
-export function describeEvent(event, names) {
+// hideCost: leave out what a missed gamble cost (see describeGamble).
+export function describeEvent(event, names, hideCost) {
   const who = names[event.playerId];
   switch (event.type) {
     case "pass":
@@ -42,7 +68,7 @@ export function describeEvent(event, names) {
     case "lowPost":
       return who + " posts up " + names[event.defenderId] + (event.doubledBy !== undefined ? ", and " + names[event.doubledBy] + " doubles him." : ".");
     case "gamble":
-      return event.kind === "ball" ? names[event.defenderId] + " gambles for the ball and misses." : names[event.defenderId] + " jumps the passing lane and misses.";
+      return describeGamble(event, names, hideCost === true);
     case "highPost":
       return who + " works from the high post" + (event.cutterId !== null && event.cutterId !== undefined ? ", looking for " + names[event.cutterId] : "") + ".";
     case "transition":
@@ -84,7 +110,9 @@ export function describeEvent(event, names) {
 }
 
 // All lines of a game: [{ index (of the event in game.events), period, text, score, team }].
-export function describeGame(game) {
+// viewerSide ("home" or "away", or left out for the whole truth): while a human plays that side, what a gamble cost is left out for him when
+// the gamble was against his team (his team had the ball).
+export function describeGame(game, viewerSide) {
   const names = {};
   for (const key of ["home", "away"]) {
     for (const player of game.sides[key].roster) {
@@ -93,7 +121,7 @@ export function describeGame(game) {
   }
   const lines = [];
   game.events.forEach(function (event, index) {
-    const text = describeEvent(event, names);
+    const text = describeEvent(event, names, viewerSide !== undefined && event.team === viewerSide);
     if (text !== null) {
       lines.push({ index, period: event.period, text, score: event.score, team: event.team });
     }

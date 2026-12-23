@@ -28,3 +28,8 @@ export const GAMBLE = {
   maxStealChanceCap: 0.5,
 };
 export const GAMBLE_REFERENCE_PLAYER = { speed: 55, lateralQuickness: 55 };
+
+// How a missed gamble is described in the play by play, by how far it left the defender out of position (feet, see getGambleOutFeet):
+// under SMALL_FEET a step, under BIG_FEET out of position, above that badly out of position (and for a lane gamble, the man he left
+// gets more room, open, or wide open).
+export const GAMBLE_MISS_WORDS = { smallFeet: 2.5, bigFeet: 4 };

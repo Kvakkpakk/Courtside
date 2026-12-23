@@ -1086,9 +1086,10 @@ function* tryOnBallGamble(context, result) {
     stealBall(context, result, "gamble", defender.id);
     return true;
   }
-  context.defenders = offsetDefender(context.defenders, handlerId, outFeet, context.rng() < 0.5 ? -1 : 1);
+  const side = context.rng() < 0.5 ? -1 : 1;
+  context.defenders = offsetDefender(context.defenders, handlerId, outFeet, side);
   result.gambles = (result.gambles || 0) + 1;
-  result.events.push({ type: "gamble", kind: "ball", playerId: handlerId, defenderId: defender.id });
+  result.events.push({ type: "gamble", kind: "ball", playerId: handlerId, defenderId: defender.id, outFeet, side });
   return false;
 }
 
@@ -1128,7 +1129,7 @@ function* tryLaneGamble(context, result, receiverId) {
   }
   context.bonusFeet = { ...context.bonusFeet, [manId]: (context.bonusFeet[manId] || 0) + outFeet };
   result.gambles = (result.gambles || 0) + 1;
-  result.events.push({ type: "gamble", kind: "lane", playerId: handlerId, defenderId: defender.id, manId });
+  result.events.push({ type: "gamble", kind: "lane", playerId: handlerId, defenderId: defender.id, manId, outFeet });
   return false;
 }
 
@@ -1163,7 +1164,7 @@ export function simulatePossession(offense, defense, rng, options = {}) {
 // In defense mode "team" the player is asked for the calls of the on-ball defender only; mode "lock" (the default) asks for every call of the
 // defenders in ids, off the ball too.
 // "first" asks only for the first pick of each ball handler (a steer, Ola); "all" asks at every pick (lock to a player).
-// Returns { next(answer) }: next() runs until the next prompt and returns { prompt }, or until the end and returns { result }.
+// Returns { next(answer) }: next() runs until the next prompt and returns { prompt, events }, or until the end and returns { result }.
 // The answer to a prompt is the index of the chosen option, or undefined for the engine's own choice. Without options.controlled
 // it never stops, and the play is the same as before (the same rolls in the same order).
 export function startPossession(offense, defense, rng, options = {}) {
@@ -1173,7 +1174,8 @@ export function startPossession(offense, defense, rng, options = {}) {
     next(answer) {
       const step = generator.next(answer);
       if (!step.done) {
-        return { prompt: step.value };
+        // events: what has happened in this possession so far (a live list), so the game can show the outcome of the last call.
+        return { prompt: step.value, events: hold.result.events };
       }
       const result = step.value;
       result.positions = getEndPositions(hold.context);
@@ -1211,6 +1213,7 @@ function* runPossession(offense, defense, rng, options, hold) {
     events: context.transition ? [{ type: "transition" }] : [],
     ended: null,
   };
+  hold.result = result;
 
   // Getting into the set (not in transition, which is early offense). The first-touch player is the one picked above; one man
   // brings the ball up and passes to him, or carries it there himself. The carry and the entry pass can lose the ball.

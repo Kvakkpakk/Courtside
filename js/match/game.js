@@ -165,7 +165,7 @@ export function simulateGame(teams, options = {}) {
   return step.value;
 }
 
-// The same game as a generator, for a game with a human in it. It yields { prompt, side, possession, period, score, offenseKey, game } (game is the game so far, shaped like the result) when a call comes up for a
+// The same game as a generator, for a game with a human in it. It yields { prompt, side, possession, period, score, offenseKey, possessionEvents, game } (possessionEvents: what has happened in this possession so far, game: the game so far, shaped like the result) when a call comes up for a
 // player the human controls, and the answer is the index of the chosen option (undefined leaves the call to the engine). It returns the
 // same result as simulateGame. options.control = { side: "home" or "away" (his team), mode: "lock" or "team", playerId (for lock) }:
 // lock asks him every call of that player (offense picks, defense calls), team asks him the first pick after the entry pass and the defense calls of the
@@ -210,7 +210,7 @@ export function* playGame(teams, options = {}) {
       const run = startPossession(offense, defense, createRng(seed, possessionNumber), possessionOptions);
       let step = run.next();
       while (step.prompt !== undefined) {
-        const answer = yield { prompt: step.prompt, side: options.control.side, possession: possessionNumber, period: label, score: { ...score }, offenseKey, game: { seed, score, periods, events, box, sides, snapshots, possessions: possessionNumber } };
+        const answer = yield { prompt: step.prompt, side: options.control.side, possession: possessionNumber, period: label, score: { ...score }, offenseKey, possessionEvents: step.events, game: { seed, score, periods, events, box, sides, snapshots, possessions: possessionNumber } };
         step = run.next(answer);
       }
       const result = step.result;
