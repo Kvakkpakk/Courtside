@@ -498,7 +498,7 @@
 
 .court__number {
   font-size: 2px;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .court__name {
@@ -521,10 +521,6 @@
 
 .court__face {
   overflow: visible;
-}
-
-.court__token--defense .court__body {
-  stroke-dasharray: 0.8 0.5;
 }
 
 .court__token--actor .court__body {
@@ -577,3 +573,4 @@
 .looks__more { margin: 12px 0; }
 .looks__court { max-width: 470px; }
 .looks__court .court { display: block; width: 100%; }
+.court__shadow { fill: #000; opacity: 0.25; }

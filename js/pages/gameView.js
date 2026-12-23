@@ -18,6 +18,7 @@ import { drawSidelines, getCommentatorExpression } from "./sidelines.js";
 import { HEAT_WORDS } from "../../data/match/formConfig.js";
 import { getLook, getCoachLook } from "../generation/look.js";
 import { createCoachElement } from "../shared/coachAvatar.js";
+import { COMMENTATORS } from "../../data/player/coachLookConfig.js";
 import { createAvatarElement } from "../shared/avatar.js";
 import { chooseMatchKits } from "../generation/kit.js";
 import { getStatColor, getCurrentStatColors } from "../shared/statColor.js";
@@ -77,7 +78,7 @@ const callOptions = document.getElementById("call-options");
 const confirmButton = document.getElementById("confirm-button");
 const undoButton = document.getElementById("undo-button");
 
-const state = { liveEvents: [], kits: null, game: null, rosters: {}, teams: [], names: {}, lines: [], index: 0, selectedId: null, timer: null, session: null, step: null, chosen: -1, shownCounts: [], feed: [], revealed: 0, logLimit: Infinity, live: false, openGroup: null, controlSide: undefined, matchups: null, coaches: {}, controls: loadControls() };
+const state = { liveEvents: [], kits: null, game: null, rosters: {}, teams: [], names: {}, lines: [], index: 0, selectedId: null, timer: null, session: null, step: null, chosen: -1, shownCounts: [], feed: [], revealed: 0, logLimit: Infinity, live: false, openGroup: null, controlSide: undefined, matchups: null, coaches: {}, commentators: COMMENTATORS, controls: loadControls() };
 
 function getName(player) {
   return getShortName(player);
@@ -551,7 +552,7 @@ function drawSidelinesView() {
       }),
     };
   };
-  drawSidelines(sidelinesBox, { home: team("home"), away: team("away"), commentatorExpression: getCommentatorExpression(limit === 0 ? undefined : events[limit - 1]) });
+  drawSidelines(sidelinesBox, { home: team("home"), away: team("away"), commentators: state.commentators, commentatorExpression: getCommentatorExpression(limit === 0 ? undefined : events[limit - 1]) });
 }
 
 function draw() {
@@ -1070,6 +1071,7 @@ function start() {
     return;
   }
   state.teams = game.teams;
+  state.commentators = game.commentators === undefined ? COMMENTATORS : game.commentators;
   for (const coach of game.coaches) {
     state.coaches[coach.id] = coach;
   }

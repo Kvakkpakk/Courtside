@@ -2,7 +2,7 @@
 // A player's token (the simplified second avatar): a disc with the jersey number.
 export const COURT_TOKEN = { radiusFeet: 2.3, defenseRadiusFeet: 1.9, strokeFeet: 0.35, labelGapFeet: 0.15, ringGapFeet: 0.5 };
 // The head on top of a token: the card avatar's head (look, age, heat and expression), sizeFeet wide. Offset is the gap between the disc and the head (negative: it overlaps the disc), defenseScale shrinks a defender's.
-export const COURT_HEAD = { sizeFeet: 4.2, offsetFeet: -0.6, defenseScale: 0.85 };
+export const COURT_HEAD = { sizeFeet: 5.4, offsetFeet: -1.15, defenseScale: 0.85 };
 // The ring around a hot or cold player's token.
 export const COURT_HEAT_COLORS = { hot: "#ff7a1a", cold: "#5aa9ff" };
 // A defender who stands closer to his man than this many feet is drawn this far away (toward the rim) so he does not hide behind him. Only the drawing

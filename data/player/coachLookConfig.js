@@ -12,7 +12,12 @@ export const COACH_FRUSTRATED_POSSESSIONS = 6;
 export const COACH_TIMEOUT_POSSESSIONS = 2;
 
 // The commentators (Ola): two fixed people at the desk with headsets. They react to the last play (js/pages/sidelines.js).
+// Commentators are made with the game (js/generation/commentatorGenerator.js): always in a suit, of one of these types, aged like this. COMMENTATORS is only
+// the fallback for saves made before they existed.
+export const COMMENTATOR_OUTFIT_WEIGHTS = { suit: 4, suitOpen: 3, vest: 2 };
+export const COMMENTATOR_AGE = { average: 50, spread: 9, min: 32, max: 72 };
+export const COMMENTATOR_COUNT = 2;
 export const COMMENTATORS = [
-  { id: "commentator-1", firstName: "Dale", lastName: "Hart", region: "United States", age: 56, suit: "#5a2f3a", shirt: "#f4f4f1" },
-  { id: "commentator-2", firstName: "Mina", lastName: "Okafor", region: "Nigeria", age: 41, suit: "#1f3550", shirt: "#cfe0f2" },
+  { id: "commentator-1", firstName: "Dale", lastName: "Hart", region: "United States", age: 56, outfit: "suitOpen", suit: "#5a2f3a", shirt: "#f4f4f1" },
+  { id: "commentator-2", firstName: "Mina", lastName: "Okafor", region: "Nigeria", age: 41, outfit: "vest", suit: "#1f3550", shirt: "#cfe0f2" },
 ];

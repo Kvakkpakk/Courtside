@@ -23,11 +23,14 @@ function shade(hex, amount) {
   return "#" + [16, 8, 0].map((shift) => part(shift).toString(16).padStart(2, "0")).join("");
 }
 
+// The headset sits on the ears (the ears are at x = +-63, y = 14): a band over the head, a cup over each ear and a microphone arm to the mouth.
 function drawHeadset() {
-  return '<g fill="none" stroke-linecap="round"><path d="M-46,-8 C-46,-64 46,-64 46,-8" stroke="' + OUTLINE + '" stroke-width="9"/><path d="M-46,-8 C-46,-64 46,-64 46,-8" stroke="#3a3f4a" stroke-width="4.5"/>' +
-    '<path d="M-48,-2 q-4,22 12,34 h12" stroke="' + OUTLINE + '" stroke-width="6"/><path d="M-48,-2 q-4,22 12,34 h12" stroke="#3a3f4a" stroke-width="2.5"/></g>' +
-    '<rect x="-54" y="-18" width="12" height="26" rx="5" fill="#3a3f4a" ' + stroke(3.5) + '/><rect x="42" y="-18" width="12" height="26" rx="5" fill="#3a3f4a" ' + stroke(3.5) + '/>' +
-    '<circle cx="-22" cy="34" r="5" fill="#222" ' + stroke(3) + "/>";
+  const band = "M-66,10 C-70,-84 70,-84 66,10";
+  const boom = "M-64,28 Q-60,52 -30,54";
+  return '<g fill="none" stroke-linecap="round"><path d="' + band + '" stroke="' + OUTLINE + '" stroke-width="10"/><path d="' + band + '" stroke="#3a3f4a" stroke-width="5"/>' +
+    '<path d="' + boom + '" stroke="' + OUTLINE + '" stroke-width="6"/><path d="' + boom + '" stroke="#3a3f4a" stroke-width="2.5"/></g>' +
+    '<rect x="-74" y="2" width="16" height="30" rx="7" fill="#3a3f4a" ' + stroke(3.5) + '/><rect x="58" y="2" width="16" height="30" rx="7" fill="#3a3f4a" ' + stroke(3.5) + '/>' +
+    '<circle cx="-28" cy="54" r="6" fill="#222" ' + stroke(3) + "/>";
 }
 
 export function createCoachSvg(baseLook, options = {}) {

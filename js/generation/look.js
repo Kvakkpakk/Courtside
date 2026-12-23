@@ -1,4 +1,4 @@
-import { SKIN_TONES, HAIR_COLORS, HEADWEAR_CHANCE, HEADWEAR_COLORS, HAIR_TIE_COLORED_CHANCE, HAIR_TIE_COLORS, WRISTBAND_CHANCE, WRISTBAND_COLORS, SHOE_UPPER_COLORS, SHOE_SOLE_COLORS, SHOE_ACCENT_COLORS, INTENSE_DEFAULT_CHANCE, MAX_JERSEY_NUMBER, DEFAULT_SKIN_WEIGHTS, REGION_SKIN_WEIGHTS, DEFAULT_HAIR_WEIGHTS, REGION_HAIR_WEIGHTS, FACIAL_HAIR_CHANCE, GREY_PREMATURE_CHANCE, BALDING_CHANCE, BALDING_SHAVES_CHANCE, MARK_CHANCES, EYEWEAR_CHANCE, EYEWEAR_FRAME_COLORS, EYEWEAR_TINTS, EARRING_CHANCE, EARRING_COLORS, MOUTHGUARD_CHANCE, MOUTHGUARD_CHEWS_CHANCE, MOUTHGUARD_COLORS, JERSEY_CUT_WEIGHTS, UNDERSHIRT_COLORS, SHOOTING_SLEEVE_CHANCE, ARM_SLEEVE_CHANCE, ELBOW_PAD_CHANCE, GEAR_COLORS, TOWEL_CHANCE, TOWEL_COLORS, BUILD_WEIGHTS } from "../../data/player/avatarConfig.js";
+import { SKIN_TONES, HAIR_COLORS, HEADWEAR_CHANCE, HEADWEAR_COLORS, HAIR_TIE_COLORED_CHANCE, HAIR_TIE_COLORS, WRISTBAND_CHANCE, WRISTBAND_COLORS, SHOE_UPPER_COLORS, SHOE_SOLE_COLORS, SHOE_ACCENT_COLORS, INTENSE_DEFAULT_CHANCE, MAX_JERSEY_NUMBER, DEFAULT_SKIN_WEIGHTS, REGION_SKIN_WEIGHTS, DEFAULT_HAIR_WEIGHTS, REGION_HAIR_WEIGHTS, FACIAL_HAIR_CHANCE, GREY_PREMATURE_CHANCE, BALDING_CHANCE, BALDING_SHAVES_CHANCE, MARK_CHANCES, EYEWEAR_CHANCE, EYEWEAR_FRAME_COLORS, EYEWEAR_TINTS, EARRING_CHANCE, EARRING_COLORS, MOUTHGUARD_CHANCE, MOUTHGUARD_CHEWS_CHANCE, MOUTHGUARD_COLORS, JERSEY_CUT_WEIGHTS, UNDERSHIRT_COLORS, SHOOTING_SLEEVE_CHANCE, ARM_SLEEVE_CHANCE, ELBOW_PAD_CHANCE, GEAR_COLORS, TOWEL_CHANCE, TOWEL_COLORS, ACCESSORY_REPEAT_FACTOR, BUILD_WEIGHTS } from "../../data/player/avatarConfig.js";
 import { OUTFIT_WEIGHTS, SUIT_COLORS, PANTS_COLORS, SHIRT_COLORS, CLIPBOARD_CHANCE } from "../../data/player/coachLookConfig.js";
 import { BROW_PARTS } from "../shared/avatarExpressions.js";
 import { EYE_PARTS, MOUTH_PARTS, SHOE_PARTS, HEADWEAR_PARTS, FACE_SHAPE_PARTS } from "../shared/avatarParts.js";
@@ -45,6 +45,16 @@ function createShoeColors(random) {
   return { upper: upper, sole: sole, accent: accent };
 }
 
+// How many accessories a look already has (headwear, colored hair tie, wristband, earrings, eyewear, mouthguard, arm gear, towel). Each one makes the next
+// less likely (ACCESSORY_REPEAT_FACTOR), so few players carry many (Ola).
+function countAccessories(look) {
+  const gear = look.armGear === undefined ? {} : look.armGear;
+  return [look.headwear, look.hairTie, look.wristband, look.earrings, look.eyewear, look.mouthguard, gear.shootingSleeve, gear.armSleeves, gear.elbowPad, look.towel].filter((item) => item !== null && item !== undefined).length;
+}
+function chance(look, base) {
+  return base * Math.pow(ACCESSORY_REPEAT_FACTOR, countAccessories(look));
+}
+
 export function createLook(player) {
   const random = createSeededRandom(hashText([player.id, player.firstName, player.lastName, player.region, player.height, player.wingspan].join("|")));
   const skinWeights = REGION_SKIN_WEIGHTS[player.region] === undefined ? DEFAULT_SKIN_WEIGHTS : REGION_SKIN_WEIGHTS[player.region];
@@ -58,13 +68,13 @@ export function createLook(player) {
     eyes: pick(random, Object.keys(EYE_PARTS)),
     mouth: pick(random, Object.keys(MOUTH_PARTS)),
     intenseDefault: random() < INTENSE_DEFAULT_CHANCE,
-    headwear: random() < HEADWEAR_CHANCE ? { part: pick(random, Object.keys(HEADWEAR_PARTS)), color: pick(random, HEADWEAR_COLORS) } : null,
-    hairTie: random() < HAIR_TIE_COLORED_CHANCE ? pick(random, HAIR_TIE_COLORS) : null,
-    wristband: random() < WRISTBAND_CHANCE ? pick(random, WRISTBAND_COLORS) : null,
     shoeStyle: pick(random, Object.keys(SHOE_PARTS)),
     shoeColors: createShoeColors(random),
     number: Math.floor(random() * (MAX_JERSEY_NUMBER + 1)),
   };
+  look.headwear = random() < chance(look, HEADWEAR_CHANCE) ? { part: pick(random, Object.keys(HEADWEAR_PARTS)), color: pick(random, HEADWEAR_COLORS) } : null;
+  look.hairTie = random() < chance(look, HAIR_TIE_COLORED_CHANCE) ? pick(random, HAIR_TIE_COLORS) : null;
+  look.wristband = random() < chance(look, WRISTBAND_CHANCE) ? pick(random, WRISTBAND_COLORS) : null;
   addFaceExtras(look, random);
   addBodyExtras(look, random, player);
   addAgeTraits(look, random);
@@ -74,7 +84,7 @@ export function createLook(player) {
 // Ears, earrings, facial hair, skin marks, eyewear and the mouthguard. The random calls come after the ones above, so the older parts of a look do not change.
 function addFaceExtras(look, random) {
   look.ears = pick(random, Object.keys(EAR_PARTS));
-  look.earrings = random() < EARRING_CHANCE ? { part: pick(random, Object.keys(EARRING_PARTS)), color: pick(random, EARRING_COLORS), sides: pick(random, ["both", "both", "left", "right"]) } : null;
+  look.earrings = random() < chance(look, EARRING_CHANCE) ? { part: pick(random, Object.keys(EARRING_PARTS)), color: pick(random, EARRING_COLORS), sides: pick(random, ["both", "both", "left", "right"]) } : null;
   look.facialHair = random() < FACIAL_HAIR_CHANCE ? { part: pick(random, Object.keys(FACIAL_HAIR_PARTS)), color: look.hairColor } : null;
   look.marks = [];
   for (const id of Object.keys(MARK_CHANCES)) {
@@ -82,8 +92,8 @@ function addFaceExtras(look, random) {
       look.marks.push(id);
     }
   }
-  look.eyewear = random() < EYEWEAR_CHANCE ? { part: pick(random, Object.keys(EYEWEAR_PARTS)), frame: pick(random, EYEWEAR_FRAME_COLORS), tint: pick(random, EYEWEAR_TINTS) } : null;
-  look.mouthguard = random() < MOUTHGUARD_CHANCE ? { color: pick(random, MOUTHGUARD_COLORS), chews: random() < MOUTHGUARD_CHEWS_CHANCE } : null;
+  look.eyewear = random() < chance(look, EYEWEAR_CHANCE) ? { part: pick(random, Object.keys(EYEWEAR_PARTS)), frame: pick(random, EYEWEAR_FRAME_COLORS), tint: pick(random, EYEWEAR_TINTS) } : null;
+  look.mouthguard = random() < chance(look, MOUTHGUARD_CHANCE) ? { color: pick(random, MOUTHGUARD_COLORS), chews: random() < MOUTHGUARD_CHEWS_CHANCE } : null;
 }
 
 // The saved look of the player, or a new one for players made before looks existed.
@@ -96,11 +106,11 @@ function addBodyExtras(look, random, player) {
   look.jerseyCut = pickWeighted(random, Object.keys(JERSEY_CUT_WEIGHTS), Object.values(JERSEY_CUT_WEIGHTS));
   look.undershirt = pick(random, UNDERSHIRT_COLORS);
   look.armGear = {
-    shootingSleeve: random() < SHOOTING_SLEEVE_CHANCE ? { side: pick(random, ["left", "right", "right", "both"]), color: pick(random, GEAR_COLORS) } : null,
-    armSleeves: random() < ARM_SLEEVE_CHANCE ? pick(random, GEAR_COLORS) : null,
-    elbowPad: random() < ELBOW_PAD_CHANCE ? { side: pick(random, ["left", "right"]), color: pick(random, GEAR_COLORS) } : null,
+    shootingSleeve: random() < chance(look, SHOOTING_SLEEVE_CHANCE) ? { side: pick(random, ["left", "right", "right", "both"]), color: pick(random, GEAR_COLORS) } : null,
+    armSleeves: random() < chance(look, ARM_SLEEVE_CHANCE) ? pick(random, GEAR_COLORS) : null,
+    elbowPad: random() < chance(look, ELBOW_PAD_CHANCE) ? { side: pick(random, ["left", "right"]), color: pick(random, GEAR_COLORS) } : null,
   };
-  look.towel = random() < TOWEL_CHANCE ? { color: pick(random, TOWEL_COLORS) } : null;
+  look.towel = random() < chance(look, TOWEL_CHANCE) ? { color: pick(random, TOWEL_COLORS) } : null;
   // The build follows the weight and height (BMI) when the player has a weight; the random pick is only for players without one.
   const randomBuild = pickWeighted(random, Object.keys(BUILD_WEIGHTS), Object.values(BUILD_WEIGHTS));
   look.build = getBuildOf(player) || randomBuild;

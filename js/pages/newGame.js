@@ -15,6 +15,7 @@ newGameButton.addEventListener("click", function () {
     teams: league.teams,
     playerDatabase: league.players,
     coaches: league.coaches,
+    commentators: league.commentators,
     createdAt: Date.now(),
   });
   window.location.href = "home.html";

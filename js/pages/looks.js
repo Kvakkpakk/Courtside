@@ -114,7 +114,7 @@ function coaches() {
 }
 
 function commentators() {
-  const cards = COMMENTATORS.map((person) => card(createCoachElement(getCoachLook(person), { age: person.age, headset: true, seated: true }), person.firstName + " " + person.lastName, "Commentator · " + person.age));
+  const cards = (save.commentators || COMMENTATORS).map((person) => card(createCoachElement(getCoachLook(person), { age: person.age, headset: true, seated: true }), person.firstName + " " + person.lastName, "Commentator · " + person.age));
   return [grid(cards, cards.length, false)];
 }
 
@@ -179,7 +179,7 @@ function inGame() {
   const sidelines = make("div", "sidelines");
   const bench = (team, kit) => ({ coach: coachOf(team), kit, coachExpression: undefined, players: rosterOf(team).slice(5).map((player) => ({ name: getShortName(player), look: getLook(player), age: player.age, heat: 0, expression: "neutral" })) });
   const withCoach = (data) => (data.coach === undefined ? { ...data, coach: (save.coaches || [])[0] } : data);
-  drawSidelines(sidelines, { home: withCoach(bench(home, kits.home)), away: withCoach(bench(away, kits.away)), commentatorExpression: undefined });
+  drawSidelines(sidelines, { commentators: save.commentators || COMMENTATORS, home: withCoach(bench(home, kits.home)), away: withCoach(bench(away, kits.away)), commentatorExpression: undefined });
   return [row, court, sidelines];
 }
 

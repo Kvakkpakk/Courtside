@@ -82,7 +82,6 @@ export const MOUTH_PARTS = {
   grin: { neutral: '<path d="M-12,38 Q0,54 12,38Z" fill="#fff" stroke="' + OUTLINE + '" stroke-width="3.5" stroke-linejoin="round"/><path d="M-9,43 H9" stroke="' + OUTLINE + '" stroke-width="2"/>', intense: TEETH_CLENCHED },
   smallO: { neutral: '<ellipse cx="0" cy="44" rx="4.5" ry="5.5" fill="' + OUTLINE + '"/>', intense: MOUTH_FLAT },
   frown: { neutral: mouthLine("M-8,46 q8,-5 16,0"), intense: mouthLine("M-8,46 q8,-5 16,0") },
-  gapTooth: { neutral: mouthLine("M-9,41 q9,6 18,0") + '<rect x="-3" y="44" width="6" height="5.5" rx="1" fill="#fff" stroke="' + OUTLINE + '" stroke-width="2"/>', intense: MOUTH_FLAT },
   toothy: { neutral: mouthLine("M-10,40 q10,5 20,0") + '<path d="M-6,43 h12 v6.5 h-12Z M0,43 v6.5" fill="#fff" stroke="' + OUTLINE + '" stroke-width="2" stroke-linejoin="round"/>', intense: MOUTH_FLAT },
   wideSmile: { neutral: mouthLine("M-14,38 Q0,56 14,38"), intense: MOUTH_FLAT },
   openSmile: { neutral: '<path d="M-11,39 Q0,56 11,39Z" fill="' + OUTLINE + '" stroke="' + OUTLINE + '" stroke-width="3" stroke-linejoin="round"/><ellipse cx="0" cy="48" rx="5" ry="3" fill="#e86a7a"/>', intense: MOUTH_FLAT },

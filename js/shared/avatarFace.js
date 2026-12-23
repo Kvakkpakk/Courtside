@@ -149,8 +149,8 @@ function lens(tint) {
 }
 export const EYEWEAR_PARTS = {
   glassesRound: function (frame, tint) {
-    const temples = '<path d="M-41,18 L-62,14 M41,18 L62,14" stroke="' + frame + '" stroke-width="3.5" stroke-linecap="round"/>';
-    return temples + '<circle cx="-24" cy="20" r="17" ' + lens(tint) + ' stroke="' + frame + '" stroke-width="4"/><circle cx="24" cy="20" r="17" ' + lens(tint) + ' stroke="' + frame + '" stroke-width="4"/><path d="M-8,18 Q0,13 8,18" fill="none" stroke="' + frame + '" stroke-width="3.5"/>';
+    const temples = '<path d="M-36,19 L-62,15 M36,19 L62,15" stroke="' + frame + '" stroke-width="2.8" stroke-linecap="round"/>';
+    return temples + '<circle cx="-23" cy="21" r="13" ' + lens(tint) + ' stroke="' + frame + '" stroke-width="3"/><circle cx="23" cy="21" r="13" ' + lens(tint) + ' stroke="' + frame + '" stroke-width="3"/><path d="M-10,19 Q0,14 10,19" fill="none" stroke="' + frame + '" stroke-width="3"/>';
   },
   glassesSquare: function (frame, tint) {
     const temples = '<path d="M-41,16 L-62,12 M41,16 L62,12" stroke="' + frame + '" stroke-width="3.5" stroke-linecap="round"/>';
@@ -163,10 +163,6 @@ export const EYEWEAR_PARTS = {
   aviators: function (frame, tint) {
     const temples = '<path d="M-44,12 L-62,10 M44,12 L62,10" stroke="' + frame + '" stroke-width="3" stroke-linecap="round"/>';
     return temples + '<path d="M-44,8 H-6 Q-8,38 -26,38 Q-44,36 -44,8Z" ' + lens(tint) + ' stroke="' + frame + '" stroke-width="3.5" stroke-linejoin="round"/><path d="M44,8 H6 Q8,38 26,38 Q44,36 44,8Z" ' + lens(tint) + ' stroke="' + frame + '" stroke-width="3.5" stroke-linejoin="round"/><path d="M-6,12 Q0,8 6,12" fill="none" stroke="' + frame + '" stroke-width="3"/>';
-  },
-  sportGoggles: function (frame, tint) {
-    const strap = '<path d="M-66,18 H-48 M48,18 H66" stroke="' + OUTLINE + '" stroke-width="10" stroke-linecap="round"/><path d="M-66,18 H-48 M48,18 H66" stroke="' + frame + '" stroke-width="6" stroke-linecap="round"/>';
-    return strap + '<rect x="-50" y="3" width="100" height="36" rx="16" ' + lens(tint) + ' stroke="' + OUTLINE + '" stroke-width="8"/><rect x="-50" y="3" width="100" height="36" rx="16" fill="none" stroke="' + frame + '" stroke-width="4.5"/><path d="M-38,10 q10,-4 22,-2" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.5" fill="none"/>';
   },
 };
 export function drawEyewear(eyewear) {

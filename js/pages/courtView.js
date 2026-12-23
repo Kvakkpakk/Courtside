@@ -15,7 +15,12 @@ export function createToken(svg, id) {
   const group = createSvgElement("g", { class: "court__token" });
   group.append(
     createSvgElement("circle", { class: "court__ring", cx: 0, cy: 0, r: COURT_TOKEN.radiusFeet + COURT_TOKEN.ringGapFeet }),
-    createSvgElement("circle", { class: "court__body", cx: 0, cy: 0, r: COURT_TOKEN.radiusFeet, "stroke-width": COURT_TOKEN.strokeFeet }),
+    createSvgElement("ellipse", { class: "court__shadow" }),
+    createSvgElement("ellipse", { class: "court__sole court__sole--left" }),
+    createSvgElement("ellipse", { class: "court__sole court__sole--right" }),
+    createSvgElement("ellipse", { class: "court__shoe court__shoe--left" }),
+    createSvgElement("ellipse", { class: "court__shoe court__shoe--right" }),
+    createSvgElement("path", { class: "court__body", "stroke-width": COURT_TOKEN.strokeFeet, "stroke-linejoin": "round" }),
     createSvgElement("svg", { class: "court__face", viewBox: AVATAR_HEAD_VIEWBOX }),
   );
   const number = createSvgElement("text", { x: 0, y: 0, "text-anchor": "middle", "dominant-baseline": "central", class: "court__number" });
@@ -32,8 +37,37 @@ export function setToken(group, place, details) {
   group.setAttribute("class", "court__token " + (defense ? "court__token--defense" : "court__token--offense") + (details.actor ? " court__token--actor" : ""));
   group.style.transform = "translate(" + place.x + "px, " + place.y + "px)";
   const body = group.querySelector(".court__body");
-  body.setAttribute("r", radius);
+  // A little figure (Ola): the head on top, a jersey with the number, and two shoes below it. The torso is as wide as the token and a bit shorter.
+  const half = radius * 0.9;
+  const top = -radius * 0.55;
+  const bottom = radius * 0.85;
+  const corner = radius * 0.35;
+  body.setAttribute("d", "M" + (-half) + "," + top + " H" + half + " V" + (bottom - corner) + " Q" + half + "," + bottom + " " + (half - corner) + "," + bottom + " H" + (-half + corner) + " Q" + (-half) + "," + bottom + " " + (-half) + "," + (bottom - corner) + "Z");
   body.setAttribute("fill", details.kit.jersey);
+  const shadow = group.querySelector(".court__shadow");
+  shadow.setAttribute("cy", bottom + radius * 0.3);
+  shadow.setAttribute("rx", radius * 1.1);
+  shadow.setAttribute("ry", radius * 0.3);
+  for (const [side, x] of [["left", -1], ["right", 1]]) {
+    const shoe = group.querySelector(".court__shoe--" + side);
+    shoe.setAttribute("cx", x * half * 0.45);
+    shoe.setAttribute("cy", bottom + radius * 0.14);
+    shoe.setAttribute("rx", radius * 0.34);
+    shoe.setAttribute("ry", radius * 0.2);
+    // The player's own shoes: the color of the upper on top, the sole under it.
+    const colors = details.look.shoeColors;
+    shoe.setAttribute("fill", colors.upper);
+    shoe.setAttribute("stroke", "#1f1b3a");
+    const sole = group.querySelector(".court__sole--" + side);
+    sole.setAttribute("cx", x * half * 0.45);
+    sole.setAttribute("cy", bottom + radius * 0.14 + radius * 0.12);
+    sole.setAttribute("rx", radius * 0.34);
+    sole.setAttribute("ry", radius * 0.17);
+    sole.setAttribute("fill", colors.sole);
+    sole.setAttribute("stroke", "#1f1b3a");
+    sole.setAttribute("stroke-width", COURT_TOKEN.strokeFeet * 0.8);
+    shoe.setAttribute("stroke-width", COURT_TOKEN.strokeFeet * 0.8);
+  }
   body.setAttribute("stroke", details.kit.trim);
   const ring = group.querySelector(".court__ring");
   ring.setAttribute("r", radius + COURT_TOKEN.ringGapFeet);
@@ -53,6 +87,8 @@ export function setToken(group, place, details) {
   }
   const number = group.querySelector(".court__number");
   number.textContent = String(details.number);
+  number.setAttribute("y", radius * 0.2);
+  number.style.fontSize = radius * 0.8 + "px";
   number.setAttribute("fill", details.kit.numberColor);
   const name = group.querySelector(".court__name");
   name.setAttribute("y", headY - size / 2 - COURT_TOKEN.labelGapFeet);

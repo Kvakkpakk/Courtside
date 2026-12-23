@@ -1,10 +1,9 @@
 import { createAvatarElement } from "../shared/avatar.js";
 import { createCoachElement } from "../shared/coachAvatar.js";
 import { getCoachLook, getLook, createLook } from "../generation/look.js";
-import { COMMENTATORS } from "../../data/player/coachLookConfig.js";
 
 // The sidelines under the court (Ola): each team's bench (the coach standing, the players who are not on the court sitting, with their towels) and the two
-// commentators at their desk. context: { home: { coach, kit, coachExpression, players: [{ look, age, expression, heat }] }, away: {...}, commentatorExpression }.
+// commentators at their desk. context: { home: { coach, kit, coachExpression, players: [{ look, age, expression, heat }] }, away: {...}, commentatorExpression, commentators }.
 function figure(className, element, title) {
   const box = document.createElement("div");
   box.className = className;
@@ -30,7 +29,7 @@ export function drawSidelines(container, context) {
   container.replaceChildren(benchRow("home", context.home));
   const desk = document.createElement("div");
   desk.className = "sidelines__desk";
-  for (const person of COMMENTATORS) {
+  for (const person of context.commentators) {
     desk.append(figure("sidelines__commentator", createCoachElement(getCoachLook(person), { age: person.age, headset: true, seated: true, expression: context.commentatorExpression }), person.firstName + " " + person.lastName));
   }
   const label = document.createElement("span");

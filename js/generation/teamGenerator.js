@@ -1,5 +1,7 @@
 import { createPlayer } from "./playerGenerator.js";
 import { createCoach } from "./coachGenerator.js";
+import { createCommentator } from "./commentatorGenerator.js";
+import { COMMENTATOR_COUNT } from "../../data/player/coachLookConfig.js";
 import { assignCoachability } from "./behavior.js";
 import {
   TEAM_COUNT,
@@ -93,5 +95,12 @@ export function generateLeague(
     nextPlayerId++;
   }
 
-  return { teams: teams, players: players, coaches: coaches };
+  // Two commentators, made last so that nothing else changes.
+  const commentators = [];
+  for (let index = 0; index < COMMENTATOR_COUNT; index++) {
+    commentators.push(createCommentator(nextPlayerId));
+    nextPlayerId++;
+  }
+
+  return { teams: teams, players: players, coaches: coaches, commentators: commentators };
 }

@@ -13,11 +13,11 @@ export const SKIN_TONES = [
 
 export const HAIR_COLORS = ["#2b2232", "#1a1a1a", "#4a3224", "#7a5230", "#b8893a", "#c8c8c8", "#a8402a"];
 
-export const HEADWEAR_CHANCE = 0.45;
+export const HEADWEAR_CHANCE = 0.12;
 // Hair ties and scrunchies: styles with a tie use this color. Most players have the plain dark tie (null), some a colored one.
-export const HAIR_TIE_COLORED_CHANCE = 0.5;
+export const HAIR_TIE_COLORED_CHANCE = 0.2;
 export const HAIR_TIE_COLORS = ["#e24b4a", "#f2c230", "#ffffff", "#24467a", "#e86aa8", "#1d9e75", "#a06ad8"];
-export const WRISTBAND_CHANCE = 0.3;
+export const WRISTBAND_CHANCE = 0.1;
 export const WRISTBAND_COLORS = ["#ffffff", "#e24b4a", "#24467a", "#f2c230", "#1d1d1d"];
 export const HEADWEAR_COLORS = ["#e24b4a", "#ffffff", "#24467a", "#f2c230", "#1d1d1d"];
 
@@ -73,25 +73,25 @@ export const REGION_HAIR_WEIGHTS = {
 };
 
 // Facial hair, marks, eyewear, ears, earrings and the mouthguard (chances are for each player).
-export const FACIAL_HAIR_CHANCE = 0.4;
-export const MARK_CHANCES = { freckles: 0.14, moleCheek: 0.08, moleChin: 0.05, scarBrow: 0.05, scarCheek: 0.05 };
-export const EYEWEAR_CHANCE = 0.16;
-export const EYEWEAR_FRAME_COLORS = ["#1d1d1d", "#1d1d1d", "#e24b4a", "#24467a", "#f2c230", "#ffffff", "#8a8f98", "#1d9e75"];
+export const FACIAL_HAIR_CHANCE = 0.3;
+export const MARK_CHANCES = { freckles: 0.1, moleCheek: 0.05, moleChin: 0.03, scarBrow: 0.03, scarCheek: 0.03 };
+export const EYEWEAR_CHANCE = 0.06;
+export const EYEWEAR_FRAME_COLORS = ["#1d1d1d", "#1d1d1d", "#e24b4a", "#24467a", "#f2c230", "#8a8f98", "#1d9e75"];
 export const EYEWEAR_TINTS = [null, null, "#f2a03a", "#3b82c4", "#1d1d1d", "#f2c230", "#a06ad8"];
-export const EARRING_CHANCE = 0.22;
+export const EARRING_CHANCE = 0.07;
 export const EARRING_COLORS = ["#f2c230", "#e8e8f0", "#1d1d1d", "#e24b4a", "#3b82c4"];
-export const MOUTHGUARD_CHANCE = 0.3;
+export const MOUTHGUARD_CHANCE = 0.12;
 export const MOUTHGUARD_CHEWS_CHANCE = 0.3;
 export const MOUTHGUARD_COLORS = ["#ffffff", "#3b82c4", "#e24b4a", "#1d9e75", "#f2c230", "#e86aa8", "#1d1d1d"];
 
 // Jersey cut, arm gear, towel and build. The build is a placeholder until players have a weight.
 export const JERSEY_CUT_WEIGHTS = { tank: 60, shooting: 15, undershirt: 25 };
 export const UNDERSHIRT_COLORS = ["#ffffff", "#1d1d1d", "#8a8f98", "#24467a", "#e24b4a"];
-export const SHOOTING_SLEEVE_CHANCE = 0.15;
-export const ARM_SLEEVE_CHANCE = 0.1;
-export const ELBOW_PAD_CHANCE = 0.1;
+export const SHOOTING_SLEEVE_CHANCE = 0.06;
+export const ARM_SLEEVE_CHANCE = 0.04;
+export const ELBOW_PAD_CHANCE = 0.04;
 export const GEAR_COLORS = ["#ffffff", "#1d1d1d", "#e24b4a", "#24467a", "#f2c230", "#8a8f98", "#1d9e75"];
-export const TOWEL_CHANCE = 0.25;
+export const TOWEL_CHANCE = 0.1;
 export const TOWEL_COLORS = ["#ffffff", "#f4efe0", "#e3ebf5", "#f2c230", "#e24b4a"];
 export const BUILD_WEIGHTS = { lean: 25, average: 45, strong: 22, heavy: 8 };
 
@@ -112,3 +112,6 @@ export const BALDING_SPAN = 18; // years from first thinning to as bald as they 
 export const BALDING_SHAVES_CHANCE = 0.5; // some shave the head once the hair is mostly gone
 // Hair styles that do not recede (long, protective or braided styles).
 export const BALDING_RESISTANT_STYLES = ["bigAfro", "shortAfro", "twistOut", "longTwists", "boxBraids", "fulani", "longLocs", "locsTiedUp", "shortLocs", "dutchBraids", "singleBraid", "longLoose", "halfUp", "ponytail", "bantuKnots", "puffs", "cornrows", "cornrowsPatterned", "shortTwists"];
+
+// Each accessory a player already has (headwear, hair tie, wristband, earrings, eyewear, mouthguard, arm gear, towel) multiplies the chance of the next one by this (Ola).
+export const ACCESSORY_REPEAT_FACTOR = 0.4;
