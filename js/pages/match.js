@@ -8,7 +8,7 @@ import { rankSetsByFit, getPlayerZones, getSetFit } from "../match/setAssignment
 import { rollVision } from "../match/vision.js";
 import { getPassDifficultyLabel } from "../match/passDifficulty.js";
 import { createDefenders, advanceDefenders, getAttackers, getDistanceFromMan } from "../match/defense.js";
-import { DEFENDER_OFF_MAN_FEET, DEFENDER_SAG_TEXT, DEFENDER_CLOSING_TEXT } from "../../data/match/defenseConfig.js";
+import { DEFENDER_OFF_MAN_FEET, DEFENDER_SAG_TEXT, DEFENDER_CLOSING_TEXT, DEFENDER_GAP_TEXT } from "../../data/match/defenseConfig.js";
 import { loadCurrentGame } from "../shared/storage.js";
 
 const COURT_WIDTH_FEET = 50;
@@ -193,7 +193,7 @@ function drawSlotList() {
       return entry.manId === player.id;
     });
     if (getDistanceFromMan(defender, getCurrentAttackers()) >= DEFENDER_OFF_MAN_FEET) {
-      item.textContent += ", " + (defender.sagging ? DEFENDER_SAG_TEXT : DEFENDER_CLOSING_TEXT);
+      item.textContent += ", " + (defender.sagging ? DEFENDER_SAG_TEXT : defender.gap ? DEFENDER_GAP_TEXT : DEFENDER_CLOSING_TEXT);
     }
     slotList.append(item);
   }

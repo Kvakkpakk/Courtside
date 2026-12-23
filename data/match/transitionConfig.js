@@ -1,0 +1,23 @@
+// Transition (a fast break). After a steal, or sometimes after a defensive rebound, the next possession starts with the defense
+// not set. It has the same number of actions as a half-court possession and no entry (Ola). All first guesses, to tune.
+// The chances of a transition are in gameConfig.js. Players with the transitionRunner card also shoot better (outcomeConfig.js).
+
+// How open a runner is: a race to the basket the new offense attacks (see raceConfig.js for the race). Positions are where the players
+// stood when the ball was lost (feet from the baseline of the basket the old offense attacked). Each player runs from his spot to the
+// basket (TRANSITION_BASKET_Y). The defense (the old offense) was facing the other way and must change direction; the runners (the old
+// defense) were already facing the basket they attack.
+// Open feet = the seconds the runner is ahead of his defender * the runner's top speed * TRANSITION_SEPARATION_SHARE (the defender does
+// not just trail him), kept between MIN and MAX, plus a bonus of up to TRANSITION_RUNNER_FEET for a player with the transitionRunner card
+// (at the card's full strength).
+export const TRANSITION_BASKET_Y = 88.75;
+export const TRANSITION_SEPARATION_SHARE = 0.3;
+export const TRANSITION_OPEN_MIN_FEET = 0;
+export const TRANSITION_OPEN_MAX_FEET = 6;
+export const TRANSITION_RUNNER_FEET = 1;
+// Where a player is taken to stand when his position was not recorded (feet from the baseline).
+export const TRANSITION_DEFAULT_Y = 20;
+
+// A steal: the stealer has the ball. With the chance TRANSITION_STEAL_BREAKAWAY_CHANCE it is a real breakaway and he gets
+// TRANSITION_STEAL_BREAKAWAY_FEET of extra room (sometimes a steal gives no direct fast break). The stealer always gets the first touch.
+export const TRANSITION_STEAL_BREAKAWAY_CHANCE = 0.6;
+export const TRANSITION_STEAL_BREAKAWAY_FEET = 4;

@@ -3,6 +3,7 @@
 ## Saves
 - Decided: `saveVersion` is 1 and is written on every save.
 - Decided: no fallback for old saves for now. Migrations come later.
+- Decided (Ola): old saves are not tested or kept working until there is a finished game. New code does not have to handle players with missing stats, but should not be written in a way that makes a fallback or migration hard to add later (stats read through helpers, no hardcoded counts of stats).
 
 ## Code
 - Decided: HTML, CSS and vanilla JavaScript with ES modules, no libraries.

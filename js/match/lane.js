@@ -2,7 +2,7 @@ import { zones } from "../../data/match/zones.js";
 import { LANE_WIDTH_FEET } from "../../data/match/laneConfig.js";
 
 // Distance in feet from a point to the straight line segment between two points.
-function distanceToSegment(point, start, end) {
+export function distanceToSegment(point, start, end) {
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const lengthSquared = dx * dx + dy * dy;

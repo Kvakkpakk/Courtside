@@ -50,7 +50,7 @@ function getCardStrength(player, cardId) {
 
 // The bonus from the passive cards in the player's loadout for this kind of shot.
 // situation.caught: he just received a pass. situation.afterPickAndRoll: it came out of a pick and roll.
-function getPassiveBonus(player, kind, situation) {
+function getPassiveBonus(player, kind, situation, openness) {
   let bonus = 0;
   for (const [cardId, card] of Object.entries(config.passiveBonuses)) {
     const inZone = card.zones === undefined || card.zones.includes(situation.zone);
@@ -58,7 +58,9 @@ function getPassiveBonus(player, kind, situation) {
       return situation[need];
     });
     if (applies) {
-      bonus += card.bonus * getCardStrength(player, cardId);
+      // scaleBy "contest": the bonus is the full amount on a fully contested shot and nothing on an open one.
+      const scale = card.scaleBy === "contest" ? 1 - openness : 1;
+      bonus += card.bonus * scale * getCardStrength(player, cardId);
     }
   }
   return bonus;
@@ -69,14 +71,14 @@ export function getOpenness(defenderDistanceFeet) {
   return clamp(defenderDistanceFeet / config.OPEN_DISTANCE_FEET, 0, 1);
 }
 
-// The best interiorDefense of the defenders standing near the rim (0 to 1, 0 if nobody is there) and how many stand there.
+// The best rimProtection of the defenders standing near the rim (0 to 1, 0 if nobody is there) and how many stand there.
 function getRimProtection(defenderPoints) {
   let best = 0;
   let crowd = 0;
   for (const point of defenderPoints) {
     const distance = Math.hypot(point.x - RIM.x, point.y - RIM.y);
     if (distance <= config.RIM_PROTECT_RADIUS_FEET) {
-      best = Math.max(best, normalizeRating(point.player.interiorDefense));
+      best = Math.max(best, normalizeRating(point.player.rimProtection));
       crowd++;
     }
   }
@@ -104,22 +106,24 @@ export function getShotChance(shooter, kind, situation) {
   const contact = kind === "rim" ? getContactFactor(shooter) : 1;
   chance += config.OPEN_BONUS[kind] * openness - config.CONTEST_PENALTY[kind] * (1 - openness) * contact;
 
-  const defenderStat = kind === "rim" || kind === "post" ? "interiorDefense" : "perimeterDefense";
+  // A pull-up (a three or a mid-range shot off the dribble, not after a catch) is harder than a catch-and-shoot. The penalty
+  // is smaller the better his offTheDribble is, and smaller for a mid-range shot than for a three.
+  if (situation.caught === false && config.PULL_UP_PENALTY[kind] !== undefined) {
+    chance -= config.PULL_UP_PENALTY[kind] * (1 - normalizeRating(shooter.offTheDribble));
+  }
+
+  const defenderStat = kind === "rim" ? "rimProtection" : kind === "post" ? "postDefense" : "perimeterDefense";
   const defender = situation.defender;
   const defenderEffect =
     (defender[defenderStat] - config.DEFENDER_REFERENCE_RATING) * config.DEFENDER_CHANCE_PER_RATING +
     (defender.defensiveIQ - config.DEFENDER_REFERENCE_RATING) * config.DEFENSIVE_IQ_CHANCE_PER_RATING;
   chance -= defenderEffect * (1 - openness);
 
-  chance += (shooter.shotIQ - config.SHOT_IQ_REFERENCE_RATING) * config.SHOT_IQ_CHANCE_PER_RATING;
-  chance += getPassiveBonus(shooter, kind, situation);
+  chance += getPassiveBonus(shooter, kind, situation, openness);
 
   if (kind === "rim" || kind === "post") {
     const protection = getRimProtection(situation.defenderPoints);
     chance -= (protection.best * config.RIM_PROTECT_MAX + protection.crowd * config.RIM_CROWD_PENALTY) * contact;
-  }
-  if (situation.late) {
-    chance -= config.LATE_CLOCK_PENALTY;
   }
   return clamp(chance, 0.05, 0.95);
 }
@@ -137,12 +141,47 @@ export function getFreeThrowChance(player) {
 }
 
 // The chance a pass is completed, from the passer's passing and the pass difficulty.
-export function getPassChance(passer, difficulty) {
-  const chance =
+// stealFactor (1 if left out) multiplies the chance the pass is not completed, see getStealFactor.
+export function getPassChance(passer, difficulty, stealFactor = 1) {
+  const chance = 1 - stealFactor * (1 - (
     config.PASS_BASE_CHANCE -
     difficulty * config.PASS_DIFFICULTY_PENALTY +
-    (passer.passing - config.PASS_REFERENCE_RATING) * config.PASS_CHANCE_PER_RATING;
+    (passer.passing - config.PASS_REFERENCE_RATING) * config.PASS_CHANCE_PER_RATING));
   return clamp(chance, config.PASS_MIN_CHANCE, config.PASS_MAX_CHANCE);
+}
+
+// How much a defender's rating in statName ("hands" on the dribble, "passingLanes" on a pass) changes the offense's chance of
+// losing the ball: 1 is average, above 1 is more turnovers.
+export function getStealFactor(defender, statName) {
+  const rating = defender === undefined || defender[statName] === undefined ? config.STEAL_REFERENCE_RATING : defender[statName];
+  return clamp(1 + (rating - config.STEAL_REFERENCE_RATING) * config.STEAL_FACTOR_PER_RATING, config.STEAL_MIN_FACTOR, config.STEAL_MAX_FACTOR);
+}
+
+// The chance a shot is blocked. Every defender within the reach of the shooter has a chance (see BLOCK_CHANCE in outcomeConfig.js);
+// the chances are combined. The shooter's own defender is as far away as the situation says (separation counts), the others
+// as far as they stand. situation is the same as in getShotChance.
+export function getBlockChance(kind, situation) {
+  return getBlockers(kind, situation).chance;
+}
+
+// The same, with each defender's own chance: { chance, blockers: [{ id, chance }] }. Used to say who got the block.
+export function getBlockers(kind, situation) {
+  const shooterPoint = zones[situation.zone];
+  let noBlock = 1;
+  const blockers = [];
+  for (const entry of situation.defenderPoints) {
+    const distance = entry.player === situation.defender ? situation.defenderDistance : Math.hypot(entry.x - shooterPoint.x, entry.y - shooterPoint.y);
+    const closeness = 1 - distance / config.BLOCK_REACH_FEET[kind];
+    if (closeness <= 0) {
+      continue;
+    }
+    const rating = entry.player.block === undefined ? config.BLOCK_REFERENCE_RATING : entry.player.block;
+    const factor = clamp(rating / config.BLOCK_REFERENCE_RATING, config.BLOCK_MIN_FACTOR, config.BLOCK_MAX_FACTOR);
+    const own = config.BLOCK_CHANCE[kind] * closeness * factor;
+    noBlock *= 1 - own;
+    blockers.push({ id: entry.player.id, chance: own });
+  }
+  return { chance: 1 - noBlock, blockers };
 }
 
 // How many feet of separation an on-ball card gives against this defender. The card's stats are the playtype's own.
@@ -151,7 +190,7 @@ export function getPassChance(passer, difficulty) {
 export function getSeparation(player, cardId, defender, maxFeet) {
   const cardRating = calculatePlaytypeFit(player, cardId);
   const bigCard = cardId === "lowPost" || cardId === "highPost";
-  const defenderStat = bigCard ? defender.interiorDefense : defender.perimeterDefense;
+  const defenderStat = bigCard ? defender.postDefense : defender.perimeterDefense;
   const edge = clamp((cardRating - defenderStat + 25) / 50, 0, 1.5);
 
   let feet = maxFeet * edge;

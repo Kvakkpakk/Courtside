@@ -34,25 +34,32 @@ export const playtypes = {
     label: "Spot-up",
     abbreviation: "SPOT",
     type: "passive",
-    stats: { threePoint: 0.7, shotIQ: 0.3 },
+    stats: { threePoint: 0.7, onBallIQ: 0.3 },
+  },
+  // Hitting shots with a hand in his face: the contest costs him less.
+  contestedShooter: {
+    label: "Contested shooter",
+    abbreviation: "CTS",
+    type: "passive",
+    stats: { threePoint: 0.4, midRange: 0.3, onBallIQ: 0.3 },
   },
   cornerSpecialist: {
     label: "Corner specialist",
     abbreviation: "CORN",
     type: "passive",
-    stats: { threePoint: 0.7, offBallIQ: 0.15, shotIQ: 0.15 },
+    stats: { threePoint: 0.7, offBallIQ: 0.15, onBallIQ: 0.15 },
   },
   cutter: {
     label: "Cutter",
     abbreviation: "CUT",
     type: "passive",
-    stats: { layup: 0.3, dunk: 0.3, shotIQ: 0.2, stamina: 0.2 },
+    stats: { layup: 0.3, dunk: 0.3, onBallIQ: 0.2, stamina: 0.2 },
   },
   screener: {
     label: "Screener",
     abbreviation: "SCR",
     type: "passive",
-    stats: { interiorDefense: 0.3, offensiveRebounding: 0.3, passIQ: 0.2, shotIQ: 0.2 },
+    stats: { strength: 0.3, offensiveRebounding: 0.3, passIQ: 0.2, onBallIQ: 0.2 },
   },
   roller: {
     label: "Roller",
@@ -64,7 +71,7 @@ export const playtypes = {
     label: "Popper",
     abbreviation: "POP",
     type: "passive",
-    stats: { threePoint: 0.4, midRange: 0.4, shotIQ: 0.2 },
+    stats: { threePoint: 0.4, midRange: 0.4, onBallIQ: 0.2 },
   },
   offScreenShooter: {
     label: "Off-screen shooter",

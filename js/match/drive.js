@@ -2,6 +2,7 @@ import { zones } from "../../data/match/zones.js";
 import { getStepFeet } from "./defense.js";
 import { clamp } from "../shared/utils.js";
 import * as config from "../../data/match/driveConfig.js";
+import { getRaceSeconds, getTopSpeed } from "./race.js";
 
 const RIM = zones.rim;
 
@@ -27,18 +28,30 @@ export function readDefender(handlerPoint, defenderPoint) {
   };
 }
 
+// The feet the handler gains over his defender on a step of this length: a race (see race.js), where the defender has to change direction.
+// Quickness decides a short step and speed a longer one (Ola). Measured against two average players, so an equal pair gains nothing
+// and the other drive numbers (DRIVE_OFFSET_FEET and so on) keep their meaning.
+const REFERENCE_PLAYER = { speed: config.DRIVE_DEFAULT_RATING, lateralQuickness: config.DRIVE_DEFAULT_RATING };
+function getBurstFeet(handler, defenderPlayer, stepFeet) {
+  const ahead = getRaceSeconds(defenderPlayer, stepFeet, true) - getRaceSeconds(handler, stepFeet, false);
+  const aheadEqual = getRaceSeconds(REFERENCE_PLAYER, stepFeet, true) - getRaceSeconds(REFERENCE_PLAYER, stepFeet, false);
+  return (ahead - aheadEqual) * getTopSpeed(handler) * config.DRIVE_RACE_SEPARATION_SHARE;
+}
+
 // True if a handler in this zone can drive.
 export function canDriveFrom(zoneId) {
   return config.DRIVE_TARGETS[zoneId] !== undefined;
 }
 
-// One drive step for the handler: where he ends up, how open he is and where his defender is afterwards. Nothing changes.
-// context needs zoneOf, defenders, matchup and offense.playersById. Returns null if he cannot drive from his zone.
-export function resolveDriveStep(context, handlerId) {
+// The ways the handler can take one drive step from where he is, one for each side his zone allows (left, center, right),
+// each { fromZone, targetZone, side, beaten, separation, defenderPoint }: where he ends up, how open he is and where his
+// defender is afterwards. A zone with a teammate in it is not a way (Ola: you cannot drive into a zone where a teammate is), unless he is the screener of a pick and roll.
+// Nothing changes. context needs zoneOf, defenders, matchup and offense.playersById. The list is empty if he cannot drive.
+export function getDriveSteps(context, handlerId) {
   const fromZone = context.zoneOf[handlerId];
   const targets = config.DRIVE_TARGETS[fromZone];
   if (targets === undefined) {
-    return null;
+    return [];
   }
   const handler = context.offense.playersById[handlerId];
   const defenderPlayer = context.matchup[handlerId];
@@ -47,46 +60,91 @@ export function resolveDriveStep(context, handlerId) {
   });
   const from = zones[fromZone];
   const read = readDefender(from, defender);
-
+  // A defender standing on his man is in a guarding stance: a step in front of the handler, not on top of him.
+  if (Math.hypot(defender.x - from.x, defender.y - from.y) < config.DRIVE_GUARD_RANGE_FEET) {
+    read.along += config.DRIVE_GUARD_FEET;
+  }
   const beaten = read.along <= config.DRIVE_BEATEN_ALONG_FEET;
-  const clearness = clamp(Math.abs(read.across) / config.DRIVE_CLEAR_ACROSS_FEET, 0, 1);
 
-  // The side he drives to is the one away from his defender. A beaten defender is behind him, so he goes straight.
-  let side = "center";
-  if (!beaten && clearness >= 1) {
-    side = read.across > 0 ? "left" : "right";
-  }
-  const targetZone = targets[side] === undefined ? targets.center : targets[side];
-
-  let feet;
-  if (beaten) {
-    feet = config.DRIVE_BEATEN_BASE_FEET + Math.min(-read.along, config.DRIVE_BEATEN_EXTRA_MAX_FEET);
+  let ratingFeet;
+  if (config.DRIVE_POST_ZONES.includes(fromZone)) {
+    const handlerPost = (rating(handler.speed) + rating(handler.lateralQuickness) + rating(handler.strength) + rating(handler.postControl)) / 4;
+    const defenderPost = (rating(defenderPlayer.postDefense) + rating(defenderPlayer.strength)) / 2;
+    ratingFeet = (handlerPost - defenderPost) * config.DRIVE_POST_FEET_PER_RATING;
   } else {
-    feet = config.DRIVE_OFFSET_FEET * clearness - config.DRIVE_BLOCK_FEET * (1 - clearness);
+    const handlerSkill = rating(handler.ballHandling);
+    ratingFeet = (handlerSkill - rating(defenderPlayer.perimeterDefense)) * config.DRIVE_SKILL_FEET_PER_RATING;
   }
-  const handlerBurst = (rating(handler.speed) + rating(handler.lateralQuickness)) / 2;
-  const defenderBurst = (rating(defenderPlayer.speed) + rating(defenderPlayer.lateralQuickness)) / 2;
-  const handlerSkill = (rating(handler.offTheDribble) + rating(handler.ballHandling)) / 2;
-  feet += (handlerBurst - defenderBurst) * config.DRIVE_BURST_FEET_PER_RATING;
-  feet += (handlerSkill - rating(defenderPlayer.perimeterDefense)) * config.DRIVE_SKILL_FEET_PER_RATING;
-  if (beaten) {
-    feet -= getStepFeet(defenderPlayer, true) * config.DRIVE_STEP_COST * config.DRIVE_RECOVER_SHARE;
-  }
-  const separation = clamp(feet, 0, config.DRIVE_MAX_FEET);
 
-  // The defender ends up behind the handler (on the way back to where the handler came from), the separation away.
-  const to = zones[targetZone];
-  const back = Math.hypot(from.x - to.x, from.y - to.y);
-  const backX = back === 0 ? 0 : (from.x - to.x) / back;
-  const backY = back === 0 ? 1 : (from.y - to.y) / back;
-  return {
-    fromZone,
-    targetZone,
-    side,
-    beaten,
-    separation,
-    defenderPoint: { x: to.x + backX * separation, y: to.y + backY * separation },
-  };
+  const steps = [];
+  for (const side of Object.keys(targets)) {
+    const targetZone = targets[side];
+    // The screener of a pick and roll is the exception: the handler can drive into his zone.
+    const screenerId = context.pickAndRoll === null || context.pickAndRoll === undefined ? null : context.pickAndRoll.screenerId;
+    const occupied = Object.keys(context.zoneOf).some(function (id) {
+      return id !== handlerId && id !== screenerId && context.zoneOf[id] === targetZone;
+    });
+    if (occupied) {
+      continue;
+    }
+    // How clear the lane to that side is: a defender off to one side leaves the other side open (left is smaller x,
+    // so a defender at positive across leaves the left open). The center is only clear as far as he is off the line.
+    let clearness = clamp(Math.abs(read.across) / config.DRIVE_CLEAR_ACROSS_FEET, 0, 1);
+    if (side === "left") {
+      clearness = clamp(read.across / config.DRIVE_CLEAR_ACROSS_FEET, 0, 1);
+    } else if (side === "right") {
+      clearness = clamp(-read.across / config.DRIVE_CLEAR_ACROSS_FEET, 0, 1);
+    }
+
+    let feet;
+    if (config.DRIVE_POST_ZONES.includes(fromZone)) {
+      feet = config.DRIVE_POST_BASE_FEET + config.DRIVE_POST_OFFSET_FEET * clearness;
+    } else if (beaten) {
+      feet = config.DRIVE_BEATEN_BASE_FEET + Math.min(-read.along, config.DRIVE_BEATEN_EXTRA_MAX_FEET);
+    } else {
+      feet = config.DRIVE_OFFSET_FEET * clearness - config.DRIVE_BLOCK_FEET * (1 - clearness);
+    }
+    feet += ratingFeet;
+    if (!config.DRIVE_POST_ZONES.includes(fromZone)) {
+      feet += getBurstFeet(handler, defenderPlayer, Math.hypot(zones[fromZone].x - zones[targetZone].x, zones[fromZone].y - zones[targetZone].y));
+    }
+    if (beaten && !config.DRIVE_POST_ZONES.includes(fromZone)) {
+      feet -= getStepFeet(defenderPlayer, true) * config.DRIVE_STEP_COST * config.DRIVE_RECOVER_SHARE;
+    }
+    const separation = clamp(feet, 0, config.DRIVE_MAX_FEET);
+    const stopChance = feet < 0 ? clamp(-feet / config.DRIVE_STOP_FEET, 0, config.DRIVE_STOP_MAX_CHANCE) : 0;
+
+    // The defender ends up behind the handler (on the way back to where the handler came from), the separation away.
+    const to = zones[targetZone];
+    const back = Math.hypot(from.x - to.x, from.y - to.y);
+    const backX = back === 0 ? 0 : (from.x - to.x) / back;
+    const backY = back === 0 ? 1 : (from.y - to.y) / back;
+    steps.push({
+      fromZone,
+      targetZone,
+      side,
+      beaten,
+      separation,
+      stopChance,
+      defenderPoint: { x: to.x + backX * separation, y: to.y + backY * separation },
+    });
+  }
+  return steps;
+}
+
+// The defenders with the handler's defender pushed sideways by this many feet (side -1 is toward smaller x, 1 toward larger x).
+// An isolation that works leaves the defender off balance, so the next drive reads an offset.
+export function offsetDefender(defenders, handlerId, feet, side) {
+  return defenders.map(function (defender) {
+    return defender.manId === handlerId ? { ...defender, x: defender.x + side * feet } : defender;
+  });
+}
+
+// The chance that the handler sees a lane (each lane in turn, best first), from his onBallIQ (his decision making).
+export function getReadChance(handler) {
+  const iq = handler.onBallIQ === undefined ? config.DRIVE_READ_REFERENCE_RATING : handler.onBallIQ;
+  const chance = config.DRIVE_READ_BASE_CHANCE + (iq - config.DRIVE_READ_REFERENCE_RATING) * config.DRIVE_READ_PER_RATING;
+  return clamp(chance, config.DRIVE_READ_MIN_CHANCE, config.DRIVE_READ_MAX_CHANCE);
 }
 
 // A copy of the context with the handler on the other end of the drive step and his defender where the step left him.

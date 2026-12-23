@@ -1,7 +1,8 @@
 // The default defense: man-to-man. Each defender stands in the zone of the player he guards.
 // A defender whose man is a poor shooter standing on the three-point line sags off him
 // toward the basket (the zone in SAG_ZONES). The ball handler is never sagged off.
-// A defensive scheme will be able to override these later.
+// Every defender away from the ball also stands in the gap: a few feet from his man toward the rim, deeper the farther
+// his man is from the ball (see GAP_FEET_BY_ZONE_DISTANCE). A defensive scheme will be able to override these later.
 
 // A man with a three-point rating below this has his defender sag.
 export const SAG_THREE_POINT_BELOW = 50;
@@ -37,3 +38,17 @@ export const FEET_PER_LATERAL_QUICKNESS_RATING = 0.05;
 export const DEFENDER_OFF_MAN_FEET = 2;
 export const DEFENDER_SAG_TEXT = "defender sagging off";
 export const DEFENDER_CLOSING_TEXT = "defender closing in";
+
+// The gap. A defender whose man is not the ball handler stands this many feet from his man toward the rim, by how many
+// zones his man is from the ball (0 to 4, see zoneMap.js): next to the ball he is tight, far from it he sits in the paint's edge.
+// A defender who sags (SAG_ZONES) goes to the sag zone instead.
+export const GAP_FEET_BY_ZONE_DISTANCE = { 0: 0, 1: 1, 2: 3, 3: 5, 4: 6 };
+// A better shooter gets a shallower gap and a worse one a deeper one: the depth is multiplied by
+// 1 minus GAP_PER_SHOOTER_RATING for each three-point point above the reference rating (kept between the min and max factor).
+export const GAP_SHOOTER_REFERENCE_RATING = 60;
+export const GAP_PER_SHOOTER_RATING = 0.02;
+export const GAP_MIN_FACTOR = 0.3;
+export const GAP_MAX_FACTOR = 1.3;
+// A defender never gap-shades closer than this to the rim.
+export const GAP_MIN_FEET_FROM_RIM = 2;
+export const DEFENDER_GAP_TEXT = "defender in the gap";

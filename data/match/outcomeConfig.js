@@ -18,7 +18,7 @@ export const shotPoints = { three: 3, mid: 2, rim: 2, post: 2 };
 // The chance to make a shot with a stat at the lowest rating (25) and the highest (99), with no defender
 // and no other effect. The chance moves in a straight line between them.
 export const shotChanceRange = {
-  three: { atMinRating: 0.2, atMaxRating: 0.47 },
+  three: { atMinRating: 0.25, atMaxRating: 0.54 },
   mid: { atMinRating: 0.32, atMaxRating: 0.58 },
   rim: { atMinRating: 0.42, atMaxRating: 0.8 },
   post: { atMinRating: 0.4, atMaxRating: 0.68 },
@@ -27,21 +27,21 @@ export const shotChanceRange = {
 // How open the shooter is. The defender's distance in feet, from 0 (on him) to OPEN_DISTANCE_FEET (open).
 // A contested shot loses CONTEST_PENALTY, a fully open one gains OPEN_BONUS, in a straight line between.
 export const OPEN_DISTANCE_FEET = 6;
-export const CONTEST_PENALTY = { three: 0.07, mid: 0.07, rim: 0.12, post: 0.08 };
+// Ola: a contest costs a three more than any two-point shot, so a three is the shot a defender hurts most.
+export const CONTEST_PENALTY = { three: 0.11, mid: 0.06, rim: 0.1, post: 0.07 };
 export const OPEN_BONUS = { three: 0.04, mid: 0.03, rim: 0.03, post: 0.02 };
 
 // The defender's quality. Each rating point above or below DEFENDER_REFERENCE_RATING changes the shooter's chance
-// by this much, scaled by how contested the shot is. Three and mid use perimeterDefense, rim and post use interiorDefense.
+// by this much, scaled by how contested the shot is. Three and mid use perimeterDefense, rim uses rimProtection and post uses postDefense.
 // defensiveIQ is a smaller extra on top.
 export const DEFENDER_REFERENCE_RATING = 60;
 export const DEFENDER_CHANCE_PER_RATING = 0.0014;
 export const DEFENSIVE_IQ_CHANCE_PER_RATING = 0.0005;
 
-// A better shotIQ than the reference gives a better chance on every shot, a worse one a worse chance.
-export const SHOT_IQ_REFERENCE_RATING = 60;
-export const SHOT_IQ_CHANCE_PER_RATING = 0.0006;
+// onBallIQ is decision making only (Ola): it has no effect on the chance of a shot. This is the reference rating for the pick and the drive read.
+export const ON_BALL_IQ_REFERENCE_RATING = 60;
 
-// Rim protection. The best interiorDefense among defenders standing within RIM_PROTECT_RADIUS_FEET of the rim
+// Rim protection. The best rimProtection among defenders standing within RIM_PROTECT_RADIUS_FEET of the rim
 // lowers the chance of a rim or post shot, up to RIM_PROTECT_MAX at the top rating. An empty paint (a stretch big
 // pulled his defender out) means no protection.
 export const RIM_PROTECT_RADIUS_FEET = 9;
@@ -58,8 +58,9 @@ export const STRENGTH_CONTACT_PER_RATING = 0.012;
 export const STRENGTH_CONTACT_MIN = 0.3;
 export const STRENGTH_CONTACT_MAX = 1.4;
 
-// A shot taken when the clock is almost out is harder.
-export const LATE_CLOCK_PENALTY = 0.05;
+// A shot taken on the last action of the possession is harder because there is no time to make room: his defender is this
+// many feet closer (Ola: instead of a flat penalty). First guess.
+export const LATE_CLOCK_CLOSER_FEET = 2;
 
 // Cards in the loadout. A passive card gives a bonus on a matching shot, up to the amount at the card's top fit.
 // when: "caught" the shooter has just received a pass. "afterPickAndRoll" it came out of a pick and roll.
@@ -71,17 +72,22 @@ export const passiveBonuses = {
   roller: { kinds: ["rim"], bonus: 0.1, needs: ["caught", "afterPickAndRoll"] },
   // zones: the bonus only counts for a shot from one of these zones. Corner threes are about 3 points better than
   // other threes in the real data (38.6% against 35.2%), so this card is worth about as much as that gap at its top fit.
+  // scaleBy "contest": the bonus counts in proportion to how contested the shot is (a contested shooter loses less to a defender).
+  contestedShooter: { kinds: ["three", "mid"], bonus: 0.06, needs: [], scaleBy: "contest" },
+  transitionRunner: { kinds: ["rim", "mid", "three"], bonus: 0.05, needs: ["transition"] },
   cornerSpecialist: { kinds: ["three"], bonus: 0.04, needs: ["caught"], zones: ["cornerLeft", "cornerRight"] },
 };
-// transitionRunner has no effect yet, there is no transition. screener is used by the pick and roll below.
+// transitionRunner works in a transition possession (situation.transition). screener is used by the pick and roll below.
 
 // On-ball cards. Each gives the ball handler separation from his defender, in feet.
 // The size is the card's feet at the top of its stat mix, scaled by the mix minus the defender's perimeterDefense (isolation,
-// pick and roll) or interiorDefense (low post). Separation never goes below 0 feet.
+// pick and roll) or postDefense (low post and high post). Separation never goes below 0 feet.
 export const ISOLATION = { maxFeet: 5, turnoverChance: 0.06 };
 // navigationReference and navigationFeetPerRating: the screen takes the handler's defender off him by the feet above. His screenNavigation
 // above the reference takes navigationFeetPerRating feet off for each point (below it, adds feet).
-export const PICK_AND_ROLL = { maxFeet: 5, rollerFeet: 4, turnoverChance: 0.055, screenerBonusFeet: 1.5, navigationReference: 55, navigationFeetPerRating: 0.08 };
+// A screen needs the screener in a zone that touches the handler's: at most maxScreenerDistanceFeet between the two zones (the top
+// and a wing are 18 feet apart, a wing and the corner 19). First guess.
+export const PICK_AND_ROLL = { maxScreenerDistanceFeet: 18.5, maxFeet: 5, rollerFeet: 4, turnoverChance: 0.055, screenerBonusFeet: 1.5, navigationReference: 55, navigationFeetPerRating: 0.08 };
 export const LOW_POST = { maxFeet: 4, turnoverChance: 0.05 };
 // The high post card. The hub gives himself separation like the low post, but less (a face-up from the high post is a mid-range
 // shot). Or he finds the best cutter on his team: the cutter gets cutterFeet at the top of his card fit, and a cut ends in a rim shot.
@@ -104,7 +110,11 @@ export const PASS_MAX_CHANCE = 0.995;
 
 // Fouls. The chance of a shooting foul by kind, when the shot is open. A contested shot is multiplied by up to CONTEST_FOUL_MULTIPLIER.
 // A foul gives free throws (2, or 3 on a three-point shot, or 1 if the shot went in).
-export const FOUL_CHANCE = { three: 0.03, mid: 0.06, rim: 0.17, post: 0.13 };
+// Ola: a three draws the fewest fouls, then the mid-range shot, then the post shot, then the rim.
+export const FOUL_CHANCE = { three: 0.03, mid: 0.06, post: 0.17, rim: 0.2 };
+// A pull-up (a shot off the dribble, not after a catch) loses this much chance at offTheDribble 25, nothing at 99.
+// Ola: a pull-up mid-range shot is easier to hit than a pull-up three. Rim and post shots have no pull-up penalty.
+export const PULL_UP_PENALTY = { three: 0.06, mid: 0.02 };
 export const CONTEST_FOUL_MULTIPLIER = 1.6;
 
 // Free throw chance, from the shooter's average of threePoint and midRange.
@@ -131,6 +141,21 @@ export const REBOUND_LANDING_RADIUS_FEET = { rim: 5, post: 6, mid: 12, three: 20
 export const REBOUND_BOX_OUT_MAX = 0.5;
 export const REBOUND_BOX_OUT_FULL_FEET = 6;
 export const REBOUND_BOX_OUT_PER_STRENGTH = 0.01;
+
+// The offensive rebound is a gamble (Ola). Each offensive player chooses to crash the boards or to retreat. A player who retreats keeps
+// REBOUND_RETREAT_FACTOR of his rebound weight, and when the other team gets the rebound he is back on defense (his position is moved
+// REBOUND_RETREAT_BACK_FEET toward the basket he defends, which the transition reads), and each crasher makes a fast break more likely
+// (TRANSITION_AFTER_DEFENSIVE_REBOUND_PER_CRASHER in gameConfig.js). He crashes when the offensive rebound he adds (worth
+// REBOUND_PUTBACK_VALUE_POINTS) is worth more than the fast break he allows (a transition is worth REBOUND_BREAK_VALUE_POINTS extra
+// points to the other team). He sees the difference with noise that shrinks with his defensiveIQ (what is at risk is the defense). First guesses.
+export const REBOUND_RETREAT_FACTOR = 0.15;
+export const REBOUND_RETREAT_BACK_FEET = 30;
+export const REBOUND_PUTBACK_VALUE_POINTS = 1;
+export const REBOUND_BREAK_VALUE_POINTS = 0.3;
+export const REBOUND_CRASH_NOISE_BASE = 0.02;
+export const REBOUND_CRASH_NOISE_PER_IQ = 0.0006;
+export const REBOUND_CRASH_NOISE_MIN = 0.002;
+export const REBOUND_CRASH_IQ_REFERENCE_RATING = 55;
 // The offense's weights are multiplied by this before the share is taken. It is tuned so that an average offense gets
 // about OFFENSIVE_REBOUND_TARGET of the misses (real NBA about 0.22 to 0.28).
 export const REBOUND_OFFENSE_MULTIPLIER = 0.36;
@@ -138,14 +163,96 @@ export const OFFENSIVE_REBOUND_TARGET = 0.26;
 // The chance of an offensive rebound never goes outside these.
 export const OFFENSIVE_REBOUND_MIN = 0.1;
 export const OFFENSIVE_REBOUND_MAX = 0.5;
-// After an offensive rebound the shot clock is partly reset: this many actions are left.
-export const ACTIONS_AFTER_OFFENSIVE_REBOUND = 3;
+// After an offensive rebound the shot clock is reset to 14 seconds, and about 2 seconds go in controlling the rebound (Ola): 12 seconds,
+// this many actions of 3 seconds.
+export const ACTIONS_AFTER_OFFENSIVE_REBOUND = 4;
 
 // The auto-picker. It scores every option by expected points and picks with a softmax, so a slightly worse option is
 // still chosen sometimes. A higher temperature means more random choices.
 export const PICK_TEMPERATURE = 0.12;
+// On-ball IQ (Ola): the handler's onBallIQ sets how well he picks. His temperature is PICK_TEMPERATURE times
+// exp(-(onBallIQ - ON_BALL_IQ_REFERENCE_RATING) * PICK_TEMPERATURE_PER_ON_BALL_IQ), kept between the min and max factor. A high onBallIQ
+// takes the best option nearly every time, a low one often takes a worse one (a bad shot, a missed pass).
+export const PICK_TEMPERATURE_PER_ON_BALL_IQ = 0.02;
+export const PICK_TEMPERATURE_MIN_FACTOR = 0.3;
+export const PICK_TEMPERATURE_MAX_FACTOR = 3;
 // Each pass is worth this much of the shot it leads to (a pass takes time and can be lost).
 export const PASS_VALUE_FACTOR = 0.97;
 
 // How many actions (a pass, a card, a shot) fit in one possession. The last one has to be a shot.
-export const ACTIONS_PER_POSSESSION = 7;
+export const ACTIONS_PER_POSSESSION = 8;
+
+// Steals. A defender's hands (on the dribble) or passingLanes (on a pass) rating makes the offense's turnovers more or less likely: his factor is 1 at STEAL_REFERENCE_RATING,
+// STEAL_FACTOR_PER_RATING more for each point above it (less below), kept between the min and max.
+// Hands multiply the handler's chance of losing the ball on a dribble action (his own defender). Passing lanes multiply the chance a
+// pass is not completed (the better of the passer's defender and the receiver's defender).
+export const STEAL_REFERENCE_RATING = 55;
+export const STEAL_FACTOR_PER_RATING = 0.012;
+export const STEAL_MIN_FACTOR = 0.5;
+export const STEAL_MAX_FACTOR = 1.6;
+
+// Blocks (Ola: a shot at the rim should be blocked more often than other shots). A defender within BLOCK_REACH_FEET (by kind of shot, longest at the rim) of the shooter
+// can block the shot (the reach is longest at the rim, where a defender comes over from the paint): his chance is BLOCK_CHANCE (by kind of shot) when he is right on the shooter, fading to nothing at the reach,
+// times his block rating over BLOCK_REFERENCE_RATING (between the min and max factor). All defenders in reach count, a helper too.
+// A blocked shot is a miss with no foul, and the rebound is contested as usual. First guesses, to tune in the harness.
+export const BLOCK_CHANCE = { three: 0.012, mid: 0.04, post: 0.07, rim: 0.15 };
+export const BLOCK_REACH_FEET = { three: 4, mid: 4, post: 4, rim: 8 };
+export const BLOCK_REFERENCE_RATING = 55;
+export const BLOCK_MIN_FACTOR = 0.3;
+export const BLOCK_MAX_FACTOR = 2;
+
+// A turnover is credited as a steal to a defender (the better his steal factor, the likelier it is him) with this chance.
+// The rest are plain mistakes: a bad pass, a travel, a lost handle.
+export const TURNOVER_STEAL_SHARE = 0.55;
+
+// Transition (a fast break): see transitionConfig.js.
+
+// A posterizer is flavor for now (no effect on the numbers): a made rim shot by a player with at least POSTERIZER_MIN_DUNK dunk
+// with a defender within POSTERIZER_MAX_DISTANCE_FEET of him. The log says he dunked over that defender. (Ola: "Y dunks on Z".)
+export const POSTERIZER_MIN_DUNK = 75;
+export const POSTERIZER_MAX_DISTANCE_FEET = 3;
+
+// How much the coach wants the team to crash the offensive boards (Ola), the other side of limiting the opponent's transitions. The
+// setting scales how much a player values the offensive rebound he adds against the fast break he allows: "all" sends everyone,
+// "more" and "less" lean one way, "normal" leaves it to the players, "getBack" keeps almost everyone back (a player still crashes when it is clearly worth it, like
+// a switching "lastResort"). First guesses.
+export const CRASHING_LEVELS = { all: Infinity, more: 2.5, normal: 1, less: 0.4, getBack: 0.1 };
+export const DEFAULT_CRASHING = "normal";
+
+// The other side of the same gamble (Ola: pushing the transition is the opposite lever): a defender can leak out to run instead of going
+// for the defensive rebound. A leaker keeps REBOUND_LEAK_FACTOR of his rebound weight and, when his team gets the rebound, is
+// REBOUND_LEAK_AHEAD_FEET farther up the court in the position record the transition reads, and the chance of a transition grows
+// (TRANSITION_AFTER_DEFENSIVE_REBOUND_PER_LEAKER in gameConfig.js). The coach's pushing setting scales how much the fast break is worth
+// to the defender against the rebound he gives up: "allOut" sends everyone, "more" and "less" lean one way, "normal" leaves it to the
+// players, "boxOut" keeps almost everyone on the boards (a player still leaks when it is clearly worth it). First guesses.
+export const REBOUND_LEAK_FACTOR = 0.15;
+export const REBOUND_LEAK_AHEAD_FEET = 20;
+export const PUSHING_LEVELS = { allOut: Infinity, more: 2.5, normal: 1, less: 0.4, boxOut: 0.1 };
+export const DEFAULT_PUSHING = "normal";
+
+// The outlet pass. A leaker only helps if the player who gets the rebound can pass him the ball. The chance of that is
+// OUTLET_BASE_CHANCE, plus OUTLET_CHANCE_PER_RATING for each point of the rebounder's passing above PASS_REFERENCE_RATING, minus
+// OUTLET_PENALTY_PER_CRASHER for each offensive player who crashed (the more players around the rebounder, the harder it is to
+// get the ball out). If the outlet fails the break is gone (the team just sets up). A leaker's break is worth this chance.
+export const OUTLET_BASE_CHANCE = 0.9;
+export const OUTLET_CHANCE_PER_RATING = 0.006;
+export const OUTLET_PENALTY_PER_CRASHER = 0.04;
+export const OUTLET_MIN_CHANCE = 0.2;
+export const OUTLET_MAX_CHANCE = 0.98;
+// A failed outlet is a turnover (picked off, the offense has the ball again with the short clock) with this chance; otherwise the
+// rebounder just holds the ball. A leaker's decision counts the cost of that turnover in points.
+export const OUTLET_TURNOVER_SHARE = 0.25;
+export const OUTLET_TURNOVER_COST_POINTS = 0.3;
+
+// The double team on the low post (Ola). A second defender leaves his man and comes to the post player. maxFeet: how far from the
+// post player he can come from. feetShare: the share of the post player's separation he keeps against the double (the doubler is also
+// a helper, so he makes the shot harder, see HELP_CONTEST_MAX). extraTurnover: added to the post player's turnover chance. The
+// doubler's own man is left open, and the post player can pass to him. The defense doubles when it lowers what the offense gets by
+// more than threshold points, as well as the defensiveIQ of the two defenders lets them see (see scheme.postDouble in schemes.js).
+export const DOUBLE_TEAM = { maxFeet: 22, feetShare: 0.5, extraTurnover: 0.06, threshold: 0.03 };
+
+// The off-screen shooter card (Ola): a passive card that makes his catch more open (he comes off a screen) by taking his defender
+// off him: maxFeet at the top of the card, plus screenerFeet at the top of the screener card of the best teammate whose zone touches his
+// (a screener on the floor adds to the distance between the shooter and his defender, as on a pick and roll), less what the defender's
+// screenNavigation gets him through. This comes on top of the shot bonus in passiveBonuses. It counts when he catches a pass. First guesses.
+export const OFF_SCREEN_SHOOTER = { maxFeet: 2, screenerFeet: 1.5 };

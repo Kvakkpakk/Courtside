@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <title>Game</title>
+  </head>
+  <body>
+    <header class="top-bar">
+      <p class="site-title">COURTSIDE</p>
+      <nav aria-label="Page navigation">
+        <a class="top-bar__link" href="./index.html">Main menu</a>
+        <a class="top-bar__link" href="./match.html">Possession</a>
+      </nav>
+    </header>
+    <main>
+      <h1>Game</h1>
+      <p id="game-message" class="match-message" hidden></p>
+
+      <div id="game-content" hidden>
+        <form id="game-setup" class="game-setup">
+          <label class="match-field">
+            <span>Home team</span>
+            <select id="home-select"></select>
+          </label>
+          <label class="match-field">
+            <span>Away team</span>
+            <select id="away-select"></select>
+          </label>
+          <label class="match-field">
+            <span>Seed</span>
+            <input id="seed-input" type="number" value="1" min="0" />
+          </label>
+          <label class="match-field">
+            <span>How do you play</span>
+            <select id="mode-select">
+              <option value="sim">Full sim (watch the replay)</option>
+              <option value="lock">Lock to a player</option>
+              <option value="team">Whole team</option>
+            </select>
+          </label>
+          <label class="match-field" id="side-field" hidden>
+            <span>Your team</span>
+            <select id="side-select">
+              <option value="home">Home team</option>
+              <option value="away">Away team</option>
+            </select>
+          </label>
+          <label class="match-field" id="player-field" hidden>
+            <span>Your player</span>
+            <select id="player-select"></select>
+          </label>
+          <button class="match-button" type="submit">Play game</button>
+        </form>
+
+        <details class="game-settings" id="controls-settings">
+          <summary>Controls</summary>
+          <p class="game-settings__note">Shortcut keys for the options of a call. A pass has one key per slot of your lineup (slot 1 is the first player of the lineup).</p>
+          <label class="game-settings__check"><input id="confirm-check" type="checkbox" /> Confirm a call before it counts (press Enter, or the Confirm button)</label>
+          <label class="game-settings__check"><input id="undo-check" type="checkbox" /> Show an undo button for the last call</label>
+          <div id="keys-grid" class="game-settings__keys"></div>
+          <p id="keys-message" class="game-settings__note"></p>
+          <button id="keys-reset" class="match-button match-button--secondary" type="button">Reset keys</button>
+        </details>
+
+        <section id="call-panel" class="call-panel" aria-live="polite" hidden>
+          <h2 id="call-title" class="call-panel__title"></h2>
+          <p id="call-text" class="call-panel__text"></p>
+          <div id="call-options" class="call-panel__options"></div>
+          <div class="call-panel__actions">
+            <button id="confirm-button" class="match-button" type="button" hidden>Confirm</button>
+            <button id="undo-button" class="match-button match-button--secondary" type="button" hidden>Undo last call</button>
+          </div>
+        </section>
+
+        <div id="game-view" hidden>
+          <section class="game-scoreboard" aria-label="Score">
+            <p id="home-name" class="game-scoreboard__team"></p>
+            <p class="game-scoreboard__score"><span id="score-text"></span><span id="period-text" class="game-scoreboard__period"></span></p>
+            <p id="away-name" class="game-scoreboard__team game-scoreboard__team--away"></p>
+          </section>
+
+          <div class="game-controls">
+            <button id="start-button" class="match-button" type="button">Start</button>
+            <button id="back-button" class="match-button" type="button">Back</button>
+            <button id="play-button" class="match-button" type="button">Play</button>
+            <button id="forward-button" class="match-button" type="button">Forward</button>
+            <button id="end-button" class="match-button" type="button">End</button>
+            <input id="position-slider" class="game-controls__slider" type="range" min="0" value="0" aria-label="Possession" />
+            <span id="position-text"></span>
+          </div>
+
+          <div id="game-teams" class="game-teams"></div>
+          <section id="game-detail" class="game-detail" hidden></section>
+
+          <h2 class="option-group__title">Play by play</h2>
+          <div id="game-log" class="game-log"></div>
+
+          <h2 class="option-group__title">Box score</h2>
+          <div id="game-box"></div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./js/pages/gameView.js"></script>
+  </body>
+</html>

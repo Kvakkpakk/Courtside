@@ -1,0 +1,71 @@
+// The controls of the game screen. Every number here can later move to a Settings screen.
+
+// Where the controls are kept in the browser.
+export const CONTROLS_STORAGE_KEY = "courtsideControls";
+
+// The shortcut key of every kind of option, the player can change them (the keys are per kind of option, so he learns them once).
+// A pass has one key per slot of his lineup (pass1 is the first player of the lineup, the point guard), so a key always passes
+// to the same slot.
+export const DEFAULT_KEYS = {
+  // The ball handler's pick
+  shoot: "s",
+  drive: "d",
+  isolation: "i",
+  pickAndRoll: "p",
+  lowPost: "l",
+  highPost: "h",
+  pass1: "1",
+  pass2: "2",
+  pass3: "3",
+  pass4: "4",
+  pass5: "5",
+  // Defense calls
+  stay: "s",
+  gamble: "g",
+  double: "d",
+  scheme: "q",
+  drop: "w",
+  hedge: "e",
+  switch: "r",
+  trap: "t",
+  box: "b",
+  leak: "l",
+};
+
+// The keys that must be different from each other, because they can be on the screen at the same time.
+export const KEY_GROUPS = [
+  ["shoot", "drive", "isolation", "pickAndRoll", "lowPost", "highPost", "pass1", "pass2", "pass3", "pass4", "pass5"],
+  ["stay", "gamble"],
+  ["stay", "double"],
+  ["scheme", "drop", "hedge", "switch", "trap"],
+  ["box", "leak"],
+];
+
+// Labels in the settings.
+export const KEY_LABELS = {
+  shoot: "Shoot",
+  drive: "Drive",
+  isolation: "Isolation",
+  pickAndRoll: "Pick and roll",
+  lowPost: "Low post",
+  highPost: "High post",
+  pass1: "Pass to slot 1",
+  pass2: "Pass to slot 2",
+  pass3: "Pass to slot 3",
+  pass4: "Pass to slot 4",
+  pass5: "Pass to slot 5",
+  stay: "Stay (no gamble, no double)",
+  gamble: "Gamble",
+  double: "Leave your man and double",
+  scheme: "Play the scheme",
+  drop: "Drop back",
+  hedge: "Hedge and recover",
+  switch: "Switch",
+  trap: "Trap the ball",
+  box: "Box out",
+  leak: "Leak out",
+};
+
+// Off by default (Ola): a confirm step before a call counts, and an undo for the last call (for misclicks).
+export const DEFAULT_CONFIRM = false;
+export const DEFAULT_UNDO = false;

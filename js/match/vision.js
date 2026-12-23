@@ -15,12 +15,28 @@ export function getRollLabel(roll) {
 
 // Returns true if a passer with this effective pass IQ can see someone this many zones away.
 // Defenders in the passing lane make far teammates harder to spot (laneDefenders is a weighted count).
-function canSeeDistance(effectiveIQ, distance, laneDefenders) {
+function getNeededIQ(distance, laneDefenders) {
   let neededIQ = MIN_IQ_BY_DISTANCE[distance];
   if (distance >= 2) {
     neededIQ += laneDefenders * LANE_VISION_PENALTY;
   }
-  return effectiveIQ >= neededIQ;
+  return neededIQ;
+}
+
+function canSeeDistance(effectiveIQ, distance, laneDefenders) {
+  return effectiveIQ >= getNeededIQ(distance, laneDefenders);
+}
+
+// The chance (0 to 1) that a passer sees a teammate, before the roll: the share of rolls that lift his pass IQ high enough.
+// passer: { id, passIQ, zone }, teammate: { id, zone }. Same rules as rollVision, so the two agree on average.
+export function getSeeChance(passer, teammate, defenders) {
+  const distance = getZoneDistance(passer.zone, teammate.zone);
+  const laneDefenders = getLaneDefenders(passer.zone, teammate.zone, defenders, passer.id, teammate.id);
+  const missing = getNeededIQ(distance, laneDefenders) - passer.passIQ;
+  if (missing <= 0) {
+    return 1;
+  }
+  return ROLL_BONUS_MAX <= 0 ? 0 : Math.max(0, 1 - missing / ROLL_BONUS_MAX);
 }
 
 // The vision roll when the user clicks Pass.

@@ -1,0 +1,136 @@
+import { zones } from "../../data/match/zones.js";
+import { playtypes } from "../../data/player/playtypes.js";
+import { getPassDifficultyLabel } from "./passDifficulty.js";
+import { getSeededRandom } from "./seededRandom.js";
+import { clamp } from "../shared/utils.js";
+import { OPENNESS_BANDS, READ_IQ_REFERENCE_RATING, READ_ERROR_AT_REFERENCE, READ_ERROR_FLOOR, READ_ERROR_HALF_RATINGS, READ_ERROR_MAX, OFFSET_SQUARE_FEET } from "../../data/match/readConfig.js";
+
+// What the player sees when the game stops for a call (see startPossession in possession.js). Only labels: never the expected value
+// of an option (Ola). The answer to a prompt is the index of the option in prompt.options.
+
+const SHOT_LABELS = { three: "Shoot a three", mid: "Shoot a mid-range jumper", rim: "Go up at the rim", post: "Shoot from the post" };
+
+// The offense's pick: the ball handler's options, in the order the engine lists them (options[i] is answered with i).
+export function getPickPrompt(context, options, distances) {
+  return {
+    kind: "pick",
+    side: "offense",
+    deciderId: context.handlerId,
+    handlerId: context.handlerId,
+    actionsLeft: context.actionsLeft,
+    options: options.map(function (option, index) {
+      return describeOption(context, option, index, distances);
+    }),
+  };
+}
+
+function describeOption(context, option, index, distances) {
+  const handlerId = context.handlerId;
+  if (option.type === "shoot") {
+    return { index, type: "shoot", label: SHOT_LABELS[option.kind] || "Shoot", shotKind: option.kind, openness: readOpenness(context, distances.shoot, "shoot-" + index) };
+  }
+  if (option.type === "pass") {
+    return { index, type: "pass", label: "Pass", receiverId: option.receiverId, difficulty: getPassDifficultyLabel(context.zoneOf[handlerId], context.zoneOf[option.receiverId], context.defenders, handlerId), openness: readOpenness(context, distances.pass[option.receiverId], "pass-" + index) };
+  }
+  if (option.type === "drive") {
+    return { index, type: "drive", label: "Drive", offset: readOffset(context, distances.offsetFeet, "drive-" + index) };
+  }
+  const label = playtypes[option.type] === undefined ? option.type : playtypes[option.type].label;
+  const described = { index, type: option.type, label };
+  if (option.screenerId !== undefined) {
+    described.screenerId = option.screenerId;
+  }
+  return described;
+}
+
+// A defender's yes or no call to gamble: on the ball handler, or in the passing lane of a pass.
+export function getGamblePrompt(where, handlerId, defenderId) {
+  return {
+    kind: "gamble",
+    where,
+    handlerId,
+    defenderId,
+    options: [
+      { index: 0, type: "stay", label: where === "ball" ? "Stay in front" : "Stay home" },
+      { index: 1, type: "gamble", label: where === "ball" ? "Gamble for the ball" : "Jump the passing lane" },
+    ],
+  };
+}
+
+// A defender who is not guarding the post player can leave his man and double him.
+export function getDoublePrompt(handlerId, defenderId) {
+  return {
+    kind: "double",
+    handlerId,
+    defenderId,
+    options: [
+      { index: 0, type: "stay", label: "Stay with your man" },
+      { index: 1, type: "double", label: "Leave your man and double" },
+    ],
+  };
+}
+
+// The coverage of a screen on the ball (option 0 leaves it to the scheme). COVERAGE_SCHEMES[index] is the scheme whose
+// pick-and-roll numbers it uses.
+export const COVERAGE_SCHEMES = [undefined, "drop", "hedge", "switch", "trap"];
+
+export function getCoveragePrompt(handlerId, screenerId, defenderId) {
+  return {
+    kind: "coverage",
+    handlerId,
+    screenerId,
+    defenderId,
+    options: [
+      { index: 0, type: "scheme", label: "Play the scheme" },
+      { index: 1, type: "drop", label: "Drop back" },
+      { index: 2, type: "hedge", label: "Hedge and recover" },
+      { index: 3, type: "switch", label: "Switch" },
+      { index: 4, type: "trap", label: "Trap the ball" },
+    ],
+  };
+}
+
+// The chance the handler misreads something, from his onBallIQ.
+function getReadError(context) {
+  const handler = context.offense.playersById[context.handlerId];
+  const iq = handler.onBallIQ === undefined ? READ_IQ_REFERENCE_RATING : handler.onBallIQ;
+  return clamp(READ_ERROR_FLOOR + (READ_ERROR_AT_REFERENCE - READ_ERROR_FLOOR) * Math.pow(2, -(iq - READ_IQ_REFERENCE_RATING) / READ_ERROR_HALF_RATINGS), READ_ERROR_FLOOR, READ_ERROR_MAX);
+}
+
+// How open the handler reads a shot or a catch: the true band, or the band next to it with the chance set by his onBallIQ.
+export function readOpenness(context, feet, key) {
+  let band = OPENNESS_BANDS.findIndex(function (entry) {
+    return feet < entry.maxFeet;
+  });
+  if (getSeededRandom(context.visionSeed, "read", context.actionsLeft, key) < getReadError(context)) {
+    band += getSeededRandom(context.visionSeed, "readSide", context.actionsLeft, key) < 0.5 ? -1 : 1;
+    band = clamp(band, 0, OPENNESS_BANDS.length - 1);
+  }
+  return OPENNESS_BANDS[band].label;
+}
+
+// A defender's call on a shot: box out, or leak out to run (see the leak decision in rebound.js). Option 1 is leak out.
+export function getReboundPrompt(defenderId) {
+  return {
+    kind: "rebound",
+    defenderId,
+    options: [
+      { index: 0, type: "box", label: "Box out" },
+      { index: 1, type: "leak", label: "Leak out" },
+    ],
+  };
+}
+
+// Where the handler reads his defender: "Square", "Shaded left" or "Shaded right". The handler with a low onBallIQ misjudges the offset.
+export function readOffset(context, offsetFeet, key) {
+  let side = Math.abs(offsetFeet) < OFFSET_SQUARE_FEET ? 0 : offsetFeet < 0 ? -1 : 1;
+  if (getSeededRandom(context.visionSeed, "read", context.actionsLeft, key) < getReadError(context)) {
+    const pick = getSeededRandom(context.visionSeed, "readSide", context.actionsLeft, key);
+    if (side === 0) {
+      side = pick < 0.5 ? -1 : 1;
+    } else {
+      side = pick < 0.5 ? 0 : -side;
+    }
+  }
+  return side === 0 ? "Square" : side < 0 ? "Shaded left" : "Shaded right";
+}

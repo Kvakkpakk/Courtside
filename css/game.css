@@ -1,0 +1,276 @@
+/* The game screen: a whole simulated game, replayed possession by possession. */
+.game-setup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: end;
+  margin-bottom: var(--space-lg);
+}
+
+.game-scoreboard {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  background: var(--color-custom-surface);
+  border-radius: var(--border-radius-sm);
+  margin-bottom: var(--space-md);
+}
+
+.game-scoreboard__team {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.game-scoreboard__team--away {
+  text-align: right;
+}
+
+.game-scoreboard__score {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  text-align: center;
+}
+
+.game-scoreboard__period {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: center;
+}
+
+.game-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  margin-bottom: var(--space-lg);
+}
+
+.game-controls__slider {
+  flex: 1 1 14rem;
+}
+
+.game-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.game-team__title {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.game-team__note {
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.game-player {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 6rem;
+  gap: var(--space-sm);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--color-custom-surface);
+  color: inherit;
+  border: 2px solid transparent;
+  border-radius: var(--border-radius-sm);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  margin-bottom: var(--space-xs);
+}
+
+.game-player--bench {
+  opacity: 0.65;
+}
+
+.game-player--selected {
+  border-color: var(--color-custom-accent);
+}
+
+.game-bar {
+  display: block;
+  height: 0.6rem;
+  background: color-mix(in srgb, var(--color-custom-text) 15%, transparent);
+  border-radius: 0.3rem;
+  overflow: hidden;
+}
+
+.game-bar__fill {
+  display: block;
+  height: 100%;
+}
+
+.game-bar__fill--green {
+  background: var(--color-zone-three);
+}
+
+.game-bar__fill--yellow {
+  background: var(--color-custom-accent);
+}
+
+.game-bar__fill--red {
+  background: var(--color-zone-inside);
+}
+
+.game-detail {
+  padding: var(--space-md);
+  background: var(--color-custom-surface);
+  border-radius: var(--border-radius-sm);
+  margin-bottom: var(--space-lg);
+}
+
+.game-detail__title {
+  font-size: var(--text-lg);
+  font-weight: 800;
+  margin-bottom: var(--space-sm);
+}
+
+.game-detail__cards {
+  margin-bottom: var(--space-sm);
+}
+
+.game-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--text-sm);
+}
+
+.game-table th,
+.game-table td {
+  padding: 0.2rem 0.4rem;
+  text-align: right;
+}
+
+.game-table th:first-child,
+.game-table td:first-child {
+  text-align: left;
+}
+
+.game-table__edge {
+  font-weight: 800;
+}
+
+.game-log {
+  max-height: 24rem;
+  overflow-y: auto;
+  padding: var(--space-md);
+  background: var(--color-custom-surface);
+  border-radius: var(--border-radius-sm);
+  margin-bottom: var(--space-lg);
+  font-size: var(--text-sm);
+}
+
+.game-log__period {
+  font-weight: 800;
+  margin-top: var(--space-sm);
+}
+
+.game-log__score {
+  display: inline-block;
+  min-width: 4.5rem;
+  opacity: 0.7;
+}
+
+.game-detail .game-table {
+  max-width: 34rem;
+}
+
+.game-table__total td {
+  font-weight: 800;
+  border-top: 1px solid currentColor;
+}
+
+/* The game with a human in it: the call that waits, and the controls. */
+.game-settings {
+  margin-bottom: var(--space-lg);
+}
+
+.game-settings summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.game-settings__note {
+  font-size: var(--text-sm);
+  margin: var(--space-sm) 0;
+}
+
+.game-settings__check {
+  display: block;
+  margin: var(--space-sm) 0;
+}
+
+.game-settings__keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0;
+}
+
+.game-settings__key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.game-settings__key input {
+  width: 2.5rem;
+  text-align: center;
+}
+
+.call-panel {
+  padding: var(--space-md);
+  background: var(--color-custom-surface);
+  border-radius: var(--border-radius-sm);
+  margin-bottom: var(--space-md);
+}
+
+.call-panel__title {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.call-panel__text {
+  margin: var(--space-sm) 0;
+}
+
+.call-panel__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.call-panel__option {
+  text-align: left;
+}
+
+.call-panel__option--chosen {
+  outline: 3px solid currentColor;
+}
+
+.call-panel__key {
+  display: inline-block;
+  min-width: 1.5rem;
+  margin-right: var(--space-xs);
+  font-weight: 800;
+  text-align: center;
+}
+
+.call-panel__detail {
+  display: block;
+  font-size: var(--text-sm);
+}
+
+.call-panel__actions {
+  display: flex;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}

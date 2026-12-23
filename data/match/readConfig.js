@@ -1,0 +1,27 @@
+// What the handler reads of a shot or a pass (the labels in the player's pick prompt). First guesses, to tune.
+// Openness is described in bands by the feet between the shooter and his defender. The bands are set from what the engine produces
+// (measured on 300 possessions: 71% of the handler's own shots are within 0.5 feet of the defender, 42% of the catches, 77% of the
+// catches within 1.5 feet), not from the 6 feet at which a shot counts as fully open (OPEN_DISTANCE_FEET). The handler's onBallIQ decides how clearly he reads
+// it: the chance he reads the band next to the true one (one band too open or too tight) is READ_ERROR_AT_REFERENCE at the reference
+// rating, falling with a higher rating (but never below READ_ERROR_FLOOR) and rising with a lower one, up to READ_ERROR_MAX. The mistake is rolled
+// from the possession's own seed, so the same action reads the same way every time it is shown. Which pass receivers are listed at
+// all is the vision roll (pass IQ), see visionConfig.js.
+export const OPENNESS_BANDS = [
+  { maxFeet: 0.5, label: "Smothered" },
+  { maxFeet: 1.5, label: "Contested" },
+  { maxFeet: 3, label: "Open" },
+  { maxFeet: Infinity, label: "Wide open" },
+];
+export const READ_IQ_REFERENCE_RATING = 60;
+export const READ_ERROR_AT_REFERENCE = 0.15;
+// The misread chance never reaches zero (nobody is perfect, not even at 99). It falls from READ_ERROR_AT_REFERENCE at the reference
+// rating toward READ_ERROR_FLOOR, halving the distance above the floor for every READ_ERROR_HALF_RATINGS rating points.
+export const READ_ERROR_FLOOR = 0.05;
+export const READ_ERROR_HALF_RATINGS = 20;
+export const READ_ERROR_MAX = 0.45;
+
+// The offset of the handler's defender: how far to one side of the handler he stands (feet, negative is the left side of the court, like
+// the zones). Within OFFSET_SQUARE_FEET he is square, otherwise shaded to that side. A drive reads it (the lane he is beaten on).
+// The handler misjudges it with the same chance as the openness (above): a square defender is read as shaded to a side, a shaded one
+// as square or as shaded to the other side.
+export const OFFSET_SQUARE_FEET = 1.5;

@@ -3,6 +3,8 @@ import { SPEED_REFERENCE_RATING } from "../../data/match/defenseConfig.js";
 import { clamp } from "../shared/utils.js";
 import { getReboundRating } from "./outcomes.js";
 import * as config from "../../data/match/outcomeConfig.js";
+import { TRANSITION_AFTER_DEFENSIVE_REBOUND_PER_CRASHER, TRANSITION_AFTER_DEFENSIVE_REBOUND_PER_LEAKER } from "../../data/match/gameConfig.js";
+import { sampleNoise } from "./matchupChoice.js";
 
 const RIM = zones.rim;
 
@@ -38,8 +40,8 @@ function getBoxOutFactor(player, defenderPlayer, playerPoint, defenderPoint) {
 }
 
 // The contest for a missed shot. context has offense, defense, matchup, defenders (positions in feet) and rng.
-// Returns { chance, offenseWeights } where chance is the offense's chance of the rebound and offenseWeights is one
-// { id, weight } per offensive player (used to pick who got it).
+// Returns { chance, offenseWeights, defenseWeights } where chance is the offense's chance of the rebound and the weights are one
+// { id, weight } per player (used to pick who got it).
 export function getReboundContest(context, kind) {
   const landing = getLandingPoint(kind, context.rng);
 
@@ -60,12 +62,77 @@ export function getReboundContest(context, kind) {
   }
 
   let defenseTotal = 0;
+  const defenseWeights = [];
   for (const defender of context.defenders) {
     const player = context.matchup[defender.manId];
     const rating = getReboundRating(player, "defensiveRebounding") / 100;
-    defenseTotal += Math.pow(rating, config.REBOUND_RATING_POWER) * getCloseness(player, defender.x, defender.y, landing);
+    const weight = Math.pow(rating, config.REBOUND_RATING_POWER) * getCloseness(player, defender.x, defender.y, landing);
+    defenseWeights.push({ id: player.id, weight });
+    defenseTotal += weight;
+  }
+
+  // Crash or retreat, one player after the other (the ones before him have chosen). The shooter is among them.
+  const retreaters = [];
+  for (const entry of offenseWeights) {
+    const player = context.offense.playersById[entry.id];
+    const lost = entry.weight * (1 - config.REBOUND_RETREAT_FACTOR);
+    const chanceWith = offenseTotal / (offenseTotal + defenseTotal);
+    const chanceWithout = (offenseTotal - lost) / (offenseTotal - lost + defenseTotal);
+    const crashValue = (chanceWith - chanceWithout) * config.REBOUND_PUTBACK_VALUE_POINTS;
+    const retreatValue = (1 - chanceWithout) * TRANSITION_AFTER_DEFENSIVE_REBOUND_PER_CRASHER * config.REBOUND_BREAK_VALUE_POINTS;
+    const iq = player.defensiveIQ === undefined ? config.REBOUND_CRASH_IQ_REFERENCE_RATING : player.defensiveIQ;
+    const noise = Math.max(config.REBOUND_CRASH_NOISE_MIN, config.REBOUND_CRASH_NOISE_BASE - (iq - config.REBOUND_CRASH_IQ_REFERENCE_RATING) * config.REBOUND_CRASH_NOISE_PER_IQ);
+    const scale = config.CRASHING_LEVELS[context.offense.crashing === undefined ? config.DEFAULT_CRASHING : context.offense.crashing];
+    const crashes = scale === Infinity || (scale > 0 && crashValue * scale - retreatValue + sampleNoise(context.rng, noise) > 0);
+    if (!crashes) {
+      entry.weight *= config.REBOUND_RETREAT_FACTOR;
+      offenseTotal -= lost;
+      retreaters.push(entry.id);
+    }
+  }
+
+  // The defense: box out and go for the rebound, or leak out to run (the other side of the same gamble). A leaker keeps
+  // REBOUND_LEAK_FACTOR of his rebound weight and makes a fast break more likely if his team gets the rebound. He leaks when what
+  // the fast break he starts is worth (with the coach's pushing setting as a factor) is more than the rebound he gives up.
+  const leakers = [];
+  // What a leaker is worth depends on the rebounder getting the ball to him: the usual outlet chance, from the passing of the
+  // players likely to get the board.
+  const crashed = context.offense.assignment.length - retreaters.length;
+  const weightSum = defenseWeights.reduce(function (sum, entry) {
+    return sum + entry.weight;
+  }, 0);
+  const outletChance = weightSum > 0 ? defenseWeights.reduce(function (sum, entry) {
+    return sum + entry.weight * getOutletChance(context.defense.playersById[entry.id], crashed);
+  }, 0) / weightSum : config.OUTLET_BASE_CHANCE;
+  for (const entry of defenseWeights) {
+    const player = context.defense.playersById[entry.id];
+    const lost = entry.weight * (1 - config.REBOUND_LEAK_FACTOR);
+    const chanceWith = defenseTotal / (offenseTotal + defenseTotal);
+    const chanceWithout = (defenseTotal - lost) / (offenseTotal + defenseTotal - lost);
+    const boardValue = (chanceWith - chanceWithout) * config.REBOUND_PUTBACK_VALUE_POINTS;
+    const leakValue = chanceWithout * TRANSITION_AFTER_DEFENSIVE_REBOUND_PER_LEAKER * outletChance * config.REBOUND_BREAK_VALUE_POINTS;
+    // The risk of a picked-off outlet is not changed by the coach's setting (he only changes how much the break is worth).
+    const outletRisk = chanceWithout * (1 - outletChance) * config.OUTLET_TURNOVER_SHARE * config.OUTLET_TURNOVER_COST_POINTS;
+    const iq = player.defensiveIQ === undefined ? config.REBOUND_CRASH_IQ_REFERENCE_RATING : player.defensiveIQ;
+    const noise = Math.max(config.REBOUND_CRASH_NOISE_MIN, config.REBOUND_CRASH_NOISE_BASE - (iq - config.REBOUND_CRASH_IQ_REFERENCE_RATING) * config.REBOUND_CRASH_NOISE_PER_IQ);
+    const scale = config.PUSHING_LEVELS[context.defense.pushing === undefined ? config.DEFAULT_PUSHING : context.defense.pushing];
+    // A controlled defender's call (box out or leak out) replaces the engine's read.
+    const call = context.reboundCalls === undefined ? undefined : context.reboundCalls[entry.id];
+    const leaks = call !== undefined ? call === "leak" : scale === Infinity || (scale > 0 && leakValue * scale - outletRisk - boardValue + sampleNoise(context.rng, noise) > 0);
+    if (leaks) {
+      entry.weight *= config.REBOUND_LEAK_FACTOR;
+      defenseTotal -= lost;
+      leakers.push(entry.id);
+    }
   }
 
   const chance = clamp(offenseTotal / (offenseTotal + defenseTotal), config.OFFENSIVE_REBOUND_MIN, config.OFFENSIVE_REBOUND_MAX);
-  return { chance, offenseWeights };
+  return { chance, offenseWeights, defenseWeights, retreaters, leakers };
+}
+
+// The chance the rebounder gets the ball out to a leaker (see OUTLET_* in outcomeConfig.js).
+export function getOutletChance(passer, crashers) {
+  const passing = passer.passing === undefined ? config.PASS_REFERENCE_RATING : passer.passing;
+  const chance = config.OUTLET_BASE_CHANCE + (passing - config.PASS_REFERENCE_RATING) * config.OUTLET_CHANCE_PER_RATING - config.OUTLET_PENALTY_PER_CRASHER * crashers;
+  return clamp(chance, config.OUTLET_MIN_CHANCE, config.OUTLET_MAX_CHANCE);
 }

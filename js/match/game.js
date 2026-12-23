@@ -1,0 +1,375 @@
+import { createMatchTeam } from "./matchTeam.js";
+import { startPossession, chooseMatchup } from "./possession.js";
+import { getSeededRandom } from "./seededRandom.js";
+import { createEnergy, updateEnergy, recoverAtBreak, getTiredPlayer } from "./stamina.js";
+import { chooseSubstitutions, chooseScheme } from "./coach.js";
+import * as game from "../../data/match/gameConfig.js";
+import * as stamina from "../../data/match/staminaConfig.js";
+import { defaultSchemeId } from "../../data/match/schemes.js";
+import { MIN_RATING } from "../../data/player/playerConfig.js";
+import { POSTERIZER_SHAKEN } from "../../data/match/momentumConfig.js";
+import { STARTER_COUNT } from "../../data/league/teamConfig.js";
+
+// A whole game: four quarters of alternating possessions, with stamina and substitutions, and a log of everything that happened.
+// A game team is { name, roster, setId (or undefined for the best fit), schemeId, assignments }. assignments is the coach's defensive assignments,
+// { defenderId: offensive player id }: those pairs guard each other while both are on the floor, the defense chooses the rest.
+// switching is how much switching the coach allows on pick and rolls (lastResort, little, normal, much; see matchupConfig.js).
+// crashing is how much the coach wants the offensive boards crashed (all, more, normal, less, getBack; see outcomeConfig.js).
+// pushing is how much he wants the defense to leak out to run instead of going for the rebound (allOut, more, normal, less, boxOut). The first STARTER_COUNT players of the roster start.
+// The same seed gives the same game. Every possession rolls from its own seeded stream: (seed, possession number, roll number).
+
+function createSide(gameTeam) {
+  const roster = gameTeam.roster;
+  const playersById = {};
+  for (const player of roster) {
+    playersById[player.id] = player;
+  }
+  const lineup = roster.slice(0, STARTER_COUNT).map(function (player) {
+    return player.id;
+  });
+  const side = {
+    name: gameTeam.name,
+    roster,
+    playersById,
+    lineup,
+    setId: gameTeam.setId,
+    schemeId: gameTeam.schemeId === undefined ? defaultSchemeId : gameTeam.schemeId,
+    assignments: gameTeam.assignments === undefined ? {} : gameTeam.assignments,
+    switching: gameTeam.switching,
+    crashing: gameTeam.crashing,
+    pushing: gameTeam.pushing,
+    energy: createEnergy(roster),
+    stints: {},
+    shaken: {},
+    team: null,
+  };
+  rebuildTeam(side);
+  return side;
+}
+
+// The team on the court (real players). The set stays the one the team started with.
+function rebuildTeam(side) {
+  const players = side.lineup.map(function (id) {
+    return side.playersById[id];
+  });
+  side.team = createMatchTeam(players, side.setId);
+  side.setId = side.team.setId;
+  for (const id of side.lineup) {
+    if (side.stints[id] === undefined) {
+      side.stints[id] = 0;
+    }
+  }
+}
+
+// The team as it plays now: the same slots, with each player's ratings lowered by his tiredness.
+function getTiredTeam(side) {
+  const players = side.team.players.map(function (player) {
+    return getShakenPlayer(getTiredPlayer(player, side.energy[player.id]), side.shaken[player.id]);
+  });
+  const playersById = {};
+  for (const player of players) {
+    playersById[player.id] = player;
+  }
+  return { ...side.team, players, playersById, schemeId: side.schemeId, assignments: side.assignments, switching: side.switching, crashing: side.crashing, pushing: side.pushing };
+}
+
+// A player who was dunked on plays worse on defense for a few possessions (see data/match/momentumConfig.js). possessionsLeft: how many are left.
+function getShakenPlayer(player, possessionsLeft) {
+  if (possessionsLeft === undefined || possessionsLeft <= 0) {
+    return player;
+  }
+  const penalty = POSTERIZER_SHAKEN.shakenPenalty * possessionsLeft / POSTERIZER_SHAKEN.possessionsShaken;
+  const copy = { ...player };
+  for (const name of POSTERIZER_SHAKEN.shakenStats) {
+    if (copy[name] !== undefined) {
+      copy[name] = Math.max(MIN_RATING, copy[name] - penalty);
+    }
+  }
+  return copy;
+}
+
+// Who guards whom is set once for a pair of lineups and stays until someone subs (Ola). The key is both lineups, with the sets and schemes
+// the matchup is read in; the choice uses its own seeded rolls so the same game gives the same matchups.
+function getMatchupIds(offense, defense, seed, cache) {
+  const key = [offense.setId, offense.players.map(function (player) { return player.id; }).join(","), defense.players.map(function (player) { return player.id; }).join(","), JSON.stringify(defense.assignments === undefined ? {} : defense.assignments)].join("|");
+  if (cache[key] === undefined) {
+    cache[key] = chooseMatchup(offense, defense, createRng(seed, "matchup " + key));
+  }
+  return cache[key];
+}
+
+function createRng(seed, possessionNumber) {
+  let rolls = 0;
+  return function () {
+    rolls++;
+    return getSeededRandom(seed, possessionNumber, rolls);
+  };
+}
+
+function createBox(roster) {
+  const box = {};
+  for (const player of roster) {
+    box[player.id] = { points: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, assists: 0, oreb: 0, dreb: 0, steals: 0, blocks: 0, turnovers: 0, possessions: 0, plusMinus: 0 };
+  }
+  return box;
+}
+
+// Adds a possession's events to the box score.
+function addToBox(box, event) {
+  if (event.type === "shot") {
+    const line = box[event.playerId];
+    line.fga++;
+    if (event.kind === "three") {
+      line.tpa++;
+    }
+    if (event.made) {
+      line.fgm++;
+      line.points += event.points;
+      if (event.kind === "three") {
+        line.tpm++;
+      }
+    }
+    if (event.assistId !== null) {
+      box[event.assistId].assists++;
+    }
+  } else if (event.type === "freeThrows") {
+    const line = box[event.playerId];
+    line.fta += event.attempts;
+    line.ftm += event.made;
+    line.points += event.made;
+  } else if (event.type === "turnover") {
+    box[event.playerId].turnovers++;
+  } else if (event.type === "rebound") {
+    box[event.playerId][event.offensive ? "oreb" : "dreb"]++;
+  }
+}
+
+// Steals and blocks belong to the defending team's box.
+function addDefenseToBox(box, event) {
+  if (event.type === "turnover" && event.stealerId !== null) {
+    box[event.stealerId].steals++;
+  } else if (event.type === "shot" && event.blockerId !== null) {
+    box[event.blockerId].blocks++;
+  }
+}
+
+// Plays a game. teams: { home, away } (game teams). options.seed: a number or text. options.coachSchemes: false keeps every team in
+// the scheme it started with (for tests). Returns
+// { seed, score: { home, away }, periods: [{ home, away }], events, box: { home, away }, sides, possessions }.
+export function simulateGame(teams, options = {}) {
+  const run = playGame(teams, options);
+  let step = run.next();
+  while (!step.done) {
+    step = run.next(undefined);
+  }
+  return step.value;
+}
+
+// The same game as a generator, for a game with a human in it. It yields { prompt, side, possession, period, score, offenseKey, game } (game is the game so far, shaped like the result) when a call comes up for a
+// player the human controls, and the answer is the index of the chosen option (undefined leaves the call to the engine). It returns the
+// same result as simulateGame. options.control = { side: "home" or "away" (his team), mode: "lock" or "team", playerId (for lock) }:
+// lock asks him every call of that player (offense picks, defense calls), team asks him the first pick after the entry pass and the defense calls of the
+// ball handler's defender (see startPossession). Without options.control nothing is asked and the game is the plain one.
+export function* playGame(teams, options = {}) {
+  const seed = options.seed === undefined ? 1 : options.seed;
+  const sides = { home: createSide(teams.home), away: createSide(teams.away) };
+  const box = { home: createBox(sides.home.roster), away: createBox(sides.away.roster) };
+  const score = { home: 0, away: 0 };
+  const periods = [];
+  const events = [];
+  const tip = getSeededRandom(seed, "tip") < 0.5 ? "home" : "away";
+  const other = tip === "home" ? "away" : "home";
+  let possessionNumber = 0;
+  let transitionNext = null;
+  const matchupCache = {};
+  let previousPositions;
+  const snapshots = [];
+
+  // What the court looks like now: who plays, how tired they are and the defensive schemes. For replaying the game.
+  function takeSnapshot(label) {
+    const copy = function (key) {
+      return { lineup: [...sides[key].lineup], energy: { ...sides[key].energy }, schemeId: sides[key].schemeId, setId: sides[key].setId };
+    };
+    snapshots.push({ possession: possessionNumber, period: label, score: { ...score }, eventCount: events.length, home: copy("home"), away: copy("away") });
+  }
+  takeSnapshot("Q1");
+
+  function* playPeriod(label, possessionsPerTeam, firstTeam) {
+    const period = { label, home: 0, away: 0 };
+    let offenseKey = firstTeam;
+    for (let i = 0; i < possessionsPerTeam * 2; i++) {
+      possessionNumber++;
+      const defenseKey = offenseKey === "home" ? "away" : "home";
+      const offense = getTiredTeam(sides[offenseKey]);
+      const defense = getTiredTeam(sides[defenseKey]);
+      const possessionOptions = { starter: "value", transition: transitionNext === offenseKey, transitionFrom: previousPositions, matchupIds: getMatchupIds(offense, defense, seed, matchupCache) };
+      const controlled = getControlled(options.control, sides, offenseKey);
+      if (controlled !== undefined) {
+        possessionOptions.controlled = controlled;
+      }
+      const run = startPossession(offense, defense, createRng(seed, possessionNumber), possessionOptions);
+      let step = run.next();
+      while (step.prompt !== undefined) {
+        const answer = yield { prompt: step.prompt, side: options.control.side, possession: possessionNumber, period: label, score: { ...score }, offenseKey, game: { seed, score, periods, events, box, sides, snapshots, possessions: possessionNumber } };
+        step = run.next(answer);
+      }
+      const result = step.result;
+      transitionNext = getTransitionTeam(result, offenseKey, defenseKey, seed, possessionNumber);
+      previousPositions = result.positions;
+
+      const scored = result.points;
+      score[offenseKey] += scored;
+      period[offenseKey] += scored;
+      for (const event of result.events) {
+        // A dropped outlet is the defense's turnover and the offense's steal.
+        const outlet = event.type === "turnover" && event.defensive === true;
+        const offenseSide = (event.type === "rebound" && !event.offensive) || outlet ? defenseKey : offenseKey;
+        addToBox(box[offenseSide], event);
+        addDefenseToBox(box[outlet ? offenseKey : defenseKey], event);
+        events.push({ ...event, period: label, possession: possessionNumber, team: offenseSide, score: { ...score } });
+      }
+      // The possessions pass for the players who were shaken, and a dunk over a defender shakes him.
+      for (const key of ["home", "away"]) {
+        for (const id of Object.keys(sides[key].shaken)) {
+          sides[key].shaken[id]--;
+        }
+      }
+      for (const event of result.events) {
+        if (event.type === "shot" && event.posterized === true) {
+          sides[defenseKey].shaken[event.defenderId] = POSTERIZER_SHAKEN.possessionsShaken;
+        }
+      }
+      // Everyone on the court played this possession.
+      for (const key of ["home", "away"]) {
+        for (const id of sides[key].lineup) {
+          box[key][id].possessions++;
+          box[key][id].plusMinus += key === offenseKey ? scored : -scored;
+          sides[key].stints[id]++;
+        }
+      }
+      for (const key of ["home", "away"]) {
+        updateEnergy(sides[key].energy, sides[key].playersById, sides[key].lineup, result.events);
+      }
+      substitute(sides, events, label, possessionNumber, score);
+      takeSnapshot(label);
+      offenseKey = defenseKey;
+    }
+    periods.push(period);
+  }
+
+  for (let quarter = 1; quarter <= game.QUARTERS; quarter++) {
+    const first = quarter === 1 || quarter === game.QUARTERS ? tip : other;
+    yield* playPeriod("Q" + quarter, game.POSSESSIONS_PER_TEAM_PER_QUARTER, first);
+    if (quarter < game.QUARTERS) {
+      const amount = quarter === game.QUARTERS / 2 ? stamina.RECOVERY_HALFTIME : stamina.RECOVERY_QUARTER_BREAK;
+      for (const key of ["home", "away"]) {
+        recoverAtBreak(sides[key].energy, sides[key].playersById, amount);
+      }
+      substitute(sides, events, "Q" + quarter, possessionNumber, score);
+      if (options.coachSchemes !== false) {
+        chooseSchemes(sides, events, "Q" + quarter, possessionNumber, score);
+      }
+      takeSnapshot("Q" + quarter);
+    }
+  }
+  let overtime = 0;
+  while (score.home === score.away && overtime < game.MAX_OVERTIMES) {
+    overtime++;
+    yield* playPeriod("OT" + overtime, game.OVERTIME_POSSESSIONS_PER_TEAM, overtime % 2 === 1 ? other : tip);
+  }
+
+  return { seed, score, periods, events, box, sides, snapshots, possessions: possessionNumber };
+}
+
+// Who the human controls in this possession, in the form startPossession takes, or undefined. control: { side, mode, playerId }.
+function getControlled(control, sides, offenseKey) {
+  if (control === undefined) {
+    return undefined;
+  }
+  const mine = sides[control.side];
+  const ids = control.mode === "lock" ? new Set([control.playerId]) : new Set(mine.lineup);
+  if (offenseKey === control.side) {
+    return { offense: { ids, scope: control.mode === "lock" ? "all" : "first" } };
+  }
+  return { defense: { ids, mode: control.mode === "lock" ? "lock" : "team" } };
+}
+
+// The coaches' substitutions after a possession or at a break.
+function substitute(sides, events, label, possessionNumber, score) {
+  for (const key of ["home", "away"]) {
+    const side = sides[key];
+    const changes = chooseSubstitutions(side);
+    if (changes.length === 0) {
+      continue;
+    }
+    for (const change of changes) {
+      side.lineup[side.lineup.indexOf(change.outId)] = change.inId;
+      side.stints[change.inId] = 0;
+      events.push({ type: "substitution", team: key, outId: change.outId, inId: change.inId, period: label, possession: possessionNumber, score: { ...score } });
+    }
+    rebuildTeam(side);
+  }
+}
+
+// At a break each coach picks a defensive scheme from what the other team did in the period that just ended.
+function chooseSchemes(sides, events, label, possessionNumber, score) {
+  for (const key of ["home", "away"]) {
+    const other = key === "home" ? "away" : "home";
+    const opponentEvents = events.filter(function (event) {
+      return event.period === label && event.team === other;
+    });
+    const side = sides[key];
+    const chosen = chooseScheme(opponentEvents, side.team.players, side.schemeId);
+    if (chosen !== side.schemeId) {
+      side.schemeId = chosen;
+      events.push({ type: "scheme", team: key, schemeId: chosen, period: label, possession: possessionNumber, score: { ...score } });
+    }
+  }
+}
+
+// The box score of a game up to a point: the first eventCount events (a snapshot's eventCount), with minutes from the snapshots.
+// Returns { home: { playerId: line }, away: { playerId: line } } with the same lines as game.box (possessions = possessions played).
+export function getBoxAt(game, eventCount) {
+  const box = { home: createBox(game.sides.home.roster), away: createBox(game.sides.away.roster) };
+  const events = game.events.slice(0, eventCount);
+  for (const event of events) {
+    if (event.type === "substitution" || event.type === "scheme") {
+      continue;
+    }
+    const defenseKey = event.team === "home" ? "away" : "home";
+    addToBox(box[event.team], event);
+    addDefenseToBox(box[defenseKey], event);
+  }
+  // A snapshot is taken after each possession: the players on the court in it played the possession before.
+  const taken = game.snapshots.filter(function (snapshot) {
+    return snapshot.eventCount <= eventCount;
+  });
+  taken.forEach(function (snapshot, index) {
+    if (index === 0 || snapshot.possession === taken[index - 1].possession) {
+      return;
+    }
+    for (const key of ["home", "away"]) {
+      for (const id of taken[index - 1][key].lineup) {
+        box[key][id].possessions++;
+        const change = snapshot.score[key] - taken[index - 1].score[key];
+        const against = snapshot.score[key === "home" ? "away" : "home"] - taken[index - 1].score[key === "home" ? "away" : "home"];
+        box[key][id].plusMinus += change - against;
+      }
+    }
+  });
+  return box;
+}
+
+// The team that gets a fast break in the next possession, or null: the defense after a steal or a defensive rebound, sometimes.
+function getTransitionTeam(result, offenseKey, defenseKey, seed, possessionNumber) {
+  const stolen = result.events.some(function (event) {
+    return event.type === "turnover" && event.stealerId !== null && event.defensive !== true;
+  });
+  let chance = 0;
+  if (stolen) {
+    chance = game.TRANSITION_AFTER_STEAL;
+  } else if (result.ended === "defensiveRebound") {
+    chance = game.TRANSITION_AFTER_DEFENSIVE_REBOUND_BASE + game.TRANSITION_AFTER_DEFENSIVE_REBOUND_PER_CRASHER * (result.crashers === undefined ? 0 : result.crashers) + game.TRANSITION_AFTER_DEFENSIVE_REBOUND_PER_LEAKER * (result.leakers === undefined ? 0 : result.leakers) * (result.outletChance === undefined ? 0 : result.outletChance);
+  }
+  return chance > 0 && getSeededRandom(seed, possessionNumber, "transition") < chance ? defenseKey : null;
+}

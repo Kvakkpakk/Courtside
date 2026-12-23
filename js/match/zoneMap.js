@@ -6,7 +6,7 @@ function getDistanceInFeet(zoneA, zoneB) {
 }
 
 // Turns feet into a distance of 0 to 4 by finding the first cutoff the distance fits under.
-function convertFeetToDistance(feet) {
+export function convertFeetToDistance(feet) {
   for (let i = 0; i < DISTANCE_CUTOFFS_FEET.length; i++) {
     if (feet <= DISTANCE_CUTOFFS_FEET[i]) {
       return i;
