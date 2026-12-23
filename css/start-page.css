@@ -27,3 +27,10 @@
 .start-page__message {
   margin-bottom: var(--space-md);
 }
+
+/* A link that looks like a menu button (the home page). */
+.main-menu__link {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}

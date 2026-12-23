@@ -72,3 +72,6 @@ Nothing in the game changes after generation yet. These all depend on a season l
 - Built: the table shows the three new stats, height (formatted by the unit setting), drift, screening and coachability. Players from older saves show a dash and sort last.
 - To do: grouped columns (athleticism and so on), per-stat filters and saved filter configurations (see the table UI items above). With 21 stats plus four extra columns the table is wide.
 - To do: a Settings screen for the unit system (`js/shared/units.js` already reads it).
+
+## Pages
+- Built (Ola's call): New game and Load save lead to a plain home page (`home.html`, `js/pages/home.js`) with links to Play a game, Player database, Possession and Set shapes, and a Home link in the top bar of those pages. It is where the seat choice (player, coach, GM, owner, sandbox, see league.md) and later the season screens can grow. Without a save it sends the player back to the start page.

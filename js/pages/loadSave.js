@@ -35,10 +35,10 @@ function createSaveDetails(save) {
   return details.join(" · ");
 }
 
-// Opens a save in the player database.
+// Opens a save on the home page.
 function loadSelectedSave(slot) {
   setCurrentSlot(slot);
-  window.location.href = "playerDatabase.html";
+  window.location.href = "home.html";
 }
 
 // Deletes one save after confirming, then redraws the list.

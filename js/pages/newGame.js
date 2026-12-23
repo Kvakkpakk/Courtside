@@ -16,7 +16,7 @@ newGameButton.addEventListener("click", function () {
     playerDatabase: league.players,
     createdAt: Date.now(),
   });
-  window.location.href = "playerDatabase.html";
+  window.location.href = "home.html";
 });
 
 const loadSaveButton = document.getElementById("load-save-button");
