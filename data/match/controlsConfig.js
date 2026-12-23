@@ -10,6 +10,8 @@ export const DEFAULT_KEYS = {
   // The ball handler's pick
   shoot: "s",
   drive: "d",
+  driveLeft: "a",
+  driveRight: "f",
   isolation: "i",
   pickAndRoll: "p",
   lowPost: "l",
@@ -30,21 +32,34 @@ export const DEFAULT_KEYS = {
   trap: "t",
   box: "b",
   leak: "l",
+  // The stance of a defender off the ball
+  home: "w",
+  gap: "e",
+  sag: "r",
+  // The offensive rebound: crash or get back
+  crash: "c",
+  retreat: "v",
+  // Play by play: the lines come one at a time on a click; this key shows all of them at once.
+  skip: "x",
 };
 
 // The keys that must be different from each other, because they can be on the screen at the same time.
 export const KEY_GROUPS = [
-  ["shoot", "drive", "isolation", "pickAndRoll", "lowPost", "highPost", "pass1", "pass2", "pass3", "pass4", "pass5"],
-  ["stay", "gamble"],
-  ["stay", "double"],
-  ["scheme", "drop", "hedge", "switch", "trap"],
-  ["box", "leak"],
+  ["shoot", "drive", "driveLeft", "driveRight", "isolation", "pickAndRoll", "lowPost", "highPost", "pass1", "pass2", "pass3", "pass4", "pass5", "skip"],
+  ["stay", "gamble", "skip"],
+  ["stay", "double", "skip"],
+  ["scheme", "drop", "hedge", "switch", "trap", "skip"],
+  ["box", "leak", "skip"],
+  ["home", "gap", "sag", "skip"],
+  ["crash", "retreat", "skip"],
 ];
 
 // Labels in the settings.
 export const KEY_LABELS = {
   shoot: "Shoot",
-  drive: "Drive",
+  drive: "Drive (the center lane, or the only one)",
+  driveLeft: "Drive left",
+  driveRight: "Drive right",
   isolation: "Isolation",
   pickAndRoll: "Pick and roll",
   lowPost: "Low post",
@@ -64,7 +79,21 @@ export const KEY_LABELS = {
   trap: "Trap the ball",
   box: "Box out",
   leak: "Leak out",
+  home: "Stay tight on your man (off the ball)",
+  gap: "Play the gap (off the ball)",
+  sag: "Sag off your man (off the ball)",
+  crash: "Crash the boards",
+  retreat: "Get back on defense",
+  skip: "Show all the new lines at once",
 };
+
+// How the keys are grouped on the Settings screen.
+export const KEY_SECTIONS = [
+  { title: "The ball handler's pick", types: ["shoot", "drive", "driveLeft", "driveRight", "isolation", "pickAndRoll", "lowPost", "highPost", "pass1", "pass2", "pass3", "pass4", "pass5"] },
+  { title: "Defense calls", types: ["stay", "gamble", "double", "scheme", "drop", "hedge", "switch", "trap", "home", "gap", "sag", "box", "leak"] },
+  { title: "Offensive rebound", types: ["crash", "retreat"] },
+  { title: "Play by play", types: ["skip"] },
+];
 
 // On by default (Ola): the shot lines of the play by play say how open the shooter was and his chance to score it.
 export const DEFAULT_SHOW_SHOT_QUALITY = true;

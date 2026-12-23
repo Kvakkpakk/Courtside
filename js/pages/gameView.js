@@ -1,12 +1,13 @@
 import { loadCurrentGame } from "../shared/storage.js";
 import { simulateGame, getBoxAt } from "../match/game.js";
 import { createSession } from "../match/gameSession.js";
-import { loadControls, saveControls, getKeyType, setKey, resetKeys, findOptionByKey } from "../shared/controls.js";
-import { KEY_LABELS } from "../../data/match/controlsConfig.js";
+import { loadControls, getKeyType, findOptionByKey } from "../shared/controls.js";
 import { getOptionHelp } from "../../data/match/optionHelp.js";
 import { describeGame, describeEvent } from "../match/log.js";
 import { getCardStrengthOf } from "../match/outcomes.js";
 import { basketballAttributes } from "../../data/player/playerConfig.js";
+import { COACH_STATS } from "../../data/league/coachGenerationConfig.js";
+import { zoneLabels } from "../../data/match/zoneLabels.js";
 import { LINEUP_STATS } from "../../data/match/lineupConfig.js";
 import { formatHeight } from "../shared/units.js";
 import { playtypes } from "../../data/player/playtypes.js";
@@ -50,18 +51,15 @@ const playerSelect = document.getElementById("player-select");
 const controlsBox = document.querySelector(".game-controls");
 const callPanel = document.getElementById("call-panel");
 const callRecent = document.getElementById("call-recent");
+const callHint = document.getElementById("call-hint");
+const callButtons = document.querySelector("#call-panel .call-panel__actions");
 const callTitle = document.getElementById("call-title");
 const callText = document.getElementById("call-text");
 const callOptions = document.getElementById("call-options");
 const confirmButton = document.getElementById("confirm-button");
 const undoButton = document.getElementById("undo-button");
-const confirmCheck = document.getElementById("confirm-check");
-const undoCheck = document.getElementById("undo-check");
-const qualityCheck = document.getElementById("quality-check");
-const keysGrid = document.getElementById("keys-grid");
-const keysMessage = document.getElementById("keys-message");
 
-const state = { game: null, rosters: {}, teams: [], names: {}, lines: [], index: 0, selectedId: null, timer: null, session: null, step: null, chosen: -1, shownCounts: [], controlSide: undefined, matchups: null, showMatchups: false, controls: loadControls() };
+const state = { game: null, rosters: {}, teams: [], names: {}, lines: [], index: 0, selectedId: null, timer: null, session: null, step: null, chosen: -1, shownCounts: [], feed: [], revealed: 0, logLimit: Infinity, controlSide: undefined, matchups: null, coaches: {}, controls: loadControls() };
 
 function getName(player) {
   return player.firstName + " " + player.lastName;
@@ -128,6 +126,11 @@ function drawTeam(key) {
   const column = make("section", "game-team");
   column.append(make("h2", "game-team__title", side.name));
   column.append(make("p", "game-team__note", "Set: " + sets[info.setId].label + ". Defense: " + schemes[info.schemeId].label.toLowerCase() + "."));
+  const coach = side.coach;
+  const stats = COACH_STATS.map(function (stat) {
+    return stat.abbreviation + " " + coach[stat.name];
+  }).join(", ");
+  column.append(make("p", "game-team__note", "Coach: " + getName(coach) + ", " + coach.age + ". " + stats + "."));
 
   function addPlayer(id, bench) {
     const player = side.playersById[id];
@@ -142,6 +145,7 @@ function drawTeam(key) {
     button.append(make("span", "", player.positions[0].toUpperCase()), make("span", "", getName(player)), createEnergyBar(info.energy[id]));
     button.addEventListener("click", function () {
       state.selectedId = id;
+      showTab("lineups");
       draw();
     });
     column.append(button);
@@ -156,6 +160,25 @@ function drawTeam(key) {
   });
   return column;
 }
+
+// The tabs on the right of the game screen: lineups, the bench with energy, and the box score.
+function showTab(name) {
+  for (const tab of document.querySelectorAll(".game-tabs__tab")) {
+    tab.classList.toggle("game-tabs__tab--active", tab.dataset.tab === name);
+  }
+  for (const panel of document.querySelectorAll(".game-tabs__panel")) {
+    panel.hidden = panel.id !== "tab-" + name;
+  }
+}
+
+for (const tab of document.querySelectorAll(".game-tabs__tab")) {
+  tab.addEventListener("click", function () {
+    showTab(tab.dataset.tab);
+  });
+}
+document.getElementById("new-game-button").addEventListener("click", function () {
+  window.location.reload();
+});
 
 function drawDetail() {
   detailBox.replaceChildren();
@@ -177,18 +200,14 @@ function drawDetail() {
 
   if (!onCourt) {
     detailBox.append(make("p", "", "On the bench."));
-    return;
   }
-  const table = make("table", "game-table");
-  const head = make("tr");
-  head.append(make("th", "", "Stat"), make("th", "", getName(player)));
-  table.append(head);
+  const grid = make("div", "game-detail__grid");
   for (const attribute of basketballAttributes) {
-    const row = make("tr");
-    row.append(make("td", "", attribute.label), make("td", "", String(Math.round(player[attribute.name]))));
-    table.append(row);
+    const stat = make("span", "game-detail__stat");
+    stat.append(make("span", "", attribute.label), make("strong", "", String(Math.round(player[attribute.name]))));
+    grid.append(stat);
   }
-  detailBox.append(table);
+  detailBox.append(grid);
 }
 
 function drawLog() {
@@ -196,7 +215,7 @@ function drawLog() {
   logBox.replaceChildren();
   let period = null;
   for (const line of state.lines) {
-    if (line.index >= snapshot.eventCount) {
+    if (line.index >= Math.min(snapshot.eventCount, state.logLimit)) {
       break;
     }
     if (line.period !== period) {
@@ -269,59 +288,53 @@ function drawBox() {
   }
 }
 
-// Who guards whom in the possession that waits (the matchup the defense chose, see chooseMatchup).
-function drawMatchups() {
-  const offenseKey = state.matchups.offenseKey;
-  const defenseKey = offenseKey === "home" ? "away" : "home";
-  const table = make("table", "game-table lineup__table");
-  const head = make("tr");
-  head.append(make("th", "", state.game.sides[offenseKey].name + " (ball)"), make("th", "", "Pos"), make("th", "", "Hgt"), make("th", "", state.game.sides[defenseKey].name + " (defends)"), make("th", "", "Pos"), make("th", "", "Hgt"));
-  table.append(head);
-  for (const [attackerId, defenderId] of Object.entries(state.matchups.ids)) {
-    const attacker = getPlayer(Number(attackerId));
-    const defender = getPlayer(defenderId);
-    const row = make("tr");
-    row.append(make("td", "", getName(attacker)), make("td", "", attacker.positions[0].toUpperCase()), make("td", "", formatHeight(attacker.height)), make("td", "", getName(defender)), make("td", "", defender.positions[0].toUpperCase()), make("td", "", formatHeight(defender.height)));
-    table.append(row);
-  }
-  return table;
-}
-
 // Both fives on the floor with the ratings that matter in a call. Your team comes first when you play; a click opens the full card.
 function drawLineup() {
   const snapshot = getSnapshot();
   const keys = state.controlSide === "away" ? ["away", "home"] : ["home", "away"];
   const abbreviations = Object.fromEntries(basketballAttributes.map(function (attribute) { return [attribute.name, attribute.abbreviation]; }));
   lineupBox.replaceChildren();
-  if (state.matchups !== null) {
-    const button = make("button", "match-button match-button--secondary", state.showMatchups ? "Hide matchups" : "Defensive matchups");
-    button.type = "button";
-    button.addEventListener("click", function () {
-      state.showMatchups = !state.showMatchups;
-      draw();
+  // While a call waits, the defending five stand in the order of the man each guards (the matchup the defense chose, see chooseMatchup),
+  // so a row on one team faces the row on the other, and each defender says whom he guards.
+  const defenseKey = state.matchups === null ? null : state.matchups.offenseKey === "home" ? "away" : "home";
+  const guarded = {};
+  let defenderOrder = null;
+  if (defenseKey !== null) {
+    const attackers = snapshot[state.matchups.offenseKey].lineup;
+    const defenders = attackers.map(function (attackerId) {
+      return state.matchups.ids[attackerId];
     });
-    lineupBox.append(button);
-    if (state.showMatchups) {
-      lineupBox.append(drawMatchups());
+    if (defenders.every(function (id) { return id !== undefined && snapshot[defenseKey].lineup.includes(id); })) {
+      defenderOrder = defenders;
+      attackers.forEach(function (attackerId) {
+        guarded[state.matchups.ids[attackerId]] = attackerId;
+      });
     }
   }
   for (const key of keys) {
     const side = state.game.sides[key];
     const table = make("table", "game-table lineup__table");
     const head = make("tr");
+    const aligned = key === defenseKey && defenderOrder !== null;
     head.append(make("th", "", side.name), make("th", "", "Pos"), make("th", "", "Hgt"));
+    if (aligned) {
+      head.append(make("th", "", "Guards"));
+    }
     for (const name of LINEUP_STATS) {
       head.append(make("th", "", abbreviations[name]));
     }
     head.append(make("th", "", "En"));
     table.append(head);
-    for (const id of snapshot[key].lineup) {
+    for (const id of aligned ? defenderOrder : snapshot[key].lineup) {
       const player = side.playersById[id];
       const row = make("tr", "lineup__row");
       if (state.selectedId === id) {
         row.classList.add("lineup__row--selected");
       }
       row.append(make("td", "", getName(player)), make("td", "", player.positions[0].toUpperCase()), make("td", "", formatHeight(player.height)));
+      if (aligned) {
+        row.append(make("td", "", getName(getPlayer(guarded[id])).split(" ").slice(1).join(" ")));
+      }
       for (const name of LINEUP_STATS) {
         row.append(make("td", "", String(Math.round(player[name]))));
       }
@@ -384,8 +397,17 @@ function play() {
       return String(team.id) === String(id);
     }).name;
   };
-  const teams = { home: { name: teamName(homeSelect.value), roster: home }, away: { name: teamName(awaySelect.value), roster: away } };
+  // A team's coach.
+  const coachOf = function (id) {
+    const team = state.teams.find(function (entry) {
+      return String(entry.id) === String(id);
+    });
+    return team === undefined ? undefined : state.coaches[team.coachId];
+  };
+  const teams = { home: { name: teamName(homeSelect.value), roster: home, coach: coachOf(homeSelect.value) }, away: { name: teamName(awaySelect.value), roster: away, coach: coachOf(awaySelect.value) } };
   state.selectedId = null;
+  document.body.classList.add("game-playing");
+  showTab("lineups");
   if (modeSelect.value === "sim") {
     state.session = null;
     state.controlSide = undefined;
@@ -411,6 +433,7 @@ function showReplay(atEnd) {
   state.index = atEnd === true ? state.game.snapshots.length - 1 : 0;
   slider.max = state.game.snapshots.length - 1;
   state.matchups = null;
+  state.logLimit = Infinity;
   controlsBox.hidden = false;
   callPanel.hidden = true;
   view.hidden = false;
@@ -418,7 +441,7 @@ function showReplay(atEnd) {
 }
 
 // The game with a human in it: shows the call that waits, or the finished game.
-function showStep() {
+function showStep(fresh = true) {
   const step = state.session.getStep();
   if (step.done) {
     state.game = step.value;
@@ -432,15 +455,46 @@ function showStep() {
   state.chosen = -1;
   state.matchups = { offenseKey: waiting.offenseKey, ids: waiting.matchupIds };
   controlsBox.hidden = true;
+  buildFeed(waiting);
+  // The new lines come one at a time on a click, the first one at once; after an undo they are all there (Ola).
+  state.revealed = fresh && state.feed.length > 0 ? 1 : state.feed.length;
+  drawFeed(waiting);
+}
+
+// The lines since the last call, one click at a time. The call (the question and the options) comes after the last line.
+function drawFeed(waiting) {
+  const total = state.feed.length;
+  const pending = state.revealed < total;
+  state.logLimit = pending ? state.feed[state.revealed - 1].eventIndex + 1 : Infinity;
   draw();
-  drawRecent(waiting);
+  callRecent.replaceChildren();
+  for (const entry of state.feed.slice(0, state.revealed).slice(-RECENT_LINES)) {
+    callRecent.append(make("p", "", entry.text));
+  }
+  callRecent.hidden = state.revealed === 0;
+  callHint.hidden = !pending;
+  callPanel.classList.toggle("call-panel--advancing", pending);
+  callHint.textContent = "Click for the next line. " + state.controls.keys.skip.toUpperCase() + " shows all of them.";
+  callTitle.hidden = pending;
+  callText.hidden = pending;
+  callOptions.hidden = pending;
+  callButtons.hidden = pending;
   drawCall(waiting);
 }
 
-// What happened since the last call was shown: the outcome of the last answer (a missed gamble, a steal, a shot, the next possession's
+// The next line (a click on the call panel), or all of them (the skip key).
+function revealNext(all) {
+  if (state.session === null || state.revealed >= state.feed.length) {
+    return;
+  }
+  state.revealed = all ? state.feed.length : state.revealed + 1;
+  drawFeed(state.session.getStep().value);
+}
+
+// What happened since the last call was shown (the lines of the feed): the outcome of the last answer (a missed gamble, a steal, a shot, the next possession's
 // start). The events of the possession that waits are not in the game yet, so they are added. The count of events at each call is kept
 // so an undo shows the right lines again.
-function drawRecent(waiting) {
+function buildFeed(waiting) {
   const events = state.game.events.concat(waiting.possessionEvents);
   const call = state.session.getAnswerCount();
   const from = call === 0 ? 0 : state.shownCounts[call - 1];
@@ -452,20 +506,15 @@ function drawRecent(waiting) {
       names[player.id] = getName(player);
     }
   }
-  callRecent.replaceChildren();
-  const lines = [];
+  state.feed = [];
   // The team with the ball in each event: an event of the game has it as its team, the ones of the possession that waits are the waiting team's.
   events.slice(from).forEach(function (event, index) {
     const offenseKey = from + index < state.game.events.length ? event.team : waiting.offenseKey;
     const text = describeEvent(event, names, offenseKey === state.controlSide, state.controls.showShotQuality);
     if (text !== null) {
-      lines.push(text);
+      state.feed.push({ text, eventIndex: from + index });
     }
   });
-  for (const text of lines.slice(-RECENT_LINES)) {
-    callRecent.append(make("p", "", text));
-  }
-  callRecent.hidden = lines.length === 0;
 }
 
 function getSlotOf(playerId) {
@@ -486,18 +535,21 @@ function describeOption(prompt, option) {
     return { label: option.label, detail: words([option.likelihood, option.openness === undefined ? null : OPENNESS_TEXT[option.openness]]) };
   }
   if (option.type === "drive") {
-    return { label: option.label, detail: words([option.likelihood, option.offset === undefined ? null : "defender " + option.offset.toLowerCase()]) };
+    return { label: option.label, detail: words([option.likelihood, option.target === undefined ? null : "to the " + zoneLabels[option.target].toLowerCase(), option.offset === undefined ? null : "defender " + option.offset.toLowerCase()]) };
   }
   if (option.type === "pickAndRoll" && option.screenerId !== undefined) {
-    return { label: option.label, detail: "screen by " + getName(getPlayer(option.screenerId)) };
+    return { label: option.label, detail: words([option.likelihood, "screen by " + getName(getPlayer(option.screenerId))]) };
   }
   if (option.type === "gamble") {
     return { label: option.label, detail: words([option.likelihood, option.risk]) };
   }
+  if (prompt.kind === "stance") {
+    return { label: option.label, detail: option.scheme ? "(Play the scheme)" : "" };
+  }
   if (option.type === "scheme" && state.controlSide !== undefined) {
     return { label: option.label, detail: schemes[getSnapshot()[state.controlSide].schemeId].label };
   }
-  return { label: option.label, detail: "" };
+  return { label: option.label, detail: words([option.likelihood]) };
 }
 
 function describeCall(prompt) {
@@ -516,6 +568,12 @@ function describeCall(prompt) {
   }
   if (prompt.kind === "coverage") {
     return { title: getName(getPlayer(prompt.defenderId)) + " meets a screen", text: handler + " comes off a screen by " + getName(getPlayer(prompt.screenerId)) + ". How do you cover it?" };
+  }
+  if (prompt.kind === "stance") {
+    return { title: getName(getPlayer(prompt.defenderId)) + " guards " + getName(getPlayer(prompt.manId)), text: "He is off the ball. Stay tight, play the gap, or sag off?" };
+  }
+  if (prompt.kind === "crash") {
+    return { title: getName(getPlayer(prompt.playerId)) + " on the shot", text: "Crash the boards, or get back?" };
   }
   return { title: getName(getPlayer(prompt.defenderId)) + " on the shot", text: "Box out, or leak out to run?" };
 }
@@ -578,7 +636,7 @@ function answer(index) {
 
 function undo() {
   if (state.session !== null && state.session.undo()) {
-    showStep();
+    showStep(false);
   }
 }
 
@@ -588,7 +646,14 @@ function start() {
     showMessage("No game loaded. Start a new game or load a save from the main menu.");
     return;
   }
+  if (game.coaches === undefined) {
+    showMessage("This save has no coaches. Start a new game.");
+    return;
+  }
   state.teams = game.teams;
+  for (const coach of game.coaches) {
+    state.coaches[coach.id] = coach;
+  }
   for (const player of game.playerDatabase) {
     if (player.teamId !== null && player.teamId !== undefined) {
       (state.rosters[player.teamId] = state.rosters[player.teamId] || []).push(player);
@@ -639,26 +704,6 @@ document.getElementById("end-button").addEventListener("click", function () {
 });
 playButton.addEventListener("click", togglePlay);
 
-function drawKeySettings() {
-  keysGrid.replaceChildren();
-  for (const type of Object.keys(KEY_LABELS)) {
-    const row = make("label", "game-settings__key");
-    row.append(make("span", "", KEY_LABELS[type]));
-    const input = make("input");
-    input.type = "text";
-    input.maxLength = 1;
-    input.value = state.controls.keys[type];
-    input.addEventListener("change", function () {
-      const result = setKey(state.controls, type, input.value);
-      keysMessage.textContent = result.ok ? "" : result.message;
-      input.value = state.controls.keys[type];
-      saveControls(state.controls);
-    });
-    row.append(input);
-    keysGrid.append(row);
-  }
-}
-
 function fillPlayers() {
   const roster = state.rosters[sideSelect.value === "home" ? homeSelect.value : awaySelect.value] || [];
   playerSelect.replaceChildren();
@@ -680,35 +725,17 @@ modeSelect.addEventListener("change", updateModeFields);
 sideSelect.addEventListener("change", updateModeFields);
 homeSelect.addEventListener("change", updateModeFields);
 awaySelect.addEventListener("change", updateModeFields);
-confirmCheck.addEventListener("change", function () {
-  state.controls.confirm = confirmCheck.checked;
-  saveControls(state.controls);
-});
-qualityCheck.addEventListener("change", function () {
-  state.controls.showShotQuality = qualityCheck.checked;
-  saveControls(state.controls);
-  if (state.game !== null) {
-    state.lines = describeGame(state.game, controlsBox.hidden ? state.controlSide : undefined, state.controls.showShotQuality);
-    draw();
-  }
-});
-
-undoCheck.addEventListener("change", function () {
-  state.controls.undo = undoCheck.checked;
-  saveControls(state.controls);
-});
-document.getElementById("keys-reset").addEventListener("click", function () {
-  resetKeys(state.controls);
-  saveControls(state.controls);
-  keysMessage.textContent = "";
-  drawKeySettings();
-});
 confirmButton.addEventListener("click", function () {
   if (state.chosen >= 0) {
     answer(state.chosen);
   }
 });
 undoButton.addEventListener("click", undo);
+callPanel.addEventListener("click", function (event) {
+  if (state.revealed < state.feed.length && !(event.target instanceof HTMLButtonElement)) {
+    revealNext(false);
+  }
+});
 
 // Shortcut keys: only while a call waits, and not while typing in a field.
 document.addEventListener("keydown", function (event) {
@@ -720,6 +747,13 @@ document.addEventListener("keydown", function (event) {
     return;
   }
   const waiting = state.session.getStep().value;
+  if (state.revealed < state.feed.length) {
+    if (event.key.toLowerCase() === state.controls.keys.skip) {
+      event.preventDefault();
+      revealNext(true);
+    }
+    return;
+  }
   if (state.controls.confirm && event.key === "Enter") {
     if (state.chosen >= 0) {
       event.preventDefault();
@@ -737,9 +771,20 @@ document.addEventListener("keydown", function (event) {
   }
 });
 
-confirmCheck.checked = state.controls.confirm;
-undoCheck.checked = state.controls.undo;
-qualityCheck.checked = state.controls.showShotQuality;
-drawKeySettings();
+// The Settings screen is open in another tab: its changes count at once.
+window.addEventListener("storage", function () {
+  state.controls = loadControls();
+  if (state.game === null) {
+    return;
+  }
+  state.lines = describeGame(state.game, controlsBox.hidden ? state.controlSide : undefined, state.controls.showShotQuality);
+  if (state.session !== null && !state.session.getStep().done) {
+    const waiting = state.session.getStep().value;
+    buildFeed(waiting);
+    drawFeed(waiting);
+  } else {
+    draw();
+  }
+});
 start();
 updateModeFields();

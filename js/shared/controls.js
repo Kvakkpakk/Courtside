@@ -41,6 +41,12 @@ export function getKeyType(option, slotOf) {
   if (option.type === "pass") {
     return "pass" + slotOf(option.receiverId);
   }
+  if (option.type === "drive" && option.side === "left") {
+    return "driveLeft";
+  }
+  if (option.type === "drive" && option.side === "right") {
+    return "driveRight";
+  }
   return option.type;
 }
 

@@ -2,8 +2,10 @@ import { createMatchTeam } from "./matchTeam.js";
 import { startPossession, chooseMatchup } from "./possession.js";
 import { getSeededRandom } from "./seededRandom.js";
 import { createEnergy, updateEnergy, recoverAtBreak, getTiredPlayer } from "./stamina.js";
-import { chooseSubstitutions, chooseScheme } from "./coach.js";
+import { chooseSubstitutions, chooseScheme, getSeededNoise, getFatigueNoise, getTacticsNoiseScale } from "./coach.js";
 import * as game from "../../data/match/gameConfig.js";
+import { TACTICS_SHARE_SD, TACTICS_COUNT_SD } from "../../data/match/coachConfig.js";
+import * as tipConfig from "../../data/match/tipOffConfig.js";
 import * as stamina from "../../data/match/staminaConfig.js";
 import { defaultSchemeId } from "../../data/match/schemes.js";
 import { MIN_RATING } from "../../data/player/playerConfig.js";
@@ -11,7 +13,7 @@ import { POSTERIZER_SHAKEN } from "../../data/match/momentumConfig.js";
 import { STARTER_COUNT } from "../../data/league/teamConfig.js";
 
 // A whole game: four quarters of alternating possessions, with stamina and substitutions, and a log of everything that happened.
-// A game team is { name, roster, setId (or undefined for the best fit), schemeId, assignments }. assignments is the coach's defensive assignments,
+// A game team is { name, roster, coach, setId (or undefined for the best fit), schemeId, assignments }. assignments is the coach's defensive assignments,
 // { defenderId: offensive player id }: those pairs guard each other while both are on the floor, the defense chooses the rest.
 // switching is how much switching the coach allows on pick and rolls (lastResort, little, normal, much; see matchupConfig.js).
 // crashing is how much the coach wants the offensive boards crashed (all, more, normal, less, getBack; see outcomeConfig.js).
@@ -19,6 +21,9 @@ import { STARTER_COUNT } from "../../data/league/teamConfig.js";
 // The same seed gives the same game. Every possession rolls from its own seeded stream: (seed, possession number, roll number).
 
 function createSide(gameTeam) {
+  if (gameTeam.coach === undefined) {
+    throw new Error("A game team needs a coach (" + gameTeam.name + ").");
+  }
   const roster = gameTeam.roster;
   const playersById = {};
   for (const player of roster) {
@@ -38,6 +43,7 @@ function createSide(gameTeam) {
     switching: gameTeam.switching,
     crashing: gameTeam.crashing,
     pushing: gameTeam.pushing,
+    coach: gameTeam.coach,
     energy: createEnergy(roster),
     stints: {},
     shaken: {},
@@ -70,7 +76,7 @@ function getTiredTeam(side) {
   for (const player of players) {
     playersById[player.id] = player;
   }
-  return { ...side.team, players, playersById, schemeId: side.schemeId, assignments: side.assignments, switching: side.switching, crashing: side.crashing, pushing: side.pushing };
+  return { ...side.team, players, playersById, schemeId: side.schemeId, assignments: side.assignments, switching: side.switching, crashing: side.crashing, pushing: side.pushing, coach: side.coach };
 }
 
 // A player who was dunked on plays worse on defense for a few possessions (see data/match/momentumConfig.js). possessionsLeft: how many are left.
@@ -96,6 +102,30 @@ function getMatchupIds(offense, defense, seed, cache) {
     cache[key] = chooseMatchup(offense, defense, createRng(seed, "matchup " + key));
   }
   return cache[key];
+}
+
+// The tip-off: each team sends the player of its lineup most likely to win it, the one with the best tip score (height, vertical leap and
+// offensive rebounding, see tipOffConfig.js). The jumper with the higher score plus luck wins it for his team. Returns { team, winnerId, loserId }.
+function getTipScore(player) {
+  return (player.height - tipConfig.TIP_HEIGHT_REFERENCE_CM) * tipConfig.TIP_POINTS_PER_CM + player.vertical * tipConfig.TIP_VERTICAL_WEIGHT + player.offensiveRebounding * tipConfig.TIP_OFFENSIVE_REBOUNDING_WEIGHT;
+}
+
+function getTipOff(sides, seed, label = "") {
+  const jumpers = {};
+  const scores = {};
+  for (const key of ["home", "away"]) {
+    const players = sides[key].lineup.map(function (id) {
+      return sides[key].playersById[id];
+    });
+    jumpers[key] = players.reduce(function (jumper, player) {
+      return getTipScore(player) > getTipScore(jumper) ? player : jumper;
+    });
+    const luck = (getSeededRandom(seed, "tip" + label, key) * 2 - 1) * tipConfig.TIP_LUCK_POINTS;
+    scores[key] = getTipScore(jumpers[key]) + luck;
+  }
+  const team = scores.home >= scores.away ? "home" : "away";
+  const loser = team === "home" ? "away" : "home";
+  return { team, winnerId: jumpers[team].id, loserId: jumpers[loser].id };
 }
 
 function createRng(seed, possessionNumber) {
@@ -177,7 +207,8 @@ export function* playGame(teams, options = {}) {
   const score = { home: 0, away: 0 };
   const periods = [];
   const events = [];
-  const tip = getSeededRandom(seed, "tip") < 0.5 ? "home" : "away";
+  const tipOff = getTipOff(sides, seed);
+  const tip = tipOff.team;
   const other = tip === "home" ? "away" : "home";
   let possessionNumber = 0;
   let transitionNext = null;
@@ -192,6 +223,7 @@ export function* playGame(teams, options = {}) {
     };
     snapshots.push({ possession: possessionNumber, period: label, score: { ...score }, eventCount: events.length, home: copy("home"), away: copy("away") });
   }
+  events.push({ type: "tip", team: tip, playerId: tipOff.winnerId, loserId: tipOff.loserId, period: "Q1", possession: 0, score: { ...score } });
   takeSnapshot("Q1");
 
   function* playPeriod(label, possessionsPerTeam, firstTeam) {
@@ -250,7 +282,7 @@ export function* playGame(teams, options = {}) {
       for (const key of ["home", "away"]) {
         updateEnergy(sides[key].energy, sides[key].playersById, sides[key].lineup, result.events);
       }
-      substitute(sides, events, label, possessionNumber, score);
+      substitute(sides, events, label, possessionNumber, score, seed);
       takeSnapshot(label);
       offenseKey = defenseKey;
     }
@@ -265,9 +297,9 @@ export function* playGame(teams, options = {}) {
       for (const key of ["home", "away"]) {
         recoverAtBreak(sides[key].energy, sides[key].playersById, amount);
       }
-      substitute(sides, events, "Q" + quarter, possessionNumber, score);
+      substitute(sides, events, "Q" + quarter, possessionNumber, score, seed);
       if (options.coachSchemes !== false) {
-        chooseSchemes(sides, events, "Q" + quarter, possessionNumber, score);
+        chooseSchemes(sides, events, "Q" + quarter, possessionNumber, score, seed);
       }
       takeSnapshot("Q" + quarter);
     }
@@ -275,7 +307,11 @@ export function* playGame(teams, options = {}) {
   let overtime = 0;
   while (score.home === score.away && overtime < game.MAX_OVERTIMES) {
     overtime++;
-    yield* playPeriod("OT" + overtime, game.OVERTIME_POSSESSIONS_PER_TEAM, overtime % 2 === 1 ? other : tip);
+    // A jump ball starts every overtime, between the best players on the floor.
+    const overtimeTip = getTipOff(sides, seed, "OT" + overtime);
+    events.push({ type: "tip", team: overtimeTip.team, playerId: overtimeTip.winnerId, loserId: overtimeTip.loserId, period: "OT" + overtime, possession: possessionNumber, score: { ...score } });
+    takeSnapshot("OT" + overtime);
+    yield* playPeriod("OT" + overtime, game.OVERTIME_POSSESSIONS_PER_TEAM, overtimeTip.team);
   }
 
   return { seed, score, periods, events, box, sides, snapshots, possessions: possessionNumber };
@@ -295,10 +331,14 @@ function getControlled(control, sides, offenseKey) {
 }
 
 // The coaches' substitutions after a possession or at a break.
-function substitute(sides, events, label, possessionNumber, score) {
+function substitute(sides, events, label, possessionNumber, score, seed) {
   for (const key of ["home", "away"]) {
     const side = sides[key];
-    const changes = chooseSubstitutions(side);
+    // His idea of each player's energy is off by his Fatigue management (same game, same noise).
+    const perceive = function (id) {
+      return getSeededNoise(getFatigueNoise(side.coach.fatigueManagement), seed, "fatigue", possessionNumber, label, key, id);
+    };
+    const changes = chooseSubstitutions(side, perceive);
     if (changes.length === 0) {
       continue;
     }
@@ -312,14 +352,24 @@ function substitute(sides, events, label, possessionNumber, score) {
 }
 
 // At a break each coach picks a defensive scheme from what the other team did in the period that just ended.
-function chooseSchemes(sides, events, label, possessionNumber, score) {
+function chooseSchemes(sides, events, label, possessionNumber, score, seed) {
   for (const key of ["home", "away"]) {
     const other = key === "home" ? "away" : "home";
     const opponentEvents = events.filter(function (event) {
       return event.period === label && event.team === other;
     });
     const side = sides[key];
-    const chosen = chooseScheme(opponentEvents, side.team.players, side.schemeId);
+    // He reads the opponent with the noise of his Tactics.
+    const scale = getTacticsNoiseScale(side.coach.tactics);
+    const read = {
+      share: function (kind) {
+        return getSeededNoise(TACTICS_SHARE_SD * scale, seed, "tacticsShare", label, key, kind);
+      },
+      count: function (type) {
+        return getSeededNoise(TACTICS_COUNT_SD * scale, seed, "tacticsCount", label, key, type);
+      },
+    };
+    const chosen = chooseScheme(opponentEvents, side.team.players, side.schemeId, read);
     if (chosen !== side.schemeId) {
       side.schemeId = chosen;
       events.push({ type: "scheme", team: key, schemeId: chosen, period: label, possession: possessionNumber, score: { ...score } });

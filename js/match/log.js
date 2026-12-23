@@ -109,6 +109,8 @@ export function describeEvent(event, names, hideCost, showQuality) {
       return who + " makes " + event.made + " of " + event.attempts + " free throws.";
     case "rebound":
       return who + " gets the " + (event.offensive ? "offensive" : "defensive") + " rebound.";
+    case "tip":
+      return who + " wins the tip over " + names[event.loserId] + ".";
     case "turnover":
       if (event.defensive === true) {
         return who + " throws the outlet pass away, and " + names[event.stealerId] + " picks it off.";

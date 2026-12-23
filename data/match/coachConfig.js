@@ -16,3 +16,18 @@ export const POST_UPS_FOR_TRAP = 8;
 export const PICK_AND_ROLLS_FOR_COVERAGE = 6;
 export const DROP_RIM_PROTECTION = 62;
 export const SWITCH_LATERAL_QUICKNESS = 60;
+
+// The coach's stats make him misjudge (Ola: the offense and defense stats only change how well he judges, not the play). First guesses.
+// The rating at which his noise is the base (the average coach, see COACH_RATING_AVERAGE in data/league/coachGenerationConfig.js).
+export const COACH_NOISE_RATING_REFERENCE = 55;
+// Fatigue management: how far off his idea of a player's energy is, as a standard deviation in energy points. It shrinks with the rating.
+export const FATIGUE_NOISE_BASE = 6;
+export const FATIGUE_NOISE_PER_RATING = 0.1;
+export const FATIGUE_NOISE_MIN = 1;
+// Tactics: how far off his read of the opponent is. The noise scale is the base minus the rating above the reference times the per-rating
+// part (never below the min); the standard deviation of a share of shots is TACTICS_SHARE_SD times it, of a count of plays TACTICS_COUNT_SD times it.
+export const TACTICS_NOISE_BASE = 1;
+export const TACTICS_NOISE_PER_RATING = 0.012;
+export const TACTICS_NOISE_MIN = 0.15;
+export const TACTICS_SHARE_SD = 0.06;
+export const TACTICS_COUNT_SD = 3;

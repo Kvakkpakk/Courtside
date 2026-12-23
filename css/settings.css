@@ -1,0 +1,42 @@
+/* The Settings screen. */
+.settings {
+  max-width: 46rem;
+}
+
+.settings__section {
+  margin: var(--space-md) 0;
+}
+
+.settings__heading {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.settings__note {
+  font-size: var(--text-sm);
+  margin: var(--space-sm) 0;
+}
+
+.settings__check {
+  display: block;
+  margin: var(--space-sm) 0;
+}
+
+.settings__keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0;
+}
+
+.settings__key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.settings__key input {
+  width: 2.5rem;
+  text-align: center;
+}

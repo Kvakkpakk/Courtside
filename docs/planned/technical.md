@@ -75,3 +75,6 @@ Nothing in the game changes after generation yet. These all depend on a season l
 
 ## Pages
 - Built (Ola's call): New game and Load save lead to a plain home page (`home.html`, `js/pages/home.js`) with links to Play a game, Player database, Possession and Set shapes, and a Home link in the top bar of those pages. It is where the seat choice (player, coach, GM, owner, sandbox, see league.md) and later the season screens can grow. Without a save it sends the player back to the start page.
+
+## Built: coaches (first step)
+- Built: one generated coach per team, saved with the league (`coaches`), with the five stats, reputation, age and the "former player" tag; the id is from the player id counter (shared person ids). See match.md, "Built: the coach entity".

@@ -16,7 +16,7 @@
       </nav>
     </header>
     <main>
-      <h1>Game</h1>
+      <h1 id="game-title">Game</h1>
       <p id="game-message" class="match-message" hidden></p>
 
       <div id="game-content" hidden>
@@ -53,57 +53,68 @@
             <select id="player-select"></select>
           </label>
           <button class="match-button" type="submit">Play game</button>
+          <a class="match-button match-button--secondary" href="./settings.html" target="_blank" rel="noopener">Settings</a>
         </form>
 
-        <details class="game-settings" id="controls-settings">
-          <summary>Controls</summary>
-          <p class="game-settings__note">Shortcut keys for the options of a call. A pass has one key per slot of your lineup (slot 1 is the first player of the lineup).</p>
-          <label class="game-settings__check"><input id="confirm-check" type="checkbox" /> Confirm a call before it counts (press Enter, or the Confirm button)</label>
-          <label class="game-settings__check"><input id="undo-check" type="checkbox" /> Show an undo button for the last call</label>
-          <label class="game-settings__check"><input id="quality-check" type="checkbox" /> Show the quality of a shot in the play by play (how open he was and his chance to score)</label>
-          <div id="keys-grid" class="game-settings__keys"></div>
-          <p id="keys-message" class="game-settings__note"></p>
-          <button id="keys-reset" class="match-button match-button--secondary" type="button">Reset keys</button>
-        </details>
-
-        <section id="call-panel" class="call-panel" aria-live="polite" hidden>
-          <div id="call-recent" class="call-panel__recent" hidden></div>
-          <h2 id="call-title" class="call-panel__title"></h2>
-          <p id="call-text" class="call-panel__text"></p>
-          <div id="call-options" class="call-panel__options"></div>
-          <div class="call-panel__actions">
-            <button id="confirm-button" class="match-button" type="button" hidden>Confirm</button>
-            <button id="undo-button" class="match-button match-button--secondary" type="button" hidden>Undo last call</button>
-          </div>
-        </section>
-
-        <div id="game-view" hidden>
+        <div id="game-view" class="game-screen" hidden>
           <section class="game-scoreboard" aria-label="Score">
             <p id="home-name" class="game-scoreboard__team"></p>
             <p class="game-scoreboard__score"><span id="score-text"></span><span id="period-text" class="game-scoreboard__period"></span></p>
             <p id="away-name" class="game-scoreboard__team game-scoreboard__team--away"></p>
+            <div class="game-scoreboard__buttons">
+              <a class="match-button match-button--secondary" href="./settings.html" target="_blank" rel="noopener">Settings</a>
+              <button id="new-game-button" class="match-button match-button--secondary" type="button">New game</button>
+            </div>
           </section>
 
-          <section id="lineup-panel" class="lineup" aria-label="Players on the floor"></section>
-          <section id="game-detail" class="game-detail" hidden></section>
+          <div class="game-screen__left">
+            <section id="call-panel" class="call-panel" aria-live="polite" hidden>
+              <div id="call-recent" class="call-panel__recent" hidden></div>
+              <p id="call-hint" class="call-panel__hint" hidden></p>
+              <h2 id="call-title" class="call-panel__title"></h2>
+              <p id="call-text" class="call-panel__text"></p>
+              <div id="call-options" class="call-panel__options"></div>
+              <div class="call-panel__actions">
+                <button id="confirm-button" class="match-button" type="button" hidden>Confirm</button>
+                <button id="undo-button" class="match-button match-button--secondary" type="button" hidden>Undo last call</button>
+              </div>
+            </section>
 
-          <div class="game-controls">
-            <button id="start-button" class="match-button" type="button">Start</button>
-            <button id="back-button" class="match-button" type="button">Back</button>
-            <button id="play-button" class="match-button" type="button">Play</button>
-            <button id="forward-button" class="match-button" type="button">Forward</button>
-            <button id="end-button" class="match-button" type="button">End</button>
-            <input id="position-slider" class="game-controls__slider" type="range" min="0" value="0" aria-label="Possession" />
-            <span id="position-text"></span>
+            <div class="game-controls">
+              <button id="start-button" class="match-button" type="button">Start</button>
+              <button id="back-button" class="match-button" type="button">Back</button>
+              <button id="play-button" class="match-button" type="button">Play</button>
+              <button id="forward-button" class="match-button" type="button">Forward</button>
+              <button id="end-button" class="match-button" type="button">End</button>
+              <input id="position-slider" class="game-controls__slider" type="range" min="0" value="0" aria-label="Possession" />
+              <span id="position-text"></span>
+            </div>
+
+            <section class="game-pane game-pane--log">
+              <h2 class="game-pane__title">Play by play</h2>
+              <div id="game-log" class="game-log"></div>
+            </section>
           </div>
 
-          <div id="game-teams" class="game-teams"></div>
-
-          <h2 class="option-group__title">Play by play</h2>
-          <div id="game-log" class="game-log"></div>
-
-          <h2 class="option-group__title">Box score</h2>
-          <div id="game-box"></div>
+          <div class="game-screen__right">
+            <div class="game-tabs" role="tablist">
+              <button class="game-tabs__tab game-tabs__tab--active" type="button" role="tab" data-tab="lineups">Lineups</button>
+              <button class="game-tabs__tab" type="button" role="tab" data-tab="bench">Bench and energy</button>
+              <button class="game-tabs__tab" type="button" role="tab" data-tab="box">Box score</button>
+            </div>
+            <div class="game-tabs__body">
+              <div id="tab-lineups" class="game-tabs__panel">
+                <section id="lineup-panel" class="lineup" aria-label="Players on the floor"></section>
+                <section id="game-detail" class="game-detail" hidden></section>
+              </div>
+              <div id="tab-bench" class="game-tabs__panel" hidden>
+                <div id="game-teams" class="game-teams"></div>
+              </div>
+              <div id="tab-box" class="game-tabs__panel" hidden>
+                <div id="game-box"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </main>

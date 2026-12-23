@@ -198,3 +198,67 @@
 - The shot event carries `openFeet` and `chance` now (no effect on the game: the stripped hash is unchanged).
 - Note: Ola chose a percentage here, while the options on the call panel stay on words only (decided earlier). The line is after the fact, so it shows what the shot really was.
 - The same setting covers steal gambles (Ola: gambles only, not ordinary turnovers): a gamble steal and a missed gamble end with "Steal chance 14%." (the true chance the gamble was rolled with; for a gamble steal the line is "X loses the ball, stolen by Y. Steal chance 14%."). The gamble and turnover events carry `chance`. Ordinary turnovers get nothing.
+
+## Fixed: no drive for a handler with a rim shot (Ola)
+
+- A roller or cutter who has a rim shot is not offered a drive (`possession.js`, the pick options). Before, the rim shot was judged from where he is (defender behind him: "Wide open, Great look") while the drive was judged from the zone he started in (the elbow, the high post), often "Walled off, defender square". Nearly all 85 sampled prompts with both options were a roller after a screen. The engine's own choices change with it, so the baseline hash was re-set (full b4871468…); scoring is about the same (124.3 per team).
+
+## Built: the tip-off and the play by play one line at a time (Ola)
+
+- New stat **Vertical leap** (`vertical`, VRT, athletic aging): base ratings by position pg 66, sg 74, sf 72, pf 66, c 58 (first guesses), scaled to the same tops as the other stats. Used only for the tip-off so far.
+- **Tip-off** (`data/match/tipOffConfig.js`, `getTipOff` in `game.js`): the tallest player of each starting lineup jumps. A jumper's score is height (2 points per cm above 200), vertical (0.5 per point), offensive rebounding (0.3 per point) and luck (plus or minus 15 points); the higher score wins and his team has the first possession. The game log starts with "X wins the tip over Y." (event `tip`). The alternating rule was already in: the team that lost the tip starts Q2 and Q3, the winner Q1 and Q4. In a sample of 268 games the taller jumper won 62%. Overtime start: open (not changed). Locked player taking the tip as a call: not built.
+- **One line at a time** (game page): the lines since your last call come one at a time. The first shows at once, a click on the call panel shows the next, and the call (question and options) appears after the last one. The play by play at the bottom follows the same lines. The skip key (default X, rebindable in Controls, cannot share a key with an option) shows all the new lines at once. While lines are pending the option keys do nothing. After an undo the lines are all shown. Not built: an automatic pace (Ola prefers the click).
+
+## Built: overtime tip, likelihood words on the cards, a game screen that fits the window (Ola)
+
+- **Overtime tip:** every overtime starts with a jump ball between the tallest players on the floor, the same rule as the opening tip (`getTipOff` with the period as a seed key, so the opening tip is unchanged). It replaces the old alternating start of overtimes.
+- **Likelihood words on the cards:** pick and roll, isolation, low post and high post get a likelihood word on the shot scale (Bad look, Tough, Fair, Good look, Great look), misread by the handler's onBallIQ like the others. The chance behind it (`option.chance`) is the chance that the action ends in a made shot, with the turnover chance taken out: the shot with the room the card gives (isolation, low post), the better of his own shot and the cutter's catch (high post), the better of his shot and the roller's catch after the screen, mixed over the switch the way the value is (pick and roll). A double team that may come on the post is not in the low post chance. Measured on 600 possessions: the pick and roll is mostly "Good look" or "Great look" (the screen gives a lot of room), isolation mostly "Tough" or "Fair". Calibration waits.
+- **The game screen fits the window, no page scroll:** while a game is on the setup form and the title are hidden. Scoreboard on top (with Controls and New game buttons); on the left the call panel (scrolls inside itself if it must) and the play by play, which takes what is left; on the right tabs: Lineups (both fives, the player card under them and the matchups button), Bench and energy, Box score. A panel with more than fits scrolls inside itself. Controls open in a dialog. The player card is a compact grid and also shows the stats of a bench player. Checked at 1366x768, 1920x1080 and 1100x700, in play and in replay: no page overflow.
+
+## Built: drive side as a choice (Ola)
+
+- A drive with more than one lane is one option per lane on the pick screen (Drive left, Drive center, Drive right, each with the zone it goes to, e.g. "to the left elbow"), each with its own likelihood word (the lane's chance of not being stopped and not losing the ball, misread by onBallIQ). A zone with one lane (the corners, the elbows, the high post, the blocks) keeps the single "Drive". The option says which of the engine's options it is (`engineIndex`) and which lane (`laneIndex`); the answer is still the index in `prompt.options`. A forced lane skips the handler's read of the lanes (his onBallIQ read is for the lane the engine picks).
+- The engine's own choice, and the game when nobody is asked, are unchanged (the hashes are the same). Left means the smaller x side, as in the log ("has the angle to the left").
+- Keys: Drive left A, Drive right F, and the Drive key (D) is the center lane or the only one. All rebindable, and they follow the same conflict rule as the other pick keys.
+- Checked on 500 possessions with a forced side: of 752 multi-lane prompts answered, every drive that happened went the chosen way (709 of 709).
+- Overtime tip, changed (Ola): the jumpers are the best player on the floor of each team, not the tallest (the opening tip stays with the tallest). "Best" is `getPlayerStrength`, the placeholder strength (average of the 8 best stats) that the coach also uses, until an overall rating is defined. The contest itself is the same: height, vertical, offensive rebounding and luck.
+
+- Tip-off jumpers, changed (Ola): "best" means the player of the starting lineup most likely to win the tip. Each team sends the one with the best tip score (height, vertical leap, offensive rebounding; the same score as the contest, without the luck), at the opening tip and in every overtime. The contest then adds luck to each jumper's score. This replaces "the tallest" and the strength placeholder for the tip.
+
+## Note for later (Ola): the stat "On top of the tip"
+
+A statistic called **On top of the tip** that tracks the stats related to the tip, both at the start of the game and in overtime (tips taken, tips won, with whom, and so on; exact content open). The tip events (`type: "tip"`, with `playerId` the winner and `loserId`) already carry what it needs. Not built.
+
+## Built: stance call, crash or get back, Settings screen (Ola)
+
+- **Stance, off the ball (locked defender).** Once in a half-court possession, the first time the man he guards does not have the ball, the game asks him: *Play the scheme* (default), *Stay tight* (on his man, no gap, no sag), *Play the gap* (the man-to-man gap, whatever the scheme's gapScale), *Sag off* (to the sag zone, even against a good shooter). It stays for the possession. Asked at the start of the possession (he is in his stance from the first action) or later (he moves toward it as far as his speed lets him). Not asked in transition, and not in whole-team mode (off-ball calls are for the lock mode only, as the double and box out/leak out). `askStance` in possession.js, `getTarget` in defense.js, `STANCE_GAP_SCALE` in defenseConfig.js. Engine-only runs are unchanged.
+- **Crash or get back (locked offensive player).** After every miss that is not fouled, the locked offensive player (the shooter too) is asked *Crash the boards* or *Get back*. His answer replaces the engine's crash read for him (the same read the AI uses, see REBOUND_* in outcomeConfig.js). Lock mode only. The offensive counterpart of box out / leak out.
+- Keys: stance home w, gap e, sag r (with the scheme key q); crash c, get back v.
+- **Settings screen** (`settings.html`): confirm, undo, shot quality in the play by play, and every shortcut key, in groups. Linked from Home and from the game screen (opens in a new tab so the game stays; the game reads the change at once from the storage event). The Controls dialog on the game page is gone.
+- Open: how often the stance call comes (now once per possession for the lock defender, about every defensive possession), and whether a sag should cost the sagger something when the man is a good shooter (a sag on a good shooter gives his team a lot now; calibration later).
+
+### Changed after review (Ola)
+
+- **Stance options.** "Play the scheme" is no longer an option of its own: the option the scheme would pick for his man carries "(Play the scheme)" behind it (Stay tight, Play the gap or Sag off). Choosing that one leaves it to the scheme, the same as no call. Keys: stay tight w, gap e, sag r.
+- **Who guards whom in the lineup panel.** The "Defensive matchups" button is gone. While a call waits, the defending five stand in the order of the man each guards, so row against row is the matchup, and each defender has a "Guards" column with his man's name (the matchup at the start of the possession; a switch inside it is not shown). Without a waiting call (replay) the order is the lineup's own.
+
+### Decisions (Ola)
+
+- A locked player does not take the tip as a call: dropped. The jumpers stay the best tip score of each lineup.
+- "On top of the tip" (tip statistic): not a priority.
+- The real defensive matchup on the player card: not needed, the Guards column in the lineup panel shows it.
+
+## Built: the coach entity (first step) (Ola)
+
+- Built: one coach per team at new game (`js/generation/coachGenerator.js`, numbers in `data/league/coachGenerationConfig.js`), saved with the league as `coaches` and linked both ways (`team.coachId`, `coach.teamId`). A coach is a person: his id comes from the same counter as the players' (a person keeps one identity when he changes role). Fields: name, region, age, the five stats (Offense, Defense, Development, Fatigue management, Tactics, on the players' rating scale, bell around 55), reputation (1 to 99, around 50) and the tag `formerPlayer` (about 40 percent; Ola asked for it, it does nothing in the game yet).
+- Age follows the real NBA: head coaches in 2026 run from 37 (Mazzulla) to 66 (Carlisle), 11 of 30 are 55 or older, the ten youngest are 37 to 44. Bell around 50, spread 7, kept between 36 and 68. Former players: about a third to a half of NBA head coaches played in the league (40 percent of the full-time hires since 2015-16), so 40 percent.
+- Built: two coach stats act in the game (`js/match/coach.js`, constants in `data/match/coachConfig.js`): **Fatigue management** is the noise on his idea of each player's energy in `chooseSubstitutions` (standard deviation 6 energy points at rating 55, less with a higher rating), **Tactics** is the noise on his read of the opponent's shot shares and play counts in `chooseScheme`. The noise is seeded (same game, same noise), and a team without a coach (an old save, tests) plays as before: the engine-only hash is unchanged. Result over 32 games: a rating 30 coach makes about 18 substitutions and 4.1 scheme changes a game, a 90 coach about 12 and 2.9 (a poor coach flip-flops).
+- Not wired yet: Offense and Defense (they value changes: the timeout estimate), Development (player growth with the coach-player relationship), reputation rules, the matchup choice (it stays on the defenders' defensiveIQ), hiring, firing, contracts, qualifiers per role, aging of coaches.
+- The game page's Bench tab shows each team's coach: name, age, "former player" and the five stats.
+
+### Changed after review (Ola)
+
+- **Matchup choice is the coach's call.** Who guards whom for a pair of lineups (`chooseMatchup`) is now valued with noise from the coach's **Defense** stat (the same noise function and constants as before, MATCHUP_* in matchupConfig.js, read from his Defense rating instead of the defenders' defensiveIQ; Defense is the stat that values what the opponent scores, my pick, Ola may change it). A team without a coach (an old save, tests) keeps the old read with the defenders' defensiveIQ. The players' IQ stays for the flow of the game: the on-ball reads, the switch on a pick and roll, the double, the gambles, the transition matchup. Over 40 games an away coach with Defense 30 allowed 115 points, 55 allowed 114, 90 allowed 111.
+- **Coach on the Bench tab:** the "former player" tag is not shown there (it stays on the coach).
+
+- Dropped (Ola): a team without a coach. Every game team needs a coach (`createSide` throws without one), the coach noise has no fallback, and the game page says "This save has no coaches. Start a new game." for an old save. New engine-only baseline hash with coaches: 0d42f866… (the test league now draws its coaches too).

@@ -52,3 +52,7 @@ export const GAP_MAX_FACTOR = 1.3;
 // A defender never gap-shades closer than this to the rim.
 export const GAP_MIN_FEET_FROM_RIM = 2;
 export const DEFENDER_GAP_TEXT = "defender in the gap";
+
+// A locked defender can call his stance off the ball (Ola): "home" (stay on his man), "gap" or "sag" (see getTarget in defense.js).
+// Without a call the scheme decides. A called gap is the plain gap of man to man, whatever the scheme's gapScale is.
+export const STANCE_GAP_SCALE = 1;

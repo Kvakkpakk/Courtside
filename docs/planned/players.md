@@ -111,3 +111,7 @@
 - A player's single training focus is either a stat or a playtype slot. A playtype bar fills with minutes, sized by age. When it fills, the playtype is added, replacing one if the player already has four.
 - Mentors can teach playtypes, with the HHS rule carried over.
 - Conflict with the loadout swap above: see README.
+
+- Vertical leap (VRT, `vertical`): added for the tip-off, with the other athletic stats. Base by position pg 66, sg 74, sf 72, pf 66, c 58 (first guesses). Other uses later (rebounds, blocks, dunks) are open.
+
+- Stat names changed (Ola; labels and abbreviations only, the keys in code are the same): Off the dribble is now "Pull-up" (PUL), Vertical leap is "Vertical" (VRT), Hands is "On-ball steal" (OBS: "Hands" means catching in basketball, the stat is taking the ball off the man he guards), Passing lanes is "Interception" (INT).

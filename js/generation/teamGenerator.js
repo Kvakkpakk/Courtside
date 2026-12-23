@@ -1,4 +1,5 @@
 import { createPlayer } from "./playerGenerator.js";
+import { createCoach } from "./coachGenerator.js";
 import { assignCoachability } from "./behavior.js";
 import {
   TEAM_COUNT,
@@ -83,5 +84,14 @@ export function generateLeague(
   // Ego follows a player's rank in the league, so coachability is set once everyone exists.
   assignCoachability(players);
 
-  return { teams: teams, players: players };
+  // One coach for each team, after the players so the players come out the same as without coaches. The id comes from the same counter.
+  const coaches = [];
+  for (const team of teams) {
+    const coach = createCoach(nextPlayerId, team.id);
+    team.coachId = coach.id;
+    coaches.push(coach);
+    nextPlayerId++;
+  }
+
+  return { teams: teams, players: players, coaches: coaches };
 }

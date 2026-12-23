@@ -41,3 +41,7 @@
 - Decided: players can sim matches instead of choosing each possession. This needs a coach AI that also runs the opponents.
 - Decided: its rules are weighted play selection with a fatigue penalty, stamina-based substitutions, and quarter-break scheme swaps.
 - Open: building a good coach AI is the main challenge.
+
+## Learning rate of sets (Ola, changed in conversation)
+- Decided: the speed at which a squad learns an offensive set follows the coach's Offense stat, and the speed of a defensive style his Defense stat (they only touch the play through learning, see match.md).
+- Open (Ola is not sure): whether the coach's experience with a specific set also counts. The earlier line "skill and experience with a set" is on hold: for now the rate is the rating only.

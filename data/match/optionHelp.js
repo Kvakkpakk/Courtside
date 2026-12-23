@@ -20,6 +20,11 @@ export const OPTION_HELP = {
   hedge: "Show out at the ball handler to slow him, then recover. He gets little room, the roller gets more.",
   switch: "Swap men on the screen. The ball handler gets less room, and the matchups change: the screener's man guards the handler.",
   trap: "Both defenders go at the ball handler. He is pressured, and the roller gets a bit more room.",
+  home: "Stay on your man. He gets little room, but you are farther from the paint to help.",
+  gap: "Stand a few feet off your man toward the ball and the rim. You are closer to help, and he gets a bit more room on a catch.",
+  sag: "Drop off your man toward the paint. You are close to help, and he is open if he gets the ball.",
+  crash: "Go for the offensive rebound. You help on the glass, but you are slow back if the other team gets it and runs.",
+  retreat: "Get back on defense. You help less on the rebound, and the other team's fast break is less likely.",
   box: "Box out your man and go for the rebound.",
   leak: "Run out for a fast break instead of boxing out. You help less on the rebound, and the outlet pass can be picked off.",
 };

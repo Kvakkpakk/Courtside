@@ -16,6 +16,7 @@ import {
   GAP_MIN_FACTOR,
   GAP_MAX_FACTOR,
   GAP_MIN_FEET_FROM_RIM,
+  STANCE_GAP_SCALE,
 } from "../../data/match/defenseConfig.js";
 
 // Defenders carry a position in feet and move toward where they should be, a limited distance per action.
@@ -25,13 +26,18 @@ import {
 // Where a defender should be: { x, y, sagging, gap }. He stands in his man's zone, unless his man is a poor shooter on the
 // three-point line (and not the ball handler): then he sags. Otherwise a defender away from the ball stands in the gap,
 // a few feet from his man toward the rim.
-function getTarget(attacker, ballHandlerId, attackers, scheme = schemes[defaultSchemeId]) {
+// stance is a locked defender's call for his man (see askStance in possession.js): "home" (stay on him, no gap and no sag), "gap"
+// (stand in the gap, even against a poor shooter) or "sag" (drop off toward the paint, even against a good shooter). Without a
+// stance the scheme decides.
+function getTarget(attacker, ballHandlerId, attackers, scheme = schemes[defaultSchemeId], stance) {
   const sagZone = SAG_ZONES[attacker.zone];
-  const sags =
-    sagZone !== undefined &&
-    attacker.id !== ballHandlerId &&
-    zones[attacker.zone].shotType === "threePoint" &&
-    attacker.threePoint < scheme.sagBelow;
+  const offBall = attacker.id !== ballHandlerId;
+  let sags = false;
+  if (stance === "sag") {
+    sags = sagZone !== undefined && offBall;
+  } else if (stance === undefined) {
+    sags = sagZone !== undefined && offBall && zones[attacker.zone].shotType === "threePoint" && attacker.threePoint < scheme.sagBelow;
+  }
   if (sags) {
     return { x: zones[sagZone].x, y: zones[sagZone].y, sagging: true, gap: false };
   }
@@ -40,16 +46,23 @@ function getTarget(attacker, ballHandlerId, attackers, scheme = schemes[defaultS
   const handler = attackers.find(function (entry) {
     return entry.id === ballHandlerId;
   });
-  if (attacker.id === ballHandlerId || handler === undefined) {
+  if (!offBall || handler === undefined || stance === "home") {
     return { x: point.x, y: point.y, sagging: false, gap: false };
   }
   const threat = Math.min(GAP_MAX_FACTOR, Math.max(GAP_MIN_FACTOR, 1 - (attacker.threePoint - GAP_SHOOTER_REFERENCE_RATING) * GAP_PER_SHOOTER_RATING));
   const toRim = Math.hypot(zones.rim.x - point.x, zones.rim.y - point.y);
-  const feet = Math.min(GAP_FEET_BY_ZONE_DISTANCE[getZoneDistance(attacker.zone, handler.zone)] * threat * scheme.gapScale, Math.max(0, toRim - GAP_MIN_FEET_FROM_RIM));
+  const gapScale = stance === "gap" ? STANCE_GAP_SCALE : scheme.gapScale;
+  const feet = Math.min(GAP_FEET_BY_ZONE_DISTANCE[getZoneDistance(attacker.zone, handler.zone)] * threat * gapScale, Math.max(0, toRim - GAP_MIN_FEET_FROM_RIM));
   if (feet <= 0 || toRim === 0) {
     return { x: point.x, y: point.y, sagging: false, gap: false };
   }
   return { x: point.x + ((zones.rim.x - point.x) / toRim) * feet, y: point.y + ((zones.rim.y - point.y) / toRim) * feet, sagging: false, gap: true };
+}
+
+// The stance the scheme gives a defender for this man now: "sag", "gap" or "home" (see getTarget).
+export function getSchemeStance(attacker, ballHandlerId, attackers, scheme) {
+  const target = getTarget(attacker, ballHandlerId, attackers, scheme);
+  return target.sagging ? "sag" : target.gap ? "gap" : "home";
 }
 
 // The five attackers of a set with their zones and shooting, from an assignment and the players by id.
@@ -65,9 +78,9 @@ export function getAttackers(setId, assignment, playersById) {
 }
 
 // The start of a possession: every defender is where he should be.
-export function createDefenders(attackers, ballHandlerId, scheme) {
+export function createDefenders(attackers, ballHandlerId, scheme, stances = {}) {
   return attackers.map(function (attacker) {
-    const target = getTarget(attacker, ballHandlerId, attackers, scheme);
+    const target = getTarget(attacker, ballHandlerId, attackers, scheme, stances[attacker.id]);
     return { manId: attacker.id, x: target.x, y: target.y, sagging: target.sagging, gap: target.gap };
   });
 }
@@ -89,13 +102,14 @@ export function getStepFeet(defenderPlayer, closingOut) {
 // After an action: every defender moves toward where he should be now, as far as his speed lets him.
 // Call it when the ball handler changes (a pass) so closeouts and sags follow the ball.
 // defenderPlayers is { attackerId: the player who defends him } (the matchup). Leave it out for the flat distance.
+// stances is { attackerId: stance } for the defenders whose stance a player called (see getTarget).
 // Returns new defenders and leaves the old ones unchanged.
-export function advanceDefenders(defenders, attackers, ballHandlerId, defenderPlayers = {}, scheme) {
+export function advanceDefenders(defenders, attackers, ballHandlerId, defenderPlayers = {}, scheme, stances = {}) {
   return defenders.map(function (defender) {
     const attacker = attackers.find(function (entry) {
       return entry.id === defender.manId;
     });
-    const goal = getTarget(attacker, ballHandlerId, attackers, scheme);
+    const goal = getTarget(attacker, ballHandlerId, attackers, scheme, stances[attacker.id]);
 
     const dx = goal.x - defender.x;
     const dy = goal.y - defender.y;

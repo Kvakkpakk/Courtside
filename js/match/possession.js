@@ -1,7 +1,7 @@
 import { clamp } from "../shared/utils.js";
 import { zones } from "../../data/match/zones.js";
 import { playtypes } from "../../data/player/playtypes.js";
-import { createDefenders, advanceDefenders, getDistanceFromMan } from "./defense.js";
+import { createDefenders, advanceDefenders, getDistanceFromMan, getSchemeStance } from "./defense.js";
 import { rollVision } from "./vision.js";
 import { getPassDifficulty } from "./passDifficulty.js";
 import { matchDefenders } from "./matchTeam.js";
@@ -12,7 +12,7 @@ import { findHelper, applyHelp, findRotator, applyRotation, getRightCallChance, 
 import { HELP_TRIGGER_ZONES } from "../../data/match/helpConfig.js";
 import { getSeeChance } from "./vision.js";
 import { getEntryPlan } from "./entry.js";
-import { getGamblePrompt, getPickPrompt, getDoublePrompt, getReboundPrompt, getCoveragePrompt, COVERAGE_SCHEMES } from "./prompts.js";
+import { getGamblePrompt, getPickPrompt, getDoublePrompt, getReboundPrompt, getCoveragePrompt, getStancePrompt, getCrashPrompt, COVERAGE_SCHEMES, STANCES } from "./prompts.js";
 import { getGambleStealChance, getGambleOutFeet, decideGamble } from "./gamble.js";
 import { distanceToSegment } from "./lane.js";
 import { GAMBLE } from "../../data/match/gambleConfig.js";
@@ -183,15 +183,17 @@ function getMatchupFromIds(defense, ids) {
 }
 
 // The matchup the defense chooses against this offense (Ola: the order is set once and stays until someone subs): the assignment of its
-// five defenders to the five offensive players that looks best to the defenders, who see each matchup with noise that shrinks with
-// their defensiveIQ (chooseAssignment). It starts from the usual position on position and only changes it when another assignment looks
+// five defenders to the five offensive players that looks best to the coach, who sees each matchup with noise that shrinks with his Defense
+// stat (chooseAssignment). It starts from the usual position on position and only changes it when another assignment looks
 // better by more than the threshold. The coach can set assignments (defense.assignments, { defenderId: attackerId }): they hold while both
 // players are on the floor and the defense chooses the rest. Returns { attackerId: defender id }.
 export function chooseMatchup(offense, defense, rng) {
   const { runners, defenders, table } = getHalfCourtMatchupTable(offense, defense);
+  // The coach's Defense stat is how well he sees what a matchup is worth (Ola: the matchup is his call; the players' IQ is for the flow of
+  // the game).
   const seen = table.map(function (row) {
     return row.map(function (value, j) {
-      return value + sampleNoise(rng, getMatchupNoise(defenders[j].defensiveIQ));
+      return value + sampleNoise(rng, getMatchupNoise(defense.coach.defense));
     });
   });
   // The coach's assignments hold while both players are on the floor.
@@ -284,6 +286,8 @@ function createContext(offense, defense, rng, options) {
     visionCount: 0,
     controlled: options.controlled === undefined ? null : options.controlled,
     steerHandlerId: null,
+    stances: {},
+    stanceAsked: false,
   };
 }
 
@@ -369,13 +373,17 @@ function getShotValue(context, playerId, kind, options) {
 }
 
 // The value of a player taking a pass: his shot after the defenders have moved toward him.
-function getCatchValue(context, receiverId, extraFeet) {
-  const movedDefenders = advanceDefenders(context.defenders, context.attackers, receiverId, context.matchup, context.scheme);
+function getCatchShot(context, receiverId, extraFeet) {
+  const movedDefenders = advanceDefenders(context.defenders, context.attackers, receiverId, context.matchup, context.scheme, context.stances);
   return getShotValue(context, receiverId, getShotKind(context, receiverId), {
     defenders: movedDefenders,
     caught: true,
     extraFeet,
-  }).value;
+  });
+}
+
+function getCatchValue(context, receiverId, extraFeet) {
+  return getCatchShot(context, receiverId, extraFeet).value;
 }
 
 // Everything the ball handler can do now, each with its expected points and what to do if it is picked.
@@ -401,14 +409,16 @@ function getOptions(context, visibleIds) {
     const feet = getSeparation(handler, "isolation", defender, ISOLATION.maxFeet) * context.scheme.cardFeetScale;
     const value = getShotValue(context, handlerId, shotKind, { caught: false, extraFeet: feet });
     const turnover = ISOLATION.turnoverChance * turnoverMultiplier;
-    options.push({ type: "isolation", kind: shotKind, feet, turnover, value: (1 - turnover) * value.value });
+    options.push({ type: "isolation", kind: shotKind, feet, turnover, value: (1 - turnover) * value.value, chance: (1 - turnover) * value.chance });
   }
 
   if (canRunCard(handler, "lowPost", handlerZone)) {
     options.push(getLowPostOption(context, turnoverMultiplier));
   }
 
-  if (canDriveFrom(handlerZone)) {
+  // No drive for a roller or cutter who has a rim shot: he is already there (Ola), and a drive judged from the zone he started in would
+  // contradict the shot, which is judged from where he is.
+  if (shotKind !== "rim" && canDriveFrom(handlerZone)) {
     options.push(...getDriveOption(context, turnoverMultiplier));
   }
 
@@ -584,8 +594,10 @@ function getLowPostOption(context, turnoverMultiplier) {
   const defender = context.matchup[handlerId];
   const feet = getSeparation(handler, "lowPost", defender, LOW_POST.maxFeet) * context.scheme.cardFeetScale;
   const turnover = LOW_POST.turnoverChance * turnoverMultiplier;
-  const keptValue = (1 - turnover) * getShotValue(context, handlerId, "post", { caught: false, extraFeet: feet }).value;
-  const option = { type: "lowPost", kind: "post", feet, turnover, doubleChance: 0, doubler: null, doubledFeet: feet * DOUBLE_TEAM.feetShare, doubledTurnover: turnover + DOUBLE_TEAM.extraTurnover * turnoverMultiplier, value: keptValue };
+  const keptShot = getShotValue(context, handlerId, "post", { caught: false, extraFeet: feet });
+  const keptValue = (1 - turnover) * keptShot.value;
+  // The chance shown is the post shot's with his room and the turnover; a double that may come is not in it.
+  const option = { type: "lowPost", kind: "post", feet, turnover, doubleChance: 0, doubler: null, doubledFeet: feet * DOUBLE_TEAM.feetShare, doubledTurnover: turnover + DOUBLE_TEAM.extraTurnover * turnoverMultiplier, value: keptValue, chance: (1 - turnover) * keptShot.chance };
   const mode = context.scheme.postDouble;
   if (mode === undefined || mode === "never") {
     return option;
@@ -633,7 +645,8 @@ function getHighPostOption(context, turnoverMultiplier) {
   const turnover = HIGH_POST.turnoverChance * turnoverMultiplier;
   const feet = getSeparation(handler, "highPost", defender, HIGH_POST.maxFeet);
 
-  const ownShot = getShotValue(context, handlerId, getShotKind(context, handlerId), { caught: false, extraFeet: feet }).value;
+  const ownShotInfo = getShotValue(context, handlerId, getShotKind(context, handlerId), { caught: false, extraFeet: feet });
+  const ownShot = ownShotInfo.value;
 
   let cutterId = null;
   let bestStrength = 0;
@@ -646,11 +659,15 @@ function getHighPostOption(context, turnoverMultiplier) {
   }
 
   let cutValue = 0;
+  let cutChance = 0;
   if (cutterId !== null) {
     const after = { ...context, cut: { playerId: cutterId }, bonusFeet: { ...context.bonusFeet } };
     after.bonusFeet[cutterId] = (after.bonusFeet[cutterId] || 0) + HIGH_POST.cutterFeet * bestStrength;
     const difficulty = getPassDifficulty(context.zoneOf[handlerId], context.zoneOf[cutterId], context.defenders, handlerId);
-    cutValue = PASS_VALUE_FACTOR * getPassChance(handler, difficulty, getPassStealFactor(context, handlerId, cutterId)) * getCatchValue(after, cutterId, 0);
+    const cutPass = getPassChance(handler, difficulty, getPassStealFactor(context, handlerId, cutterId));
+    const cutCatch = getCatchShot(after, cutterId, 0);
+    cutValue = PASS_VALUE_FACTOR * cutPass * cutCatch.value;
+    cutChance = cutPass * cutCatch.chance;
   }
 
   return [{
@@ -660,6 +677,7 @@ function getHighPostOption(context, turnoverMultiplier) {
     cutterId: cutValue > ownShot ? cutterId : null,
     cutterFeet: HIGH_POST.cutterFeet * bestStrength,
     value: (1 - turnover) * Math.max(ownShot, cutValue),
+    chance: (1 - turnover) * (cutValue > ownShot ? cutChance : ownShotInfo.chance),
   }];
 }
 
@@ -734,9 +752,12 @@ function getPickAndRollWith(context, turnoverMultiplier, screenerId) {
     if (switched) {
       after.matchup = swapMatchup(context.matchup, handlerId, screenerId);
     }
-    const handlerShot = getShotValue(after, handlerId, getShotKind(after, handlerId), { caught: false }).value;
-    const catchValue = getCatchValue(after, screenerId, 0);
-    return { allowed: handlerShot + catchValue, value: (1 - turnover) * Math.max(handlerShot, PASS_VALUE_FACTOR * passChance * catchValue) };
+    const handlerInfo = getShotValue(after, handlerId, getShotKind(after, handlerId), { caught: false });
+    const handlerShot = handlerInfo.value;
+    const catchInfo = getCatchShot(after, screenerId, 0);
+    const catchValue = catchInfo.value;
+    const viaRoller = PASS_VALUE_FACTOR * passChance * catchValue;
+    return { allowed: handlerShot + catchValue, value: (1 - turnover) * Math.max(handlerShot, viaRoller), chance: (1 - turnover) * (handlerShot >= viaRoller ? handlerInfo.chance : passChance * catchInfo.chance) };
   }
   const kept = evaluate(false);
   const switchedState = evaluate(true);
@@ -764,6 +785,7 @@ function getPickAndRollWith(context, turnoverMultiplier, screenerId) {
     switchChance,
     turnover,
     value: (1 - read) * usual + read * aware,
+    chance: (1 - read) * (scheme.pnr === "switch" ? switchedState.chance : kept.chance) + read * (switchChance * switchedState.chance + (1 - switchChance) * kept.chance),
   };
 }
 
@@ -897,8 +919,17 @@ function* takeShot(context, shooterId, kind, extraFeet, late, result) {
       context.reboundCalls[defender.id] = leaks ? "leak" : "box";
     }
   }
+  // A controlled offensive player calls crash or get back (only when the player locks to him, see askOffenseOnly).
+  context.crashCalls = {};
+  for (const id of context.offense.assignment) {
+    const retreats = yield* askOffenseOnly(context, id, getCrashPrompt(id));
+    if (retreats !== undefined) {
+      context.crashCalls[id] = retreats ? "retreat" : "crash";
+    }
+  }
   const contest = getReboundContest(context, kind);
   context.reboundCalls = undefined;
+  context.crashCalls = undefined;
   context.retreaters = new Set(contest.retreaters);
   context.leakers = new Set(contest.leakers);
   if (context.rng() >= contest.chance) {
@@ -943,7 +974,7 @@ function resumeAfterRebound(context, rebounder) {
   context.attackers = context.attackers.map(function (attacker) {
     return { ...attacker, zone: context.zoneOf[attacker.id] };
   });
-  context.defenders = createDefenders(context.attackers, rebounder, context.scheme);
+  context.defenders = createDefenders(context.attackers, rebounder, context.scheme, context.stances);
   context.matchup = context.baseMatchup;
   context.retreaters = new Set();
   context.leakers = new Set();
@@ -1012,6 +1043,57 @@ function* askDefenseOnly(context, defenderId, prompt) {
   return undefined;
 }
 
+// The same for an offensive player: only in the mode that locks to one player (Ola). true if he answered option 1, false for option 0,
+// undefined if he is not controlled or left it to the engine.
+function* askOffenseOnly(context, playerId, prompt) {
+  const control = context.controlled === null ? undefined : context.controlled.offense;
+  if (control === undefined || control.scope !== "all" || !control.ids.has(playerId)) {
+    return undefined;
+  }
+  const answer = yield { ...prompt, side: "offense", deciderId: playerId };
+  if (answer === 0 || answer === 1) {
+    return answer === 1;
+  }
+  return undefined;
+}
+
+// A locked defender's stance off the ball, asked once in a half-court possession, the first time his man does not have the ball
+// (Ola: gap or sag). It stays for the rest of the possession. fresh is true before the first action: the defenders have not moved
+// yet, so he is in his stance from the start; later he moves toward it as far as his speed lets him.
+function* askStance(context, fresh) {
+  const control = context.controlled === null ? undefined : context.controlled.defense;
+  if (control === undefined || control.mode !== "lock") {
+    context.stanceAsked = true;
+    return;
+  }
+  const foundId = Object.keys(context.matchup).find(function (attackerId) {
+    return control.ids.has(context.matchup[attackerId].id);
+  });
+  const manId = foundId === undefined ? undefined : Number(foundId);
+  if (manId === undefined) {
+    context.stanceAsked = true;
+    return;
+  }
+  if (manId === context.handlerId) {
+    return;
+  }
+  context.stanceAsked = true;
+  const attacker = context.attackers.find(function (entry) {
+    return entry.id === manId;
+  });
+  const schemeStance = getSchemeStance(attacker, context.handlerId, context.attackers, context.scheme);
+  const answer = yield { ...getStancePrompt(manId, context.matchup[manId].id, schemeStance), side: "defense", deciderId: context.matchup[manId].id };
+  const stance = STANCES[answer];
+  // The scheme's own stance is left to the scheme (the same as no call).
+  if (stance === undefined || stance === schemeStance) {
+    return;
+  }
+  context.stances = { ...context.stances, [manId]: stance };
+  context.defenders = fresh
+    ? createDefenders(context.attackers, context.handlerId, context.scheme, context.stances)
+    : advanceDefenders(context.defenders, context.attackers, context.handlerId, context.matchup, context.scheme, context.stances);
+}
+
 // The double team on the low post. A controlled defender within reach is asked (he can leave his man and double, or stay); if he
 // says double he is the doubler, whoever the engine would have chosen. The engine's own double (see getLowPostOption) is skipped
 // only for a defender who was asked and stayed. Returns the doubler { manId, x, y } or null.
@@ -1056,7 +1138,7 @@ function getReadDistances(context, options) {
   const distances = { shoot: getDefenderDistance(context, context.handlerId), pass: {}, offsetFeet: entry.x - zones[context.zoneOf[context.handlerId]].x };
   for (const option of options) {
     if (option.type === "pass") {
-      const moved = advanceDefenders(context.defenders, context.attackers, option.receiverId, context.matchup, context.scheme);
+      const moved = advanceDefenders(context.defenders, context.attackers, option.receiverId, context.matchup, context.scheme, context.stances);
       distances.pass[option.receiverId] = getSituation(context, option.receiverId, { defenders: moved, caught: true, extraFeet: 0 }).defenderDistance;
     }
   }
@@ -1236,14 +1318,27 @@ function* runPossession(offense, defense, rng, options, hold) {
     context.actionsLeft = plan.actionsLeft;
   }
 
+  let firstAction = true;
   while (true) {
+    if (!context.transition && !context.stanceAsked) {
+      yield* askStance(context, firstAction);
+    }
+    firstAction = false;
     const options = getOptions(context, context.actionsLeft <= 1 ? [] : getVisibleIds(context));
     let picked = null;
     const control = context.controlled === null ? undefined : context.controlled.offense;
     if (control !== undefined && control.ids.has(context.handlerId) && (control.scope === "all" || context.steerHandlerId !== context.handlerId)) {
       context.steerHandlerId = context.handlerId;
-      const answer = yield getPickPrompt(context, options, getReadDistances(context, options));
-      picked = options[answer] === undefined ? null : options[answer];
+      const prompt = getPickPrompt(context, options, getReadDistances(context, options));
+      const answer = yield prompt;
+      const entry = prompt.options[answer];
+      if (entry !== undefined) {
+        picked = options[entry.engineIndex];
+        if (entry.laneIndex !== undefined) {
+          // He picked his side: that lane, not the one he would read.
+          picked = { ...picked, forcedLane: picked.candidates[entry.laneIndex] };
+        }
+      }
     }
     if (picked === null) {
       picked = pickOption(options, rng, getPlayer(context, context.handlerId).onBallIQ);
@@ -1270,7 +1365,7 @@ function* runPossession(offense, defense, rng, options, hold) {
       result.events.push({ type: "pass", playerId: context.handlerId, toId: picked.receiverId, defenderId: context.matchup[context.handlerId].id, from: context.zoneOf[context.handlerId], to: context.zoneOf[picked.receiverId] });
       context.lastPasserId = context.handlerId;
       context.handlerId = picked.receiverId;
-      context.defenders = advanceDefenders(context.defenders, context.attackers, picked.receiverId, context.matchup, context.scheme);
+      context.defenders = advanceDefenders(context.defenders, context.attackers, picked.receiverId, context.matchup, context.scheme, context.stances);
       context.caught = true;
       context.bonusFeet = { ...context.bonusFeet };
       continue;
@@ -1279,7 +1374,7 @@ function* runPossession(offense, defense, rng, options, hold) {
     // A drive step: he can lose the ball, otherwise he is on the other end of the step and his defender is behind him.
     if (picked.type === "drive") {
       result.cards.drive = (result.cards.drive || 0) + 1;
-      const lane = chooseLane(picked.candidates, picked.readChance, rng);
+      const lane = picked.forcedLane !== undefined ? picked.forcedLane : chooseLane(picked.candidates, picked.readChance, rng);
       picked = { ...picked, step: lane.step, help: lane.help, turnover: lane.turnover };
       if (yield* tryOnBallGamble(context, result)) {
         return result;

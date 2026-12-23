@@ -83,7 +83,9 @@ export function getReboundContest(context, kind) {
     const iq = player.defensiveIQ === undefined ? config.REBOUND_CRASH_IQ_REFERENCE_RATING : player.defensiveIQ;
     const noise = Math.max(config.REBOUND_CRASH_NOISE_MIN, config.REBOUND_CRASH_NOISE_BASE - (iq - config.REBOUND_CRASH_IQ_REFERENCE_RATING) * config.REBOUND_CRASH_NOISE_PER_IQ);
     const scale = config.CRASHING_LEVELS[context.offense.crashing === undefined ? config.DEFAULT_CRASHING : context.offense.crashing];
-    const crashes = scale === Infinity || (scale > 0 && crashValue * scale - retreatValue + sampleNoise(context.rng, noise) > 0);
+    // A controlled player's call (crash or get back) replaces the engine's read.
+    const call = context.crashCalls === undefined ? undefined : context.crashCalls[entry.id];
+    const crashes = call !== undefined ? call === "crash" : scale === Infinity || (scale > 0 && crashValue * scale - retreatValue + sampleNoise(context.rng, noise) > 0);
     if (!crashes) {
       entry.weight *= config.REBOUND_RETREAT_FACTOR;
       offenseTotal -= lost;

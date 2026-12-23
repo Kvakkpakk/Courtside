@@ -158,12 +158,10 @@
 }
 
 .game-log {
-  max-height: 24rem;
   overflow-y: auto;
-  padding: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
   background: var(--color-custom-surface);
   border-radius: var(--border-radius-sm);
-  margin-bottom: var(--space-lg);
   font-size: var(--text-sm);
 }
 
@@ -187,45 +185,7 @@
   border-top: 1px solid currentColor;
 }
 
-/* The game with a human in it: the call that waits, and the controls. */
-.game-settings {
-  margin-bottom: var(--space-lg);
-}
-
-.game-settings summary {
-  cursor: pointer;
-  font-weight: 700;
-}
-
-.game-settings__note {
-  font-size: var(--text-sm);
-  margin: var(--space-sm) 0;
-}
-
-.game-settings__check {
-  display: block;
-  margin: var(--space-sm) 0;
-}
-
-.game-settings__keys {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: var(--space-sm);
-  margin: var(--space-sm) 0;
-}
-
-.game-settings__key {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-}
-
-.game-settings__key input {
-  width: 2.5rem;
-  text-align: center;
-}
-
+/* The game with a human in it: the call that waits. */
 .call-panel {
   padding: var(--space-md);
   background: var(--color-custom-surface);
@@ -307,4 +267,176 @@
 .lineup__row:hover,
 .lineup__row--selected {
   background: var(--color-custom-surface);
+}
+
+.call-panel__hint {
+  color: var(--color-custom-muted, inherit);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+.call-panel--advancing {
+  cursor: pointer;
+}
+
+/* The game screen fits the window and does not scroll as a page (Ola): the call panel and the play by play on the left, the lineups,
+   the bench and the box score as tabs on the right. A panel that has more than fits scrolls inside itself. */
+.game-playing {
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.game-playing .top-bar {
+  width: 100%;
+  padding-block: var(--space-xs);
+}
+
+.game-playing main {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 100rem;
+  padding-block: var(--space-sm);
+  display: flex;
+  flex-direction: column;
+}
+
+.game-playing #game-title,
+.game-playing #game-setup {
+  display: none;
+}
+
+.game-playing #game-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.game-screen:not([hidden]) {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--space-sm) var(--space-md);
+}
+
+.game-screen .game-scoreboard {
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr auto 1fr auto;
+  padding: var(--space-xs) var(--space-md);
+  margin-bottom: 0;
+}
+
+.game-scoreboard__buttons {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.game-screen__left,
+.game-screen__right {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-height: 0;
+}
+
+.game-screen .call-panel {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin-bottom: 0;
+}
+
+.game-screen .game-controls {
+  margin-bottom: 0;
+}
+
+.game-pane {
+  flex: 1 1 8rem;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.game-pane__title {
+  font-size: var(--text-base);
+  font-weight: 800;
+  margin-bottom: var(--space-xs);
+}
+
+.game-pane .game-log {
+  flex: 1;
+  min-height: 0;
+}
+
+.game-tabs {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.game-tabs__tab {
+  padding: var(--space-xs) var(--space-md);
+  color: inherit;
+  background: var(--color-custom-surface);
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-sm);
+  font: inherit;
+  cursor: pointer;
+}
+
+.game-tabs__tab--active {
+  border-color: var(--color-custom-accent);
+  font-weight: 800;
+}
+
+.game-tabs__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.game-detail {
+  margin-bottom: 0;
+}
+
+.game-detail__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0 var(--space-md);
+  font-size: var(--text-sm);
+}
+
+.game-detail__stat {
+  display: flex;
+  justify-content: space-between;
+}
+
+.game-screen .game-scoreboard__score {
+  font-size: var(--text-lg);
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-md);
+}
+
+.game-screen .game-scoreboard__team {
+  font-size: var(--text-base);
+}
+
+.game-screen .game-scoreboard .match-button {
+  padding-block: var(--space-xs);
+}
+
+.game-screen .call-panel {
+  max-height: 64%;
+}
+
+.lineup__table td,
+.lineup__table th {
+  white-space: nowrap;
+  padding-inline: 0.4rem;
 }

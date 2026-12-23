@@ -81,3 +81,10 @@
 - Decided (Ola): a journalist is a seat the player can take if he just wants to watch the world: he makes the headlines he finds interesting. It fits the media notes (media.md) and the journalists' rankings (coaching.md). Not designed.
 - Decided (Ola): build the three-layer organization once as a generic structure (owner, manager, workers), used by teams, academies and papers, not once per kind.
 - Later (Ola): agents are a role left as an option for the future. Claude's view, not decided: an agent sits between a player and the GM and handles contracts, which meets the player-mode off-court contract and free agency choices.
+
+## Coach entity and qualifiers (Ola, decided in conversation)
+- Decided (Ola): in the generic three-layer organization (owner, manager, workers) the coach is the worker layer of a team. The players are the roster under the coach, not a layer. More staff (assistants and so on) may come later; Ola is not sure about that.
+- Decided (Ola): people have shared IDs (see technical.md), so one person can move between roles. Each role has qualifiers (entry requirements) so a 15-year-old cannot suddenly become an owner. Claude's proposal, details open: minimum age, years in the role below, reputation, past roles, as named constants per role; the AI hiring and the player picking a seat use the same check.
+- Decided (Ola): owners do not climb a ladder. They come by a separate route (wealth, inheritance and age).
+- Idea (Ola): a pool of potential new owners, like a reverse free agency: people who show interest in buying a team, a paper or an academy. Not designed.
+- First build (proposed, not started): one generated coach per team at new game, saved with the league, with the five stats (Offense, Defense, Development, Fatigue management, Tactics), age and reputation; the existing coach code (substitutions, scheme choice, matchup choice) reads his stats as noise that shrinks with the rating. No hiring, firing or contracts yet.

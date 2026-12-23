@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <title>Settings</title>
+  </head>
+  <body>
+    <header class="top-bar">
+      <p class="site-title">COURTSIDE</p>
+      <nav aria-label="Page navigation">
+        <a class="top-bar__link" href="./home.html">Home</a>
+        <a class="top-bar__link" href="./index.html">Main menu</a>
+      </nav>
+    </header>
+    <main class="settings">
+      <h1>Settings</h1>
+      <p class="settings__note">Changes are saved at once. A game that is open in another tab picks them up.</p>
+
+      <section class="settings__section" aria-labelledby="settings-play">
+        <h2 id="settings-play" class="settings__heading">Playing a game</h2>
+        <label class="settings__check"><input id="confirm-check" type="checkbox" /> Confirm a call before it counts (press Enter, or the Confirm button)</label>
+        <label class="settings__check"><input id="undo-check" type="checkbox" /> Show an undo button for the last call</label>
+        <label class="settings__check"><input id="quality-check" type="checkbox" /> Show the quality of a shot in the play by play (how open he was and his chance to score)</label>
+      </section>
+
+      <section class="settings__section" aria-labelledby="settings-keys">
+        <h2 id="settings-keys" class="settings__heading">Shortcut keys</h2>
+        <p class="settings__note">One key for each kind of option. A pass has one key per slot of your lineup (slot 1 is the first player of the lineup). Options that can be on the screen together need different keys.</p>
+        <div id="keys-sections"></div>
+        <p id="keys-message" class="settings__note"></p>
+        <button id="keys-reset" class="match-button match-button--secondary" type="button">Reset keys</button>
+      </section>
+    </main>
+    <script type="module" src="./js/pages/settings.js"></script>
+  </body>
+</html>

@@ -10,19 +10,52 @@ import { OPENNESS_BANDS, READ_IQ_REFERENCE_RATING, READ_ERROR_AT_REFERENCE, READ
 
 const SHOT_LABELS = { three: "Shoot a three", mid: "Shoot a mid-range jumper", rim: "Go up at the rim", post: "Shoot from the post" };
 
-// The offense's pick: the ball handler's options, in the order the engine lists them (options[i] is answered with i).
+// The offense's pick: the ball handler's options, in the order the engine lists them, except that a drive with more than one lane is one option
+// for each lane (left, center, right), so he picks his side (Ola). The answer is the index of the option in prompt.options; an option
+// says which of the engine's options it is (engineIndex) and, for a lane, which one (laneIndex, an index into the drive's candidates).
 export function getPickPrompt(context, options, distances) {
+  const described = [];
+  options.forEach(function (option, engineIndex) {
+    if (option.type === "drive" && option.candidates.length > 1) {
+      const lanes = option.candidates.map(function (candidate, laneIndex) {
+        return { candidate, laneIndex };
+      });
+      lanes.sort(function (a, b) {
+        return LANE_ORDER.indexOf(a.candidate.step.side) - LANE_ORDER.indexOf(b.candidate.step.side);
+      });
+      for (const lane of lanes) {
+        const side = lane.candidate.step.side;
+        const chance = (1 - lane.candidate.step.stopChance) * (1 - lane.candidate.turnover);
+        described.push({
+          index: described.length,
+          engineIndex,
+          laneIndex: lane.laneIndex,
+          type: "drive",
+          side,
+          target: lane.candidate.step.targetZone,
+          label: "Drive " + side,
+          offset: readOffset(context, distances.offsetFeet, "drive-" + engineIndex),
+          likelihood: readLikelihood(context, "drive", chance, "drive-" + engineIndex + "-" + side, getHandlerRating(context)),
+        });
+      }
+      return;
+    }
+    const entry = describeOption(context, option, engineIndex, distances);
+    entry.index = described.length;
+    entry.engineIndex = engineIndex;
+    described.push(entry);
+  });
   return {
     kind: "pick",
     side: "offense",
     deciderId: context.handlerId,
     handlerId: context.handlerId,
     actionsLeft: context.actionsLeft,
-    options: options.map(function (option, index) {
-      return describeOption(context, option, index, distances);
-    }),
+    options: described,
   };
 }
+
+const LANE_ORDER = ["left", "center", "right"];
 
 function describeOption(context, option, index, distances) {
   const handlerId = context.handlerId;
@@ -37,6 +70,10 @@ function describeOption(context, option, index, distances) {
   }
   const label = playtypes[option.type] === undefined ? option.type : playtypes[option.type].label;
   const described = { index, type: option.type, label };
+  if (option.chance !== undefined) {
+    // The cards (pick and roll, isolation, the posts): the chance that the action ends in a made shot, on the scale of a shot.
+    described.likelihood = readLikelihood(context, "shoot", option.chance, "card-" + index, getHandlerRating(context));
+  }
   if (option.screenerId !== undefined) {
     described.screenerId = option.screenerId;
   }
@@ -120,6 +157,34 @@ export function readOpenness(context, feet, key) {
     band = clamp(band, 0, OPENNESS_BANDS.length - 1);
   }
   return OPENNESS_BANDS[band].label;
+}
+
+// A locked defender's stance off the ball. STANCES[index] is the stance. schemeStance is the one the scheme gives him: that option is
+// marked as the scheme's (Ola: "Play the scheme" in brackets behind the relevant one), and choosing it leaves it to the scheme.
+export const STANCES = ["home", "gap", "sag"];
+
+export function getStancePrompt(manId, defenderId, schemeStance) {
+  const labels = { home: "Stay tight", gap: "Play the gap", sag: "Sag off" };
+  return {
+    kind: "stance",
+    manId,
+    defenderId,
+    options: STANCES.map(function (stance, index) {
+      return { index, type: stance, label: labels[stance], scheme: stance === schemeStance };
+    }),
+  };
+}
+
+// A locked offensive player's call on a shot: crash the boards, or get back on defense. Option 1 is get back.
+export function getCrashPrompt(playerId) {
+  return {
+    kind: "crash",
+    playerId,
+    options: [
+      { index: 0, type: "crash", label: "Crash the boards" },
+      { index: 1, type: "retreat", label: "Get back" },
+    ],
+  };
 }
 
 // A defender's call on a shot: box out, or leak out to run (see the leak decision in rebound.js). Option 1 is leak out.

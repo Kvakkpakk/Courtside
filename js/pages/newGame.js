@@ -14,6 +14,7 @@ newGameButton.addEventListener("click", function () {
   saveGame(slot, {
     teams: league.teams,
     playerDatabase: league.players,
+    coaches: league.coaches,
     createdAt: Date.now(),
   });
   window.location.href = "home.html";
