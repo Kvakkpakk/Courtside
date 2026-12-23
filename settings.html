@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="./css/styles.css" />
     <title>Settings</title>
+      <script type="module" src="./js/shared/applyAppearance.js"></script>
   </head>
   <body>
     <header class="top-bar">
@@ -23,6 +24,17 @@
         <label class="settings__check"><input id="confirm-check" type="checkbox" /> Confirm a call before it counts (press Enter, or the Confirm button)</label>
         <label class="settings__check"><input id="undo-check" type="checkbox" /> Show an undo button for the last call</label>
         <label class="settings__check"><input id="quality-check" type="checkbox" /> Show the quality of a shot in the play by play (how open he was and his chance to score)</label>
+      </section>
+
+      <section class="settings__section" aria-labelledby="settings-colors">
+        <h2 id="settings-colors" class="settings__heading">Colors</h2>
+        <h3>Ratings</h3>
+        <p class="settings__note">The colors of the ratings (under 40, 40–49, 50–59, 60–69, 70–79, 80 and up). The middle band has no color unless you give it one.</p>
+        <label class="settings__key"><span>Scheme</span><select id="stat-scheme"></select></label>
+        <div id="stat-colors" class="settings__colors"></div>
+        <h3>The game</h3>
+        <div id="theme-colors" class="settings__colors"></div>
+        <button id="colors-reset" class="match-button match-button--secondary" type="button">Reset colors</button>
       </section>
 
       <section class="settings__section" aria-labelledby="settings-keys">

@@ -1,4 +1,15 @@
 import { clamp } from "../shared/utils.js";
+import * as weightConfig from "../../data/match/weightConfig.js";
+import * as pnrMoves from "../../data/match/pnrMoves.js";
+import { createCourtPhase, makeCourtFrame } from "./courtPhase.js";
+import { HALF_COURT_POINT } from "../../data/match/entryConfig.js";
+import { createUtility } from "./winChance.js";
+import { getInboundPlan, getInboundOptions, choosePress } from "./inbound.js";
+import { FOUL_SPOTS } from "../../data/match/foulSpotsConfig.js";
+import { TEAM_FOUL_BONUS, PERSONAL_FOUL_LIMIT } from "../../data/match/gameConfig.js";
+import { POSSESSION_POINTS } from "../../data/match/winChanceConfig.js";
+import { DEFAULT_PRESS, INBOUND_PRESS, INBOUND_FOUL_FREE_THROWS, PRESS_NOISE_SD } from "../../data/match/inboundConfig.js";
+import * as offBallConfig from "../../data/match/offBallConfig.js";
 import { zones } from "../../data/match/zones.js";
 import { playtypes } from "../../data/player/playtypes.js";
 import { createDefenders, advanceDefenders, getDistanceFromMan, getSchemeStance } from "./defense.js";
@@ -19,6 +30,8 @@ import { GAMBLE } from "../../data/match/gambleConfig.js";
 import { getRaceSeconds, getTopSpeed } from "./race.js";
 import {
   TRANSITION_BASKET_Y,
+  TRANSITION_ZONES,
+  TRANSITION_SET_ZONE_BONUS,
   TRANSITION_SEPARATION_SHARE,
   TRANSITION_OPEN_MIN_FEET,
   TRANSITION_OPEN_MAX_FEET,
@@ -27,6 +40,8 @@ import {
   TRANSITION_STEAL_BREAKAWAY_CHANCE,
   TRANSITION_STEAL_BREAKAWAY_FEET,
 } from "../../data/match/transitionConfig.js";
+import { getDriftScale, getScreenScale, getShootBias } from "./coachSettings.js";
+import { getTacticsNoiseScale } from "./coach.js";
 import { getMatchupNoise, sampleNoise, getSwitchChance, getSwitchThreshold, chooseAssignment } from "./matchupChoice.js";
 import { DRIVE_STEP_COST, DRIVE_TURNOVER_CHANCE, DRIVE_STOPPED_TURNOVER_CHANCE, DRIVE_ISOLATION_OFFSET_CHANCE } from "../../data/match/driveConfig.js";
 import {
@@ -37,6 +52,7 @@ import {
   getPassChance,
   getStealFactor,
   getBlockChance,
+  getWingspanReachFeet,
   getBlockers,
   getSeparation,
   getCardStrengthOf,
@@ -122,20 +138,28 @@ function getTransitionSetup(offense, defense, rng, from, matchupIds) {
   const matchup = matchupIds === undefined ? matchDefenders(offense, defense) : getMatchupFromIds(defense, matchupIds);
   const base = createContext(offense, defense, function () { return 0.5; }, { starterId: offense.assignment[0] });
 
-  function findY(list, id) {
-    const entry = list === undefined ? undefined : list.find(function (item) { return item.id === id; });
-    return entry === undefined ? null : entry.y;
+  function findEntry(list, id) {
+    return list === undefined ? undefined : list.find(function (item) { return item.id === id; });
+  }
+
+  // The feet a player runs from where he stood to a zone of the court the new offense attacks (his start is in the feet of the court of the possession
+  // before, so the zone is turned around: x -> -x, y -> length - y). A player with no recorded place starts TRANSITION_DEFAULT_Y feet out.
+  function feetToZone(list, id, zoneId) {
+    const entry = findEntry(list, id);
+    const zone = zones[zoneId];
+    if (entry === undefined) {
+      return Math.max(0, TRANSITION_BASKET_Y + 5.25 - TRANSITION_DEFAULT_Y - zone.y);
+    }
+    return Math.hypot(entry.x + zone.x, entry.y - (TRANSITION_BASKET_Y + 5.25 - zone.y));
   }
 
   const stealerId = from === undefined || from.stealerId === undefined ? null : from.stealerId;
   const breakaway = stealerId !== null && offense.playersById[stealerId] !== undefined && rng() < TRANSITION_STEAL_BREAKAWAY_CHANCE;
 
-  function getOpenFeet(runnerId, defender) {
+  function getOpenFeet(runnerId, defender, zoneId) {
     const runner = offense.playersById[runnerId];
-    const runnerY = findY(from === undefined ? undefined : from.defense, runnerId);
-    const defenderY = findY(from === undefined ? undefined : from.offense, defender.id);
-    const runnerFeet = TRANSITION_BASKET_Y - (runnerY === null ? TRANSITION_DEFAULT_Y : runnerY);
-    const defenderFeet = TRANSITION_BASKET_Y - (defenderY === null ? TRANSITION_DEFAULT_Y : defenderY);
+    const runnerFeet = feetToZone(from === undefined ? undefined : from.defense, runnerId, zoneId);
+    const defenderFeet = feetToZone(from === undefined ? undefined : from.offense, defender.id, zoneId);
     const ahead = getRaceSeconds(defender, defenderFeet, true) - getRaceSeconds(runner, runnerFeet, false);
     let feet = clamp(ahead * getTopSpeed(runner) * TRANSITION_SEPARATION_SHARE, TRANSITION_OPEN_MIN_FEET, TRANSITION_OPEN_MAX_FEET);
     if (runner.loadout.includes("transitionRunner")) {
@@ -144,10 +168,56 @@ function getTransitionSetup(offense, defense, rng, from, matchupIds) {
     return feet + (breakaway && runnerId === stealerId ? TRANSITION_STEAL_BREAKAWAY_FEET : 0);
   }
 
+  // The context with these zones for the runners (defenders stand in their men's zones).
+  function withZones(zoneOfRunner) {
+    const attackers = base.attackers.map(function (attacker) { return { ...attacker, zone: zoneOfRunner[attacker.id] }; });
+    return { ...base, attackers, zoneOf: { ...base.zoneOf, ...zoneOfRunner }, defenders: createDefenders(attackers, base.handlerId, base.scheme) };
+  }
+
+  // Who runs to which zone: the assignment of the five runners to the zones of a fast break that is worth the most (each runner's shot from his zone against
+  // the man the defense would give him, with the open feet of his race to it). Without recorded positions (the first possession) the set zones stay.
+  let assigned = { ...base.zoneOf };
+  if (from !== undefined && from.defense !== undefined && TRANSITION_ZONES.length === offense.assignment.length) {
+    const ids = offense.assignment;
+    const pairValue = ids.map(function (id) {
+      return TRANSITION_ZONES.map(function (zoneId) {
+        const context = withZones({ ...base.zoneOf, [id]: zoneId });
+        const feet = getOpenFeet(id, matchup[id], zoneId);
+        const pair = { ...context, matchup, bonusFeet: { [id]: feet }, caught: false };
+        return getShotValue(pair, id, getShotKind(pair, id), { caught: false, late: false }).value + (base.zoneOf[id] === zoneId ? TRANSITION_SET_ZONE_BONUS : 0);
+      });
+    });
+    let bestSum = -Infinity;
+    let bestPick = null;
+    const pick = [];
+    const used = new Set();
+    (function search(index, sum) {
+      if (index === ids.length) {
+        if (sum > bestSum) {
+          bestSum = sum;
+          bestPick = [...pick];
+        }
+        return;
+      }
+      for (let z = 0; z < TRANSITION_ZONES.length; z++) {
+        if (!used.has(z)) {
+          used.add(z);
+          pick.push(z);
+          search(index + 1, sum + pairValue[index][z]);
+          pick.pop();
+          used.delete(z);
+        }
+      }
+    })(0, 0);
+    assigned = { ...base.zoneOf };
+    ids.forEach(function (id, index) { assigned[id] = TRANSITION_ZONES[bestPick[index]]; });
+  }
+  const placed = withZones(assigned);
+
   // What the runner's best shot is worth against this defender, and how open he is.
   function getMatchValue(runnerId, defender) {
-    const feet = getOpenFeet(runnerId, defender);
-    const context = { ...base, matchup: { ...matchup, [runnerId]: defender }, bonusFeet: { [runnerId]: feet }, caught: false };
+    const feet = getOpenFeet(runnerId, defender, assigned[runnerId]);
+    const context = { ...placed, matchup: { ...matchup, [runnerId]: defender }, bonusFeet: { [runnerId]: feet }, caught: false };
     return { value: getShotValue(context, runnerId, getShotKind(context, runnerId), { caught: false, late: false }).value, feet };
   }
 
@@ -174,7 +244,7 @@ function getTransitionSetup(offense, defense, rng, from, matchupIds) {
       switches++;
     }
   });
-  return { matchup: result, bonusFeet, switches: switches / 2, usualFeet: runners.map(function (id, i) { return table[i][i].feet; }) };
+  return { matchup: result, bonusFeet, zones: assigned, switches: switches / 2, usualFeet: runners.map(function (id, i) { return table[i][i].feet; }) };
 }
 
 // A matchup { attackerId: defender player } from { attackerId: defender id }, with the players of this possession's defense.
@@ -246,8 +316,10 @@ function getEndPositions(context) {
 function createContext(offense, defense, rng, options) {
   const baseMatchup = options.matchupIds === undefined ? matchDefenders(offense, defense) : getMatchupFromIds(defense, options.matchupIds);
   const scheme = schemes[defense.schemeId === undefined ? defaultSchemeId : defense.schemeId];
+  // In a transition the runners may be in other zones than the set gives them (see getTransitionSetup).
+  const runZones = options.transitionSetup && options.transitionSetup.zones ? options.transitionSetup.zones : {};
   const attackers = offense.assignment.map(function (id) {
-    return { id, zone: offense.zoneOf[id], threePoint: offense.playersById[id].threePoint };
+    return { id, zone: runZones[id] === undefined ? offense.zoneOf[id] : runZones[id], threePoint: offense.playersById[id].threePoint };
   });
   let starter;
   if (options.starterId !== undefined) {
@@ -267,7 +339,7 @@ function createContext(offense, defense, rng, options) {
     defense,
     rng,
     attackers,
-    zoneOf: { ...offense.zoneOf },
+    zoneOf: { ...offense.zoneOf, ...runZones },
     matchup: options.transitionSetup ? options.transitionSetup.matchup : baseMatchup,
     baseMatchup,
     handlerId: starter.id,
@@ -288,6 +360,11 @@ function createContext(offense, defense, rng, options) {
     steerHandlerId: null,
     stances: {},
     stanceAsked: false,
+    lastMove: {},
+    utility: createUtility(options.situation),
+    teamFouls: options.teamFouls,
+    fouls: { ...options.fouls },
+    timeoutAvailable: options.timeoutAvailable === true,
   };
 }
 
@@ -339,9 +416,7 @@ function getSituation(context, playerId, options) {
   // On the last action there is no time to make room: the defender is closer.
   const lateFeet = options.late === true ? LATE_CLOCK_CLOSER_FEET : 0;
   const offBallFeet = playerId === context.handlerId ? 0 : context.scheme.offBallOpenFeet;
-  // A catch by an off-screen shooter: he comes off a screen and gets open (his card, see OFF_SCREEN_SHOOTER).
-  const screenFeet = options.caught === true ? getOffScreenFeet(context, playerId) : 0;
-  const distance = Math.max(0, getDistanceFromMan(defender, context.attackers) + (options.extraFeet || 0) + (context.bonusFeet[playerId] || 0) + offBallFeet + screenFeet - lateFeet);
+  const distance = Math.max(0, getDistanceFromMan(defender, context.attackers) + (options.extraFeet || 0) + (context.bonusFeet[playerId] || 0) + offBallFeet - lateFeet - getWingspanReachFeet(context.matchup[playerId]));
 
   return {
     defenderDistance: distance,
@@ -368,7 +443,13 @@ function getShotValue(context, playerId, kind, options) {
   const freeThrows = kind === "three" ? 3 : 2;
 
   const blockChance = getBlockChance(kind, situation);
-  const value = (1 - blockChance) * (chance * shotPoints[kind] + foulChance * (chance * freeThrow + (1 - chance) * freeThrows * freeThrow));
+  // Late in a close game points are valued by what they do to the chance of winning (see winChance.js); otherwise a point is a point.
+  const utility = context.utility === null || context.utility === undefined ? null : context.utility;
+  const points = shotPoints[kind];
+  const made = utility === null ? points : utility(points);
+  const freeThrowPoint = utility === null ? 1 : utility(1);
+  const andOne = utility === null ? 1 : utility(points + 1) - utility(points);
+  const value = (1 - blockChance) * (chance * made + foulChance * (chance * freeThrow * andOne + (1 - chance) * freeThrows * freeThrow * freeThrowPoint));
   return { value, chance, foulChance, blockChance, freeThrow, situation };
 }
 
@@ -435,6 +516,15 @@ function getOptions(context, visibleIds) {
     const passChance = getPassChance(handler, difficulty, getPassStealFactor(context, handlerId, receiverId));
     const value = PASS_VALUE_FACTOR * passChance * getCatchValue(context, receiverId, 0);
     options.push({ type: "pass", receiverId, difficulty, passChance, value });
+  }
+  // The coach's shooting setting for this player (see coachSettingsConfig.js): a nudge to the value of his own shots.
+  const bias = getShootBias(handler, context.offense.settings);
+  if (bias !== 0) {
+    for (const option of options) {
+      if (option.type === "shoot" || option.type === "isolation") {
+        option.value += bias;
+      }
+    }
   }
   return options;
 }
@@ -728,11 +818,9 @@ function getPickAndRollWith(context, turnoverMultiplier, screenerId) {
   const handler = getPlayer(context, handlerId);
   const defender = context.matchup[handlerId];
   const screener = getPlayer(context, screenerId);
-  const rolling = getCardStrengthOf(screener, "roller");
-  const popping = getCardStrengthOf(screener, "popper");
-  const role = rolling >= popping ? "roll" : "pop";
 
-  const feet = (getSeparation(handler, "pickAndRoll", defender, PICK_AND_ROLL.maxFeet) + PICK_AND_ROLL.screenerBonusFeet * getCardStrengthOf(screener, "screener")) * context.scheme.cardFeetScale;
+  const screenWeightFeet = screener.weight === undefined ? 0 : (screener.weight - weightConfig.SCREEN_REFERENCE_KG) * weightConfig.SCREEN_FEET_PER_KG;
+  const feet = (getSeparation(handler, "pickAndRoll", defender, PICK_AND_ROLL.maxFeet) + PICK_AND_ROLL.screenerBonusFeet * getCardStrengthOf(screener, "screener") + screenWeightFeet) * context.scheme.cardFeetScale;
   const turnover = PICK_AND_ROLL.turnoverChance * turnoverMultiplier;
 
   // The screen takes the handler's defender off him: he trails behind the handler by the gap. How big it is depends on how
@@ -740,53 +828,119 @@ function getPickAndRollWith(context, turnoverMultiplier, screenerId) {
   const scheme = context.scheme;
   const gap = Math.max(0, getScreenGap(feet, defender) + scheme.pnrHandlerFeet);
   const rollerFeet = Math.max(0, PICK_AND_ROLL.rollerFeet + scheme.pnrRollerFeet);
-
-  const difficulty = getPassDifficulty(context.zoneOf[handlerId], context.zoneOf[screenerId], context.defenders, handlerId);
-  const passChance = getPassChance(handler, difficulty, getPassStealFactor(context, handlerId, screenerId));
-
-  // What the handler and the screener would have after the pick and roll, with and without the switch.
-  function evaluate(switched) {
-    const after = { ...context, afterPickAndRoll: true, pickAndRoll: { screenerId, role }, bonusFeet: { ...context.bonusFeet } };
-    after.defenders = displaceDefender(context.defenders, handlerId, context.zoneOf[handlerId], gap);
-    after.bonusFeet[screenerId] = (after.bonusFeet[screenerId] || 0) + rollerFeet;
-    if (switched) {
-      after.matchup = swapMatchup(context.matchup, handlerId, screenerId);
-    }
-    const handlerInfo = getShotValue(after, handlerId, getShotKind(after, handlerId), { caught: false });
-    const handlerShot = handlerInfo.value;
-    const catchInfo = getCatchShot(after, screenerId, 0);
-    const catchValue = catchInfo.value;
-    const viaRoller = PASS_VALUE_FACTOR * passChance * catchValue;
-    return { allowed: handlerShot + catchValue, value: (1 - turnover) * Math.max(handlerShot, viaRoller), chance: (1 - turnover) * (handlerShot >= viaRoller ? handlerInfo.chance : passChance * catchInfo.chance) };
-  }
-  const kept = evaluate(false);
-  const switchedState = evaluate(true);
-
-  let switchChance = 0;
-  if (scheme.pnr === "switch") {
-    switchChance = 1;
-  } else if (scheme.pnr === "read") {
-    const noiseA = getMatchupNoise(defender.defensiveIQ);
-    const noiseB = getMatchupNoise(context.matchup[screenerId].defensiveIQ);
-    switchChance = getSwitchChance(kept.allowed - switchedState.allowed, Math.sqrt(2 * (noiseA * noiseA + noiseB * noiseB)), getSwitchThreshold(context.defense));
-  }
-  const usual = scheme.pnr === "switch" ? switchedState.value : kept.value;
-  const aware = switchChance * switchedState.value + (1 - switchChance) * kept.value;
   const read = getReadChance(handler);
+
+  // What the handler and the screener would have after the pick and roll in a variant (a role and the zone the screener ends in), with and
+  // without the switch.
+  const screenerZone = context.zoneOf[screenerId];
+  function evaluateVariant(role, zone) {
+    const difficulty = getPassDifficulty(context.zoneOf[handlerId], zone, context.defenders, handlerId);
+    const passChance = getPassChance(handler, difficulty, getPassStealFactor(context, handlerId, screenerId));
+    function evaluate(switched) {
+      const after = { ...context, afterPickAndRoll: true, pickAndRoll: { screenerId, role }, bonusFeet: { ...context.bonusFeet } };
+      if (zone !== screenerZone) {
+        after.zoneOf = { ...context.zoneOf, [screenerId]: zone };
+        after.attackers = context.attackers.map(function (attacker) {
+          return attacker.id === screenerId ? { ...attacker, zone } : attacker;
+        });
+      }
+      after.defenders = displaceDefender(context.defenders, handlerId, context.zoneOf[handlerId], gap);
+      after.bonusFeet[screenerId] = (after.bonusFeet[screenerId] || 0) + rollerFeet;
+      if (switched) {
+        after.matchup = swapMatchup(context.matchup, handlerId, screenerId);
+      }
+      const handlerInfo = getShotValue(after, handlerId, getShotKind(after, handlerId), { caught: false });
+      const handlerShot = handlerInfo.value;
+      const catchInfo = getCatchShot(after, screenerId, 0);
+      const catchValue = catchInfo.value;
+      const viaRoller = PASS_VALUE_FACTOR * passChance * catchValue;
+      return { allowed: handlerShot + catchValue, value: (1 - turnover) * Math.max(handlerShot, viaRoller), chance: (1 - turnover) * (handlerShot >= viaRoller ? handlerInfo.chance : passChance * catchInfo.chance) };
+    }
+    const kept = evaluate(false);
+    const switchedState = evaluate(true);
+
+    let switchChance = 0;
+    if (scheme.pnr === "switch") {
+      switchChance = 1;
+    } else if (scheme.pnr === "read") {
+      const noiseA = getMatchupNoise(defender.defensiveIQ);
+      const noiseB = getMatchupNoise(context.matchup[screenerId].defensiveIQ);
+      switchChance = getSwitchChance(kept.allowed - switchedState.allowed, Math.sqrt(2 * (noiseA * noiseA + noiseB * noiseB)), getSwitchThreshold(context.defense));
+    }
+    const usual = scheme.pnr === "switch" ? switchedState.value : kept.value;
+    const aware = switchChance * switchedState.value + (1 - switchChance) * kept.value;
+    return {
+      role,
+      zone,
+      switchChance,
+      value: (1 - read) * usual + read * aware,
+      chance: (1 - read) * (scheme.pnr === "switch" ? switchedState.chance : kept.chance) + read * (switchChance * switchedState.chance + (1 - switchChance) * kept.chance),
+    };
+  }
+
+  // The variants: a roll to each zone one step toward the rim, a pop to each zone one step level or out, or a pop where he stands.
+  // A zone another offensive player stands in is not free: two players never end a beat in the same zone.
+  const taken = Object.entries(context.zoneOf).filter(function ([id]) {
+    return id !== screenerId;
+  }).map(function ([, zone]) {
+    return zone;
+  });
+  const free = function (zone) {
+    return !taken.includes(zone);
+  };
+  const variants = [];
+  for (const zone of (pnrMoves.ROLL_STEPS[screenerZone] || []).filter(free)) {
+    variants.push(evaluateVariant("roll", zone));
+  }
+  for (const zone of [screenerZone, ...(pnrMoves.POP_STEPS[screenerZone] || []).filter(free)]) {
+    variants.push(evaluateVariant("pop", zone));
+  }
+
+  // The screener picks among them like the handler picks among his options: a softmax over the values, with a temperature that falls as his
+  // offBallIQ rises. The option is worth what that mix of variants is worth.
+  const probabilities = getPickProbabilities(variants.map(function (variant) { return variant.value; }), screener.offBallIQ === undefined ? pnrMoves.SCREENER_IQ_REFERENCE_RATING : screener.offBallIQ);
+  variants.forEach(function (variant, index) {
+    variant.probability = probabilities[index];
+  });
 
   return {
     type: "pickAndRoll",
     screenerId,
-    role,
+    role: variants[0].role,
+    variants,
     gap,
     rollerFeet,
     gapBase: getScreenGap(feet, defender),
     rollerBase: PICK_AND_ROLL.rollerFeet,
-    switchChance,
+    switchChance: variants[0].switchChance,
     turnover,
-    value: (1 - read) * usual + read * aware,
-    chance: (1 - read) * (scheme.pnr === "switch" ? switchedState.chance : kept.chance) + read * (switchChance * switchedState.chance + (1 - switchChance) * kept.chance),
+    value: variants.reduce(function (sum, variant) { return sum + variant.probability * variant.value; }, 0),
+    chance: variants.reduce(function (sum, variant) { return sum + variant.probability * variant.chance; }, 0),
   };
+}
+
+// The chance of each value being picked in a softmax pick (the same shape as pickOption, with the screener's temperature).
+function getPickProbabilities(values, offBallIQ) {
+  const factor = clamp(Math.exp(-(offBallIQ - pnrMoves.SCREENER_IQ_REFERENCE_RATING) * pnrMoves.SCREENER_TEMPERATURE_PER_IQ), pnrMoves.SCREENER_TEMPERATURE_MIN_FACTOR, pnrMoves.SCREENER_TEMPERATURE_MAX_FACTOR);
+  const temperature = PICK_TEMPERATURE * factor;
+  const best = Math.max(...values);
+  const weights = values.map(function (value) {
+    return Math.exp((value - best) / temperature);
+  });
+  const total = weights.reduce(function (sum, weight) { return sum + weight; }, 0);
+  return weights.map(function (weight) { return weight / total; });
+}
+
+// The variant the screener ends up taking: drawn with the rng by the probabilities.
+function pickVariant(variants, rng) {
+  let roll = rng();
+  for (const variant of variants) {
+    roll -= variant.probability;
+    if (roll <= 0) {
+      return variant;
+    }
+  }
+  return variants[variants.length - 1];
 }
 
 // Picks one option with a softmax over the values, so better options are more likely but never certain.
@@ -811,6 +965,128 @@ function pickOption(options, rng, onBallIQ) {
     }
   }
   return options[options.length - 1];
+}
+
+// The zones of the offense that are taken (the ones where a player cannot end a beat).
+function getTakenZones(context) {
+  return new Set(context.offense.assignment.map(function (id) {
+    return context.zoneOf[id];
+  }));
+}
+
+// One candidate off-ball move: the mover goes one step, with or without a screen from a teammate. Returns its value (the mover's catch value after it
+// minus before it) and the state after it, or null when it cannot be done.
+function evaluateOffBallMove(context, moverId, to, screenerId, baseValue) {
+  const from = context.zoneOf[moverId];
+  const mover = getPlayer(context, moverId);
+  let gap = 0;
+  if (screenerId !== null) {
+    const screenerPoint = zones[context.zoneOf[screenerId]];
+    const neighbours = [...offBallConfig.OFF_BALL_NEIGHBOURS[from], ...offBallConfig.OFF_BALL_NEIGHBOURS[to]];
+    if (!neighbours.includes(context.zoneOf[screenerId])) {
+      return null;
+    }
+    const reach = 1 - distanceToSegment(screenerPoint, zones[from], zones[to]) / offBallConfig.OFF_BALL_SCREEN_REACH_FEET;
+    if (reach <= 0) {
+      return null;
+    }
+    const screener = getPlayer(context, screenerId);
+    const weightFeet = screener.weight === undefined ? 0 : (screener.weight - weightConfig.SCREEN_REFERENCE_KG) * weightConfig.SCREEN_FEET_PER_KG;
+    const feet = OFF_SCREEN_SHOOTER.maxFeet * getCardStrengthOf(mover, "offScreenShooter") + (OFF_SCREEN_SHOOTER.screenerFeet * getCardStrengthOf(screener, "screener") + weightFeet) * reach;
+    gap = getScreenGap(feet, context.matchup[moverId]);
+  }
+  const attackers = context.attackers.map(function (attacker) {
+    return attacker.id === moverId ? { ...attacker, zone: to } : attacker;
+  });
+  const zoneOf = { ...context.zoneOf, [moverId]: to };
+  // His defender follows as far as his step lets him; a screen holds him back, so he is at least the gap behind.
+  const advanced = advanceDefenders(context.defenders, attackers, context.handlerId, context.matchup, context.scheme, context.stances);
+  let defenders = context.defenders.map(function (defender) {
+    return defender.manId === moverId ? advanced.find((entry) => entry.manId === moverId) : defender;
+  });
+  if (gap > getDistanceFromMan(defenders.find((entry) => entry.manId === moverId), attackers)) {
+    defenders = displaceDefender(defenders, moverId, to, gap);
+  }
+  const after = { ...context, attackers, zoneOf, defenders };
+  const distance = getDistanceFromMan(defenders.find((entry) => entry.manId === moverId), attackers);
+  const value = getCatchValue(after, moverId, 0) - baseValue - offBallConfig.OFF_BALL_COST;
+  return { moverId, to, screenerId, gap, distance, value, attackers, zoneOf, defenders };
+}
+
+// The off-ball phase of a beat. The players without the ball may move; each move is picked from what it is worth to the team (the mover's catch value)
+// with a noise tied to his offBallIQ. Moves are events (a move with no effect is silent in the log but still shows on the court).
+function runOffBall(context, result) {
+  if (context.transition) {
+    return false;
+  }
+  const movedIds = new Set();
+  for (let count = 0; count < offBallConfig.OFF_BALL_MAX_MOVES_PER_BEAT; count++) {
+    const taken = getTakenZones(context);
+    const candidates = [];
+    for (const moverId of context.offense.assignment) {
+      if (moverId === context.handlerId || movedIds.has(moverId)) {
+        continue;
+      }
+      const from = context.zoneOf[moverId];
+      const baseValue = getCatchValue(context, moverId, 0);
+      for (const to of offBallConfig.OFF_BALL_NEIGHBOURS[from]) {
+        if (taken.has(to) || (context.lastMove[moverId] !== undefined && context.lastMove[moverId] === to)) {
+          continue;
+        }
+        const screeners = [null, ...context.offense.assignment.filter((id) => id !== moverId && id !== context.handlerId && !movedIds.has(id))];
+        for (const screenerId of screeners) {
+          const candidate = evaluateOffBallMove(context, moverId, to, screenerId, baseValue);
+          if (candidate !== null) {
+            // The player's own level of drift (and of screening, for a move with a screen) with the coach's nudge scales the value of the move.
+            const settings = context.offense.settings;
+            candidate.value *= getDriftScale(getPlayer(context, moverId), settings) * (screenerId === null ? 1 : getScreenScale(getPlayer(context, screenerId), settings));
+          }
+          if (candidate !== null && candidate.value >= offBallConfig.OFF_BALL_MIN_GAIN) {
+            candidates.push(candidate);
+          }
+        }
+      }
+    }
+    if (candidates.length === 0) {
+      return false;
+    }
+    // Each mover's best option competes with doing nothing (value 0): a noisy pick, the noise from the best candidate's mover.
+    const best = candidates.reduce((top, candidate) => (candidate.value > top.value ? candidate : top));
+    const values = [0, ...candidates.map((candidate) => candidate.value)];
+    const probabilities = getPickProbabilities(values, getPlayer(context, best.moverId).offBallIQ);
+    const choice = pickVariant(values.map((value, index) => ({ probability: probabilities[index], index })), context.rng).index;
+    if (choice === 0) {
+      return false;
+    }
+    const picked = candidates[choice - 1];
+    const from = context.zoneOf[picked.moverId];
+    context.zoneOf = picked.zoneOf;
+    context.attackers = picked.attackers;
+    context.defenders = picked.defenders;
+    context.lastMove = { ...context.lastMove, [picked.moverId]: from };
+    movedIds.add(picked.moverId);
+    if (picked.screenerId !== null) {
+      movedIds.add(picked.screenerId);
+    }
+    const toRim = (zoneId) => Math.hypot(zones[zoneId].x - zones.rim.x, zones[zoneId].y - zones.rim.y);
+    const cut = toRim(picked.to) < toRim(from) - 0.5 && ["block", "rim", "highPost"].some((name) => picked.to.startsWith(name));
+    result.events.push({
+      type: "offBall",
+      kind: picked.screenerId !== null ? "screen" : cut ? "cut" : "move",
+      playerId: picked.moverId,
+      screenerId: picked.screenerId === null ? undefined : picked.screenerId,
+      defenderId: context.matchup[picked.moverId].id,
+      from,
+      to: picked.to,
+      cut,
+      gain: picked.distance,
+      silent: picked.distance < offBallConfig.OFF_BALL_LOG_MIN_FEET,
+    });
+    // An illegal screen: the screener fouls the defender who runs into it.
+    if (picked.screenerId !== null && context.rng() < FOUL_SPOTS.screen && callFoul(context, result, picked.screenerId, context.matchup[picked.moverId].id, "screen", true)) {
+      return true;
+    }
+  }
 }
 
 function getVisibleIds(context) {
@@ -860,7 +1136,10 @@ function* takeShot(context, shooterId, kind, extraFeet, late, result) {
   const shooter = getPlayer(context, shooterId);
   const info = getShotValue(context, shooterId, kind, { caught: context.caught, extraFeet, late });
   const blocked = context.rng() < info.blockChance;
-  const fouled = !blocked && context.rng() < info.foulChance;
+  const fouled = !blocked && context.rng() < info.foulChance && mayFoul(context, context.matchup[shooterId].id);
+  if (fouled) {
+    context.fouls[context.matchup[shooterId].id] = (context.fouls[context.matchup[shooterId].id] || 0) + 1;
+  }
   const made = !blocked && context.rng() < info.chance;
   let blockerId = null;
   if (blocked) {
@@ -928,11 +1207,27 @@ function* takeShot(context, shooterId, kind, extraFeet, late, result) {
     }
   }
   const contest = getReboundContest(context, kind);
+  // A foul on the boards (see foulSpotsConfig.js): a defender or an offensive player. An offensive one takes the ball away; a defensive one in the bonus gives
+  // free throws, otherwise the offense keeps the ball like after an offensive rebound.
+  let keptByFoul = false;
+  const boardsRoll = context.rng();
+  if (boardsRoll < FOUL_SPOTS.boardsDefense + FOUL_SPOTS.boardsOffense) {
+    const offensiveFoul = boardsRoll >= FOUL_SPOTS.boardsDefense;
+    const fouler = offensiveFoul ? context.offense.assignment[Math.floor(context.rng() * context.offense.assignment.length)] : context.defenders[Math.floor(context.rng() * context.defenders.length)].manId;
+    const foulerId = offensiveFoul ? fouler : context.matchup[fouler].id;
+    const fouledId = offensiveFoul ? context.matchup[context.defenders[0].manId].id : fouler;
+    if (callFoul(context, result, foulerId, fouledId, "boards", offensiveFoul)) {
+      context.reboundCalls = undefined;
+      context.crashCalls = undefined;
+      return true;
+    }
+    keptByFoul = true;
+  }
   context.reboundCalls = undefined;
   context.crashCalls = undefined;
   context.retreaters = new Set(contest.retreaters);
   context.leakers = new Set(contest.leakers);
-  if (context.rng() >= contest.chance) {
+  if (!keptByFoul && context.rng() >= contest.chance) {
     result.ended = "defensiveRebound";
     result.crashers = context.offense.assignment.length - contest.retreaters.length;
     const rebounderId = pickRebounder(context, contest.defenseWeights);
@@ -958,9 +1253,11 @@ function* takeShot(context, shooterId, kind, extraFeet, late, result) {
   }
 
   // Offensive rebound: the possession goes on with the rebounder, and the defense resets.
-  result.offensiveRebounds++;
   const rebounder = pickRebounder(context, contest.offenseWeights);
-  result.events.push({ type: "rebound", offensive: true, playerId: rebounder });
+  if (!keptByFoul) {
+    result.offensiveRebounds++;
+    result.events.push({ type: "rebound", offensive: true, playerId: rebounder });
+  }
   resumeAfterRebound(context, rebounder);
   return false;
 }
@@ -1152,6 +1449,64 @@ function stealBall(context, result, cause, stealerId, chance) {
   result.events.push({ type: "turnover", playerId: context.handlerId, cause, stealerId, chance });
 }
 
+// What points are worth in this situation, for the defense's gamble (Ola: late in a close game every decision follows the chance of winning, and the
+// defender's read of it goes through his defensiveIQ like the rest of the gamble): what a steal takes from the offense (an average possession, in the
+// worth of points here, per average point) and what a failed gamble gives it (the worth per point of a shot of this kind, a three or a two). In a game that
+// is not close, points are points and both are 1. A team that needs a three makes a failed gamble cost more than a steal is worth; a team that leads and
+// needs the clock makes a steal worth less.
+function getGambleStakes(context, kind) {
+  const utility = context.utility;
+  if (utility === null || utility === undefined) {
+    return { steal: 1, miss: 1 };
+  }
+  let expected = 0;
+  let points = 0;
+  for (const entry of POSSESSION_POINTS) {
+    expected += entry.share * utility(entry.points);
+    points += entry.share * entry.points;
+  }
+  const shotPointsOfKind = shotPoints[kind] === undefined ? 2 : shotPoints[kind];
+  return { steal: points > 0 ? Math.max(0, expected / points) : 1, miss: Math.max(0, utility(shotPointsOfKind) / shotPointsOfKind) };
+}
+
+// A foul that is not a shooting foul (see foulSpotsConfig.js). foulerId commits it on fouledId. A defensive foul gives two free throws when the defense is in the
+// bonus (and the possession is over) and otherwise only stops the play; an offensive foul takes the ball away (a dead ball). Returns true when the possession is over.
+// A player with the limit of fouls is out of the game (see PERSONAL_FOUL_LIMIT): he cannot foul again in the possession where he got his last one, because
+// he leaves at that stop. The fouls of the possession are counted here (context.fouls starts from the game's count).
+function mayFoul(context, id) {
+  return (context.fouls[id] || 0) < PERSONAL_FOUL_LIMIT;
+}
+
+function callFoul(context, result, foulerId, fouledId, cause, offensive) {
+  if (!mayFoul(context, foulerId)) {
+    return false;
+  }
+  context.fouls[foulerId] = (context.fouls[foulerId] || 0) + 1;
+  result.events.push({ type: "foul", cause, offensive, playerId: fouledId, foulerId });
+  if (offensive) {
+    result.turnover = true;
+    result.ended = "turnover";
+    result.events.push({ type: "turnover", playerId: foulerId, cause: "foul", stealerId: null });
+    return true;
+  }
+  if (context.teamFouls !== undefined && context.teamFouls + 1 >= TEAM_FOUL_BONUS) {
+    freeThrows(context, getPlayer(context, fouledId), 2, result);
+    result.ended = "fouled";
+    return true;
+  }
+  return stopForFoulOut(context, result, foulerId);
+}
+
+// A defensive foul that is not in the bonus normally only stops the play. When it is the fouler's last one, he leaves at once: the possession ends here
+// ("foulStop": no points, the same team keeps the ball and the game puts the replacement in and throws it in from the sideline). Returns true if it ended.
+function stopForFoulOut(context, result, foulerId) {
+  if ((context.fouls[foulerId] || 0) >= PERSONAL_FOUL_LIMIT) {
+    result.ended = "foulStop";
+    return true;
+  }
+  return false;
+}
+
 // The defender of the ball handler gambles for the ball (Ola). If he gets it, it is a steal. If he misses, he is out of position:
 // always a sideways offset, which the handler's next drive reads (not extra openness). Returns true if the ball is stolen.
 function* tryOnBallGamble(context, result) {
@@ -1160,8 +1515,10 @@ function* tryOnBallGamble(context, result) {
   const distance = getDefenderDistance(context, handlerId);
   const chance = getGambleStealChance(defender, distance, "hands", context.scheme.turnoverScale);
   const outFeet = getGambleOutFeet(defender, distance);
-  const gambles = yield* askDefense(context, defender.id, getGamblePrompt("ball", handlerId, defender.id, { context, chance, costPoints: GAMBLE.offsetCostPoints * outFeet / GAMBLE.baseOutFeet }), function () {
-    return decideGamble(context.rng, defender, chance, GAMBLE.offsetCostPoints * outFeet / GAMBLE.baseOutFeet);
+  const stakes = getGambleStakes(context, getShotKind(context, handlerId));
+  const cost = GAMBLE.offsetCostPoints * outFeet / GAMBLE.baseOutFeet * stakes.miss;
+  const gambles = yield* askDefense(context, defender.id, getGamblePrompt("ball", handlerId, defender.id, { context, chance, costPoints: cost }), function () {
+    return decideGamble(context.rng, defender, chance, cost, GAMBLE.stealValuePoints * stakes.steal);
   });
   if (!gambles) {
     return false;
@@ -1174,7 +1531,7 @@ function* tryOnBallGamble(context, result) {
   context.defenders = offsetDefender(context.defenders, handlerId, outFeet, side);
   result.gambles = (result.gambles || 0) + 1;
   result.events.push({ type: "gamble", kind: "ball", playerId: handlerId, defenderId: defender.id, outFeet, side, chance });
-  return false;
+  return context.rng() < FOUL_SPOTS.reach && callFoul(context, result, defender.id, handlerId, "reach", false);
 }
 
 // The defender nearest the passing lane gambles for the pass (Ola). If he gets it, it is a steal. If he misses, he has left his own
@@ -1202,7 +1559,7 @@ function* tryLaneGamble(context, result, receiverId) {
   const outFeet = getGambleOutFeet(defender, best.distance);
   const cost = Math.max(GAMBLE.laneMinCostPoints, getCatchValue(context, manId, outFeet) - getCatchValue(context, manId, 0));
   const gambles = yield* askDefense(context, defender.id, getGamblePrompt("lane", handlerId, defender.id, { context, chance, costPoints: cost }), function () {
-    return decideGamble(context.rng, defender, chance, cost);
+    return decideGamble(context.rng, defender, chance, cost, GAMBLE.stealValuePoints * getGambleStakes(context, "three").steal);
   });
   if (!gambles) {
     return false;
@@ -1214,7 +1571,7 @@ function* tryLaneGamble(context, result, receiverId) {
   context.bonusFeet = { ...context.bonusFeet, [manId]: (context.bonusFeet[manId] || 0) + outFeet };
   result.gambles = (result.gambles || 0) + 1;
   result.events.push({ type: "gamble", kind: "lane", playerId: handlerId, defenderId: defender.id, manId, outFeet, chance });
-  return false;
+  return context.rng() < FOUL_SPOTS.lane && callFoul(context, result, defender.id, handlerId, "lane", false);
 }
 
 // The offensive player who got the rebound, picked by the weights of the contest.
@@ -1259,9 +1616,11 @@ export function startPossession(offense, defense, rng, options = {}) {
       const step = generator.next(answer);
       if (!step.done) {
         // events: what has happened in this possession so far (a live list), so the game can show the outcome of the last call.
+        hold.result.events.flushFrames();
         return { prompt: step.value, events: hold.result.events };
       }
       const result = step.value;
+      result.events.flushFrames();
       result.positions = getEndPositions(hold.context);
       const steal = result.events.find(function (event) { return event.type === "turnover" && event.defensive !== true; });
       result.positions.stealerId = steal === undefined || steal.stealerId === undefined ? null : steal.stealerId;
@@ -1271,6 +1630,48 @@ export function startPossession(offense, defense, rng, options = {}) {
       return { result };
     },
   };
+}
+
+// A picture of the court for the log and the court view: where each offensive player stands (his zone), where each defender stands (feet) and
+// who has the ball. Each event gets the picture of the court after what it did, taken just before the next event is added (or when the
+// possession ends), so a pick and roll shows the screener in his new zone and the handler's defender behind the screen.
+function makeFrame(context) {
+  const zonesOfPlayers = {};
+  for (const [id, zone] of Object.entries(context.zoneOf)) {
+    zonesOfPlayers[id] = zone;
+  }
+  return {
+    ball: context.handlerId,
+    zones: zonesOfPlayers,
+    defenders: context.defenders.map(function (defender) {
+      return [context.matchup[defender.manId].id, Math.round(defender.x * 10) / 10, Math.round(defender.y * 10) / 10, defender.manId];
+    }),
+  };
+}
+
+// Gives the events of a possession their frames (see makeFrame). The list keeps working as a plain array; flushFrames closes the last ones.
+function trackFrames(events, context) {
+  let pending = events.slice();
+  const push = events.push.bind(events);
+  const flush = function () {
+    if (pending.length === 0) {
+      return;
+    }
+    const frame = makeFrame(context);
+    for (const event of pending) {
+      if (event.frame === undefined) {
+        event.frame = frame;
+      }
+    }
+    pending = [];
+  };
+  events.push = function (...items) {
+    flush();
+    pending.push(...items);
+    return push(...items);
+  };
+  Object.defineProperty(events, "flushFrames", { value: flush, enumerable: false });
+  return events;
 }
 
 function* runPossession(offense, defense, rng, options, hold) {
@@ -1294,15 +1695,92 @@ function* runPossession(offense, defense, rng, options, hold) {
     offensiveRebounds: 0,
     passes: 0,
     cards: {},
-    events: context.transition ? [{ type: "transition" }] : [],
+    events: trackFrames(context.transition ? [{ type: "transition" }] : [], context),
     ended: null,
   };
   hold.result = result;
 
+  // The inbound (a dead ball: after a made basket, the start of quarters 2 to 4): who throws it in and who can get it.
+  const inboundPlan = options.inbound !== undefined && !context.transition && options.entry !== false ? getInboundPlan(offense, options.afterTimeout === true) : null;
+
+  // The inbound: the three ways are valued (the room they give, the clock they save, the ball they can lose against this press) and the inbounder
+  // picks by his onBallIQ. The receiver of the one he picks carries (or is the runner who gets the long pass). It is chosen before the court frames are made, so a
+  // set play (the screen) can be drawn; nothing in between uses the random numbers.
+  let inboundChoice = null;
+  if (inboundPlan !== null && options.entry !== false && !context.transition) {
+    const schemePress = context.scheme.press !== undefined ? context.scheme.press : DEFAULT_PRESS;
+    const noiseScale = defense.coach === undefined ? 1 : getTacticsNoiseScale(defense.coach.tactics);
+    const pressId = defense.pressLevel !== undefined ? defense.pressLevel : choosePress(offense, defense, inboundPlan, context.matchup, schemePress, function () {
+      return sampleNoise(rng, PRESS_NOISE_SD * noiseScale);
+    });
+    const choices = getInboundOptions(offense, defense, inboundPlan, context.matchup, pressId);
+    inboundChoice = { pressId, chosen: pickOption(choices, rng, getPlayer(context, inboundPlan.inbounderId).onBallIQ) };
+  }
+
+  // The way into the set for the court view: frames only (no random numbers, no change to the play).
+  let courtFrames = [];
+  if (options.transitionFrom !== undefined && options.transitionFrom.offense !== undefined) {
+    const bringsUp = options.entry !== false && !context.transition;
+    courtFrames = createCourtPhase(context, options.transitionFrom, inboundPlan !== null ? inboundPlan.inbounderId : bringsUp ? getBringUp(offense).id : context.handlerId, inboundPlan === null ? undefined : inboundPlan.inbounderId, inboundChoice !== null && inboundChoice.chosen.id === "screen" ? { screenerId: inboundPlan.screenerId, receiverId: inboundChoice.chosen.receiverId } : undefined);
+    if (context.transition) {
+      result.events[0].frame = courtFrames.shift();
+    }
+    for (const frame of courtFrames) {
+      result.events.push({ type: "court", silent: true, frame });
+    }
+  }
+
   // Getting into the set (not in transition, which is early offense). The first-touch player is the one picked above; one man
   // brings the ball up and passes to him, or carries it there himself. The carry and the entry pass can lose the ball.
   if (options.entry !== false && !context.transition) {
-    const plan = getEntryPlan(context, context.handlerId, getBringUp(offense).id);
+    let bringUpId = getBringUp(offense).id;
+    let carrySaved = 0;
+    if (inboundPlan !== null) {
+      // The inbound was chosen above (before the frames, so the set play can be drawn).
+      const { pressId, chosen } = inboundChoice;
+      if (rng() < chosen.turnover) {
+        context.handlerId = inboundPlan.inbounderId;
+        loseBall(context, result, "inbound", chosen.receiverId);
+        return result;
+      }
+      const pressed = { retreat: [], ball: [inboundPlan.inbounderId], deny: [inboundPlan.inbounderId, ...inboundPlan.receiverIds], full: offense.assignment }[pressId];
+      const lastFrame = courtFrames.length > 0 ? courtFrames[courtFrames.length - 1] : undefined;
+      // A press can foul: the defender who fouls is one of those who press. In the bonus (the defense's team fouls in this period, see TEAM_FOUL_BONUS) the fouled player shoots and the possession
+      // ends; otherwise the ball goes in again, so the inbound goes on as before.
+      if (pressed.length > 0 && rng() < INBOUND_PRESS[pressId].foul && pressed.some((id) => mayFoul(context, context.matchup[id].id))) {
+        const fouledId = pressed.includes(chosen.receiverId) ? chosen.receiverId : pressed[0];
+        const eligible = pressed.filter((id) => mayFoul(context, context.matchup[id].id));
+        const foulerId = context.matchup[eligible[Math.floor(rng() * eligible.length)]].id;
+        context.fouls[foulerId] = (context.fouls[foulerId] || 0) + 1;
+        const bonus = options.teamFouls !== undefined && options.teamFouls + 1 >= TEAM_FOUL_BONUS;
+        result.events.push({ type: "inboundFoul", playerId: fouledId, foulerId, bonus });
+        if (bonus) {
+          freeThrows(context, getPlayer(context, fouledId), INBOUND_FOUL_FREE_THROWS, result);
+          result.ended = "fouled";
+          return result;
+        }
+        if (stopForFoulOut(context, result, foulerId)) {
+          return result;
+        }
+      }
+      result.events.push({
+        type: "inbound",
+        playerId: inboundPlan.inbounderId,
+        toId: chosen.receiverId,
+        option: chosen.id,
+        screenerId: chosen.id === "screen" ? inboundPlan.screenerId : undefined,
+        press: pressId,
+        kind: options.inbound,
+        defenderId: context.matchup[inboundPlan.inbounderId].id,
+        pressIds: pressed.map((id) => context.matchup[id].id),
+        pressDrain: INBOUND_PRESS[pressId].drain,
+        frame: lastFrame === undefined ? undefined : { ...lastFrame, ball: chosen.receiverId },
+      });
+      bringUpId = chosen.receiverId;
+      carrySaved = chosen.carrySaved;
+      context.bonusFeet = { ...context.bonusFeet, [chosen.receiverId]: (context.bonusFeet[chosen.receiverId] || 0) + chosen.gain };
+    }
+    const plan = getEntryPlan(context, context.handlerId, bringUpId, carrySaved);
     const starterId = context.handlerId;
     context.handlerId = plan.bringUpId;
     if (rng() < plan.carryTurnover) {
@@ -1312,6 +1790,19 @@ function* runPossession(offense, defense, rng, options, hold) {
     if (plan.bringUpId !== starterId && rng() >= plan.passChance) {
       loseBall(context, result, "pass", starterId);
       return result;
+    }
+    if (courtFrames.length > 0 && plan.bringUpId !== starterId) {
+      // The end of the carry: the bring-up man stands where he passes from, the others in their places.
+      const point = plan.position === "halfCourt" ? HALF_COURT_POINT : zones[plan.position];
+      result.events.push({
+        type: "court",
+        silent: true,
+        frame: makeCourtFrame(
+          plan.bringUpId,
+          offense.assignment.map((id) => (id === plan.bringUpId ? { id, x: point.x, y: point.y } : { id, x: zones[context.zoneOf[id]].x, y: zones[context.zoneOf[id]].y })),
+          context.defenders.map((defender) => ({ id: context.matchup[defender.manId].id, x: defender.x, y: defender.y, manId: defender.manId })),
+        ),
+      });
     }
     result.events.push({ type: "entry", playerId: plan.bringUpId, toId: plan.bringUpId === starterId ? null : starterId, position: plan.position, defenderId: context.matchup[plan.bringUpId].id });
     context.handlerId = starterId;
@@ -1324,14 +1815,25 @@ function* runPossession(offense, defense, rng, options, hold) {
       yield* askStance(context, firstAction);
     }
     firstAction = false;
+    if (context.actionsLeft > 1 && runOffBall(context, result)) {
+      return result;
+    }
     const options = getOptions(context, context.actionsLeft <= 1 ? [] : getVisibleIds(context));
     let picked = null;
     const control = context.controlled === null ? undefined : context.controlled.offense;
     if (control !== undefined && control.ids.has(context.handlerId) && (control.scope === "all" || context.steerHandlerId !== context.handlerId)) {
       context.steerHandlerId = context.handlerId;
-      const prompt = getPickPrompt(context, options, getReadDistances(context, options));
-      const answer = yield prompt;
-      const entry = prompt.options[answer];
+      let prompt = getPickPrompt(context, options, getReadDistances(context, options));
+      let answer = yield prompt;
+      let entry = prompt.options[answer];
+      if (entry !== undefined && entry.type === "timeout") {
+        // He asks for a timeout: it is taken at the next stop (see game.js), and he picks his action as before.
+        result.timeoutRequested = true;
+        context.timeoutAvailable = false;
+        prompt = getPickPrompt(context, options, getReadDistances(context, options));
+        answer = yield prompt;
+        entry = prompt.options[answer];
+      }
       if (entry !== undefined) {
         picked = options[entry.engineIndex];
         if (entry.laneIndex !== undefined) {
@@ -1387,6 +1889,9 @@ function* runPossession(offense, defense, rng, options, hold) {
         // Stopped by the defender in front of him: he stays, and may lose the ball.
         result.drivesStopped = (result.drivesStopped || 0) + 1;
         result.events.push({ type: "drive", side: picked.step.side, playerId: context.handlerId, from: picked.step.fromZone, to: picked.step.targetZone, stopped: true, defenderId: context.matchup[context.handlerId].id });
+        if (rng() < FOUL_SPOTS.charge && callFoul(context, result, context.handlerId, context.matchup[context.handlerId].id, "charge", true)) {
+          return result;
+        }
         if (rng() < DRIVE_STOPPED_TURNOVER_CHANCE * picked.turnoverMultiplier) {
           loseBall(context, result, "drive");
           return result;
@@ -1437,6 +1942,9 @@ function* runPossession(offense, defense, rng, options, hold) {
       return result;
     }
     if (picked.type === "pickAndRoll") {
+      // The screener's variant (role and the zone he goes to) is drawn first; its own chance of a switch is the one that counts.
+      const variant = pickVariant(picked.variants, rng);
+      picked = { ...picked, role: variant.role, screenerZone: variant.zone, screenerFrom: context.zoneOf[picked.screenerId], switchChance: variant.switchChance };
       const coverage = yield* askCoverage(context, picked);
       if (coverage !== undefined) {
         // The controlled defender called the coverage: it sets the gap, the roller's room and whether the defenders switch.
@@ -1446,7 +1954,7 @@ function* runPossession(offense, defense, rng, options, hold) {
         picked = { ...picked, switched: picked.switchChance >= 1 || (picked.switchChance > 0 && rng() < picked.switchChance) };
       }
     }
-    result.events.push({ type: picked.type, playerId: context.handlerId, defenderId: context.matchup[context.handlerId].id, screenerId: picked.screenerId, cutterId: picked.cutterId, role: picked.role, switched: picked.switched, doubledBy: picked.doubledBy });
+    result.events.push({ type: picked.type, playerId: context.handlerId, defenderId: context.matchup[context.handlerId].id, screenerId: picked.screenerId, cutterId: picked.cutterId, role: picked.role, screenerFrom: picked.screenerFrom, screenerTo: picked.screenerZone, switched: picked.switched, doubledBy: picked.doubledBy, gain: picked.type === "pickAndRoll" ? picked.gap : picked.feet });
     context.caught = false;
     context.lastPasserId = null;
     context.bonusFeet = { ...context.bonusFeet };
@@ -1460,6 +1968,13 @@ function* runPossession(offense, defense, rng, options, hold) {
     } else if (picked.type === "pickAndRoll") {
       context.afterPickAndRoll = true;
       context.pickAndRoll = { screenerId: picked.screenerId, role: picked.role };
+      if (picked.screenerZone !== undefined && picked.screenerZone !== context.zoneOf[picked.screenerId]) {
+        // The screener goes one step (a roll toward the rim, a pop level or out). His defender stays behind until he closes.
+        context.zoneOf = { ...context.zoneOf, [picked.screenerId]: picked.screenerZone };
+        context.attackers = context.attackers.map(function (attacker) {
+          return attacker.id === picked.screenerId ? { ...attacker, zone: picked.screenerZone } : attacker;
+        });
+      }
       context.defenders = displaceDefender(context.defenders, context.handlerId, context.zoneOf[context.handlerId], picked.gap);
       context.bonusFeet[picked.screenerId] = (context.bonusFeet[picked.screenerId] || 0) + picked.rollerFeet;
       if (picked.switched) {

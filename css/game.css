@@ -90,6 +90,14 @@
   opacity: 0.65;
 }
 
+.game-player--hot {
+  color: var(--color-custom-hot, #c2410c);
+}
+
+.game-player--cold {
+  color: var(--color-custom-cold, #1d6fa5);
+}
+
 .game-player--selected {
   border-color: var(--color-custom-accent);
 }
@@ -203,8 +211,8 @@
 }
 
 .call-panel__options {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
   gap: var(--space-sm);
 }
 
@@ -235,19 +243,6 @@
   margin-top: var(--space-md);
 }
 
-.call-panel__recent {
-  margin-bottom: var(--space-md);
-  padding-bottom: var(--space-sm);
-  border-bottom: 1px solid var(--color-custom-accent);
-}
-
-.call-panel__recent p {
-  margin: var(--space-xs) 0;
-}
-
-.call-panel__option {
-  max-width: 19rem;
-}
 
 .call-panel__help {
   display: block;
@@ -345,10 +340,18 @@
 }
 
 .game-screen .call-panel {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
+  flex: 0 0 auto;
   margin-bottom: 0;
+  padding: var(--space-sm) var(--space-md);
+}
+
+.game-screen .call-panel__option {
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.game-screen .call-panel__help {
+  font-size: 0.8rem;
+  line-height: 1.25;
 }
 
 .game-screen .game-controls {
@@ -405,14 +408,25 @@
 
 .game-detail__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-  gap: 0 var(--space-md);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-sm) var(--space-sm);
+  font-size: 0.8rem;
+  line-height: 1.2;
+  align-items: start;
+}
+
+.game-detail__group-title {
   font-size: var(--text-sm);
+  font-weight: 800;
+  opacity: 0.7;
+  margin-bottom: var(--space-xs);
 }
 
 .game-detail__stat {
   display: flex;
   justify-content: space-between;
+  gap: var(--space-xs);
+  padding-block: 1px;
 }
 
 .game-screen .game-scoreboard__score {
@@ -431,12 +445,135 @@
   padding-block: var(--space-xs);
 }
 
-.game-screen .call-panel {
-  max-height: 64%;
-}
-
 .lineup__table td,
 .lineup__table th {
   white-space: nowrap;
   padding-inline: 0.4rem;
 }
+
+.call-panel__group::after {
+  content: " \25B8";
+}
+
+.game-scoreboard__timeouts {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.game-detail__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-bottom: var(--space-sm);
+}
+
+.game-detail__head .avatar {
+  flex: 0 0 auto;
+  width: 70px;
+  height: auto;
+}
+
+.game-court {
+  width: 100%;
+  max-width: 470px;
+}
+
+.game-court--full {
+  max-width: 300px;
+}
+
+.court {
+  display: block;
+  width: 100%;
+}
+
+.court .set-diagram__lines {
+  fill: none;
+  stroke: var(--color-custom-text);
+  stroke-opacity: 0.35;
+  stroke-width: 0.3;
+}
+
+.court__number {
+  font-size: 2px;
+  font-weight: 800;
+}
+
+.court__name {
+  font-size: 1.5px;
+  fill: var(--color-custom-text);
+}
+
+.court__token {
+  transition: transform 0.35s ease-in-out;
+}
+
+.court__ball {
+  transition: transform 0.35s ease-in-out;
+}
+
+.court__ring {
+  fill: none;
+  stroke-width: 0.5;
+}
+
+.court__face {
+  overflow: visible;
+}
+
+.court__token--defense .court__body {
+  stroke-dasharray: 0.8 0.5;
+}
+
+.court__token--actor .court__body {
+  stroke-width: 0.9;
+}
+
+.court__ball {
+  fill: #e8731a;
+  stroke: var(--color-custom-text);
+  stroke-width: 0.25;
+}
+
+/* The coach's settings for each player (timeout, break, before overtime). */
+.coach-panel { max-height: 38vh; overflow: auto; width: 100%; }
+.coach-table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+.coach-table th, .coach-table td { padding: 2px 6px; text-align: left; white-space: nowrap; }
+.coach-table__bench { opacity: 0.75; }
+.coach-table__tag { display: block; font-size: 0.7rem; opacity: 0.7; }
+.coach-table select { font-size: 0.8rem; max-width: 9.5rem; }
+.call-panel__options--coach { display: block; }
+.call-panel__options--coach .call-panel__option { margin-top: 8px; width: auto; min-width: 7rem; }
+.coach-table__tag { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; }
+
+/* The coach on the team column. */
+.game-coach { display: flex; align-items: center; gap: 8px; }
+.game-coach__figure { flex: 0 0 52px; }
+.game-coach__figure .avatar { width: 52px; height: auto; display: block; }
+
+/* The sidelines under the court: the benches and the commentators' desk. */
+.sidelines { display: flex; flex-direction: column; gap: 4px; max-width: 470px; margin-top: 6px; }
+.sidelines__bench { display: flex; align-items: flex-end; gap: 6px; padding: 4px 6px 0; border-radius: 8px; background: rgba(255,255,255,0.04); }
+.sidelines__coach { flex: 0 0 34px; }
+.sidelines__coach .avatar { width: 34px; height: auto; display: block; }
+.sidelines__chairs { display: flex; flex: 1; gap: 2px; align-items: flex-end; }
+.sidelines__seat { flex: 1 1 0; max-width: 40px; border-radius: 8px 8px 0 0; background: #2a2d33; padding: 2px 2px 0; }
+.sidelines__seat .avatar { width: 100%; height: auto; display: block; }
+.sidelines__desk { position: relative; display: flex; justify-content: center; gap: 14px; padding: 4px 0 8px; border-bottom: 8px solid #3a3226; }
+.sidelines__commentator { flex: 0 0 40px; }
+.sidelines__commentator .avatar { width: 40px; height: auto; display: block; }
+.sidelines__label { position: absolute; right: 6px; bottom: -8px; font-size: 9px; color: #c9b99a; }
+
+/* The looks overview page. */
+.looks__tabs { display: flex; gap: 6px; margin: 10px 0; }
+.looks__controls { display: flex; gap: 8px; margin-bottom: 10px; }
+.looks__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.looks__card { text-align: center; }
+.looks__card .avatar { width: 90px; height: auto; display: block; margin: 0 auto; }
+.looks__name { margin: 2px 0 0; font-size: 13px; }
+.looks__note { margin: 0; font-size: 11px; opacity: 0.7; }
+.looks__more { margin: 12px 0; }
+.looks__court { max-width: 470px; }
+.looks__court .court { display: block; width: 100%; }

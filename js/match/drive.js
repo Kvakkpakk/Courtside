@@ -2,6 +2,8 @@ import { zones } from "../../data/match/zones.js";
 import { getStepFeet } from "./defense.js";
 import { clamp } from "../shared/utils.js";
 import * as config from "../../data/match/driveConfig.js";
+import * as weightConfig from "../../data/match/weightConfig.js";
+import { getStatValue } from "../generation/size.js";
 import { getRaceSeconds, getTopSpeed } from "./race.js";
 
 const RIM = zones.rim;
@@ -68,8 +70,11 @@ export function getDriveSteps(context, handlerId) {
 
   let ratingFeet;
   if (config.DRIVE_POST_ZONES.includes(fromZone)) {
-    const handlerPost = (rating(handler.speed) + rating(handler.lateralQuickness) + rating(handler.strength) + rating(handler.postControl)) / 4;
-    const defenderPost = (rating(defenderPlayer.postDefense) + rating(defenderPlayer.strength)) / 2;
+    // Weight is one more part of each post rating (weightConfig.js), left out for a player without a weight.
+    const handlerWeight = handler.weight === undefined ? 0 : weightConfig.POST_WEIGHT_PART;
+    const defenderWeight = defenderPlayer.weight === undefined ? 0 : weightConfig.POST_WEIGHT_PART;
+    const handlerPost = (rating(handler.speed) + rating(handler.lateralQuickness) + rating(handler.strength) + rating(handler.postControl) + handlerWeight * rating(getStatValue(handler, "weight"))) / (4 + handlerWeight);
+    const defenderPost = (rating(defenderPlayer.postDefense) + rating(defenderPlayer.strength) + defenderWeight * rating(getStatValue(defenderPlayer, "weight"))) / (2 + defenderWeight);
     ratingFeet = (handlerPost - defenderPost) * config.DRIVE_POST_FEET_PER_RATING;
   } else {
     const handlerSkill = rating(handler.ballHandling);

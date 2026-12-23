@@ -1,8 +1,13 @@
+import { getShortName } from "../shared/names.js";
 import { zoneLabels } from "../../data/match/zoneLabels.js";
 import { schemes } from "../../data/match/schemes.js";
 import { DRIVE_POST_MOVE_NAMES } from "../../data/match/driveConfig.js";
 import { GAMBLE_MISS_WORDS } from "../../data/match/gambleConfig.js";
 import { OPENNESS_BANDS } from "../../data/match/readConfig.js";
+
+function ordinal(number) {
+  return number + (number === 1 ? "st" : number === 2 ? "nd" : number === 3 ? "rd" : "th");
+}
 
 // The play-by-play: one line of text for each event of a game (see simulateGame). names is { playerId: "First Last" }.
 
@@ -56,6 +61,35 @@ export function describeEvent(event, names, hideCost, showQuality) {
   switch (event.type) {
     case "pass":
       return who + " passes to " + names[event.toId] + " (" + zone(event.to) + ").";
+    case "inbound": {
+      const against = event.press === "deny" || event.press === "full" ? " against the press" : "";
+      if (event.option === "screen") {
+        return who + " inbounds to " + names[event.toId] + " off a screen from " + names[event.screenerId] + against + ".";
+      }
+      if (event.option === "long") {
+        return who + " throws a long pass to " + names[event.toId] + against + ".";
+      }
+      return who + " inbounds to " + names[event.toId] + (event.option === "quick" ? ", who pushes it up" : "") + against + ".";
+    }
+    case "foul": {
+      const count = event.foulCount === undefined ? "" : ", his " + ordinal(event.foulCount);
+      const text = {
+        reach: names[event.foulerId] + " reaches in and fouls " + names[event.playerId],
+        lane: names[event.foulerId] + " fouls " + names[event.playerId] + " in the passing lane",
+        charge: names[event.foulerId] + " runs over " + names[event.playerId] + " for an offensive foul",
+        boards: names[event.foulerId] + (event.offensive ? " commits an offensive foul against " : " fouls ") + names[event.playerId] + " on the boards",
+        screen: names[event.foulerId] + " sets an illegal screen on " + names[event.playerId],
+      }[event.cause];
+      return text + count + ".";
+    }
+    case "inboundFoul":
+      return names[event.foulerId] + " fouls " + names[event.playerId] + " on the inbound" + (event.foulCount === undefined ? "" : ", his " + ordinal(event.foulCount)) + ".";
+    case "timeout":
+      return "Timeout, " + event.teamName + ({ rest: ": the five needs a rest.", regroup: ": the defense needs to regroup.", setPlay: ": the inbound is drawn up." }[event.reason] === undefined ? "." : { rest: ": the five needs a rest.", regroup: ": the defense needs to regroup.", setPlay: ": the inbound is drawn up." }[event.reason]);
+    case "annoyed":
+      return who + " is not happy about it.";
+    case "foulOut":
+      return who + " has fouled out and is livid. " + event.coachName + " is not happy either.";
     case "entry": {
       const place = event.position === "halfCourt" ? "" : " to the " + zone(event.position);
       return event.toId === null
@@ -77,8 +111,22 @@ export function describeEvent(event, names, hideCost, showQuality) {
     }
     case "isolation":
       return who + " goes one-on-one against " + names[event.defenderId] + ".";
+    case "offBall": {
+      // Only a move that changed something gets a line (a relocation with no effect stays silent).
+      if (event.silent === true) {
+        return null;
+      }
+      const place = zone(event.to);
+      if (event.kind === "screen") {
+        return who + (event.cut ? " cuts to the " : " comes off a screen from " + names[event.screenerId] + " to the ") + place + (event.cut ? " off a screen from " + names[event.screenerId] : "") + ".";
+      }
+      return who + (event.kind === "cut" ? " cuts to the " : " moves to the ") + place + ".";
+    }
     case "pickAndRoll":
-      return who + " runs a pick and roll with " + names[event.screenerId] + (event.switched ? ", and the defenders switch." : ".");
+      // The screener's move: "rolls to the left block", "pops to the top of the key" (a pop in place just "pops").
+      const moved = event.screenerTo !== undefined && event.screenerTo !== event.screenerFrom;
+      const move = event.role === undefined ? "" : (event.role === "roll" ? ", who rolls" : ", who pops") + (moved ? " to the " + zoneLabels[event.screenerTo].toLowerCase() : "");
+      return who + " runs a pick and roll with " + names[event.screenerId] + move + (event.switched ? ", and the defenders switch." : ".");
     case "lowPost":
       return who + " posts up " + names[event.defenderId] + (event.doubledBy !== undefined ? ", and " + names[event.doubledBy] + " doubles him." : ".");
     case "gamble":
@@ -101,7 +149,7 @@ export function describeEvent(event, names, hideCost, showQuality) {
       }
       text += "." + (showQuality === true ? describeShotQuality(event) : "");
       if (event.fouled) {
-        text += " Fouled by " + names[event.defenderId] + ".";
+        text += " Fouled by " + names[event.defenderId] + (event.foulCount === undefined ? "" : ", his " + ordinal(event.foulCount)) + ".";
       }
       return text;
     }
@@ -119,11 +167,14 @@ export function describeEvent(event, names, hideCost, showQuality) {
         const quality = showQuality === true && event.cause === "gamble" && event.chance !== undefined ? " Steal chance " + Math.round(100 * event.chance) + "%." : "";
         return who + " loses the ball, stolen by " + names[event.stealerId] + "." + quality;
       }
-      return who + " turns the ball over.";
+      if (event.cause === "foul") {
+        return null;
+      }
+      return who + (event.cause === "inbound" ? " turns the ball over on the inbound." : " turns the ball over.");
     case "scheme":
       return "The defense changes to: " + schemes[event.schemeId].label.toLowerCase() + ".";
     case "substitution":
-      return names[event.inId] + " comes in for " + names[event.outId] + ".";
+      return names[event.inId] + " comes in for " + names[event.outId] + (event.foulOut ? ", who has fouled out." : event.foulTrouble ? ", who is in foul trouble." : ".");
     default:
       return null;
   }
@@ -136,7 +187,7 @@ export function describeGame(game, viewerSide, showQuality) {
   const names = {};
   for (const key of ["home", "away"]) {
     for (const player of game.sides[key].roster) {
-      names[player.id] = player.firstName + " " + player.lastName;
+      names[player.id] = getShortName(player);
     }
   }
   const lines = [];

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="./css/styles.css" />
     <title>Game</title>
+      <script type="module" src="./js/shared/applyAppearance.js"></script>
   </head>
   <body>
     <header class="top-bar">
@@ -36,9 +37,10 @@
           <label class="match-field">
             <span>How do you play</span>
             <select id="mode-select">
-              <option value="sim">Full sim (watch the replay)</option>
-              <option value="lock">Lock to a player</option>
-              <option value="team">Whole team</option>
+              <option value="team">Whole team (live)</option>
+              <option value="lock">Lock to a player (live)</option>
+              <option value="watch">Watch (the engine plays, live view)</option>
+              <option value="sim">Instant sim (the replay afterwards)</option>
             </select>
           </label>
           <label class="match-field" id="side-field" hidden>
@@ -69,7 +71,6 @@
 
           <div class="game-screen__left">
             <section id="call-panel" class="call-panel" aria-live="polite" hidden>
-              <div id="call-recent" class="call-panel__recent" hidden></div>
               <p id="call-hint" class="call-panel__hint" hidden></p>
               <h2 id="call-title" class="call-panel__title"></h2>
               <p id="call-text" class="call-panel__text"></p>
@@ -80,7 +81,12 @@
               </div>
             </section>
 
-            <div class="game-controls">
+            <div id="watch-bar" class="game-controls game-controls--watch" hidden>
+              <button id="watch-pause" class="match-button" type="button">Pause</button>
+              <button id="watch-finish" class="match-button match-button--secondary" type="button">Finish the game</button>
+            </div>
+
+            <div id="replay-controls" class="game-controls">
               <button id="start-button" class="match-button" type="button">Start</button>
               <button id="back-button" class="match-button" type="button">Back</button>
               <button id="play-button" class="match-button" type="button">Play</button>
@@ -98,12 +104,17 @@
 
           <div class="game-screen__right">
             <div class="game-tabs" role="tablist">
-              <button class="game-tabs__tab game-tabs__tab--active" type="button" role="tab" data-tab="lineups">Lineups</button>
+              <button class="game-tabs__tab game-tabs__tab--active" type="button" role="tab" data-tab="court">Court</button>
+              <button class="game-tabs__tab" type="button" role="tab" data-tab="lineups">Lineups</button>
               <button class="game-tabs__tab" type="button" role="tab" data-tab="bench">Bench and energy</button>
               <button class="game-tabs__tab" type="button" role="tab" data-tab="box">Box score</button>
             </div>
             <div class="game-tabs__body">
-              <div id="tab-lineups" class="game-tabs__panel">
+              <div id="tab-court" class="game-tabs__panel">
+                <div id="game-court" class="game-court"></div>
+                <div id="game-sidelines" class="sidelines"></div>
+              </div>
+              <div id="tab-lineups" class="game-tabs__panel" hidden>
                 <section id="lineup-panel" class="lineup" aria-label="Players on the floor"></section>
                 <section id="game-detail" class="game-detail" hidden></section>
               </div>

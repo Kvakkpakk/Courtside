@@ -1,5 +1,8 @@
 import { loadControls, saveControls, setKey, resetKeys } from "../shared/controls.js";
 import { KEY_LABELS, KEY_SECTIONS } from "../../data/match/controlsConfig.js";
+import { loadAppearance, saveAppearance, applyAppearance, getDefaultAppearance, getStatColors } from "../shared/appearance.js";
+import { THEME_COLORS, STAT_SCHEMES } from "../../data/appearanceConfig.js";
+import { STAT_COLOR_BANDS } from "../../data/match/statColorConfig.js";
 
 // The Settings screen: the controls of the game screen (confirm, undo, shot quality in the play by play, and the shortcut key of
 // every kind of option). Every change is saved at once; a game open in another tab reads it from the storage event.
@@ -71,3 +74,88 @@ document.getElementById("keys-reset").addEventListener("click", function () {
   drawKeys();
 });
 drawKeys();
+
+// Colors: a scheme for the ratings (or a color of your own for each band), and the colors of the game.
+const appearance = loadAppearance();
+const schemeSelect = document.getElementById("stat-scheme");
+const statColorsBox = document.getElementById("stat-colors");
+const themeColorsBox = document.getElementById("theme-colors");
+const BAND_LABELS = ["Under 40", "40–49", "50–59", "60–69", "70–79", "80 and up"];
+
+function saveColors() {
+  saveAppearance(appearance);
+  applyAppearance(appearance);
+}
+
+function makeColorInput(labelText, value, onChange) {
+  const row = make("label", "settings__key");
+  row.append(make("span", "", labelText));
+  const input = make("input");
+  input.type = "color";
+  input.value = value;
+  input.addEventListener("input", function () {
+    onChange(input.value);
+  });
+  row.append(input);
+  return row;
+}
+
+function drawColors() {
+  schemeSelect.replaceChildren();
+  for (const [id, scheme] of Object.entries(STAT_SCHEMES)) {
+    const option = make("option", "", scheme.label);
+    option.value = id;
+    schemeSelect.append(option);
+  }
+  if (appearance.statColors !== null) {
+    const custom = make("option", "", "Own colors");
+    custom.value = "custom";
+    schemeSelect.append(custom);
+  }
+  schemeSelect.value = appearance.statColors !== null ? "custom" : appearance.statScheme;
+
+  statColorsBox.replaceChildren();
+  const textColor = appearance.theme.text !== undefined ? appearance.theme.text : THEME_COLORS.find(function (entry) {
+    return entry.id === "text";
+  }).default;
+  const colors = getStatColors(appearance);
+  STAT_COLOR_BANDS.forEach(function (band, index) {
+    statColorsBox.append(makeColorInput(BAND_LABELS[index], colors[index] === null ? textColor : colors[index], function (value) {
+      appearance.statColors = getStatColors(appearance).slice();
+      appearance.statColors[index] = value;
+      saveColors();
+      if (schemeSelect.querySelector("option[value=custom]") === null) {
+        const custom = make("option", "", "Own colors");
+        custom.value = "custom";
+        schemeSelect.append(custom);
+      }
+      schemeSelect.value = "custom";
+    }));
+  });
+
+  themeColorsBox.replaceChildren();
+  for (const entry of THEME_COLORS) {
+    themeColorsBox.append(makeColorInput(entry.label, appearance.theme[entry.id] !== undefined ? appearance.theme[entry.id] : entry.default, function (value) {
+      appearance.theme[entry.id] = value;
+      saveColors();
+    }));
+  }
+}
+
+schemeSelect.addEventListener("change", function () {
+  if (schemeSelect.value !== "custom") {
+    appearance.statScheme = schemeSelect.value;
+    appearance.statColors = null;
+    saveColors();
+    drawColors();
+  }
+});
+document.getElementById("colors-reset").addEventListener("click", function () {
+  const fresh = getDefaultAppearance();
+  appearance.theme = fresh.theme;
+  appearance.statScheme = fresh.statScheme;
+  appearance.statColors = fresh.statColors;
+  saveColors();
+  drawColors();
+});
+drawColors();

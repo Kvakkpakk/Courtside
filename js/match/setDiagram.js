@@ -17,7 +17,7 @@ import {
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
-function createSvgElement(tagName, attributes) {
+export function createSvgElement(tagName, attributes) {
   const element = document.createElementNS(SVG_NAMESPACE, tagName);
   for (const [name, value] of Object.entries(attributes)) {
     element.setAttribute(name, value);
@@ -26,12 +26,12 @@ function createSvgElement(tagName, attributes) {
 }
 
 // The y in the picture for a height in feet from the baseline (the picture counts down).
-function toPictureY(feetFromBaseline) {
+export function toPictureY(feetFromBaseline) {
   return DIAGRAM_BASELINE_Y_FEET - feetFromBaseline;
 }
 
 // The lines of the half court: the baseline, the key and the three-point line.
-function createCourtLines() {
+export function createCourtLines() {
   const group = createSvgElement("g", { class: "set-diagram__lines" });
   const baselineY = toPictureY(0);
 
@@ -61,6 +61,21 @@ function createCourtLines() {
     "V" + baselineY;
   group.append(createSvgElement("path", { d: path }));
 
+  return group;
+}
+
+// The other half of the court and the middle line, for the full court view: the half court lines turned around the middle of the court
+// (94 feet long, so the middle is 47 feet from the baseline).
+export function createFarCourtLines(lengthFeet = 94) {
+  const middleY = toPictureY(lengthFeet / 2);
+  const group = createSvgElement("g", { class: "set-diagram__lines" });
+  const turned = createCourtLines();
+  turned.setAttribute("transform", "translate(0," + 2 * middleY + ") scale(1,-1)");
+  group.append(
+    turned,
+    createSvgElement("line", { x1: -DIAGRAM_BASELINE_HALF_WIDTH_FEET, y1: middleY, x2: DIAGRAM_BASELINE_HALF_WIDTH_FEET, y2: middleY }),
+    createSvgElement("circle", { cx: 0, cy: middleY, r: 6 }),
+  );
   return group;
 }
 

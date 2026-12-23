@@ -1,7 +1,7 @@
 import { loadCurrentGame } from "../shared/storage.js";
 import { playtypes } from "../../data/player/playtypes.js";
 import { BEHAVIOR_LEVELS, COACHABILITY_TYPES } from "../../data/player/behaviorConfig.js";
-import { formatHeight } from "../shared/units.js";
+import { formatHeight, formatWeight } from "../shared/units.js";
 import {
   basketballAttributes,
   basketballAttributeNames,
@@ -83,6 +83,14 @@ function renderTable(playerList) {
     const heightCell = document.createElement("td");
     heightCell.textContent = formatHeight(player.height);
     row.append(heightCell);
+
+    const wingspanCell = document.createElement("td");
+    wingspanCell.textContent = player.wingspan === undefined ? "–" : formatHeight(player.wingspan);
+    row.append(wingspanCell);
+
+    const weightCell = document.createElement("td");
+    weightCell.textContent = formatWeight(player.weight);
+    row.append(weightCell);
 
     for (const column of levelColumns) {
       const levelCell = document.createElement("td");
@@ -192,7 +200,7 @@ function renderAttributeHeaders() {
   }
 
   // Height and the per-player levels sort like the stats.
-  const extraColumns = [{ name: "height", label: "Height", abbreviation: "HGT" }, ...levelColumns];
+  const extraColumns = [{ name: "height", label: "Height", abbreviation: "HGT" }, { name: "wingspan", label: "Wingspan", abbreviation: "WSP" }, { name: "weight", label: "Weight", abbreviation: "WGT" }, ...levelColumns];
   for (const column of extraColumns) {
     const headerCell = document.createElement("th");
     headerCell.scope = "col";

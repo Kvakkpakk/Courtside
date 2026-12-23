@@ -4,6 +4,7 @@ import {
   UNIT_SYSTEM_STORAGE_KEY,
   CM_PER_INCH,
   INCHES_PER_FOOT,
+  POUNDS_PER_KG,
 } from "../../data/player/sizeConfig.js";
 
 // The unit system the player picked ("metric" or "imperial"). Metric until a Settings screen sets it.
@@ -31,4 +32,12 @@ export function formatHeight(centimetres, unitSystem = getUnitSystem()) {
     return feet + "'" + (totalInches % INCHES_PER_FOOT) + '"';
   }
   return Math.round(centimetres) + " cm";
+}
+
+// A weight in kilograms as text: "88 kg" or, in imperial, "194 lb".
+export function formatWeight(kilograms, unitSystem = getUnitSystem()) {
+  if (kilograms === undefined) {
+    return "–";
+  }
+  return unitSystem === "imperial" ? Math.round(kilograms * POUNDS_PER_KG) + " lb" : Math.round(kilograms) + " kg";
 }

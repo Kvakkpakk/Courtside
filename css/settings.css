@@ -40,3 +40,19 @@
   width: 2.5rem;
   text-align: center;
 }
+
+.settings__colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-xs) var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.settings select {
+  font: inherit;
+  color: inherit;
+  background: var(--color-custom-surface);
+  border: 1px solid currentColor;
+  border-radius: var(--border-radius-sm);
+  padding: var(--space-xs) var(--space-sm);
+}

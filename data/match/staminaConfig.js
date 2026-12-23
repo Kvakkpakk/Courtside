@@ -34,14 +34,22 @@ export const FATIGUE_START_ENERGY = 70;
 export const FATIGUE_MAX_LOSS = 0.3;
 export const FATIGUE_BY_AGING_TYPE = { athletic: 1, skill: 0.6, iq: 0.3 };
 
-// The coach (a simple rule, to be replaced by coach cards later). A player on the court with energy under SUB_OUT_ENERGY
-// is replaced by a bench player who is rested (energy at least SUB_IN_MIN_ENERGY and at least SUB_MARGIN above him),
-// picking one who plays the same position first. A player who just came in stays at least MIN_STINT_POSSESSIONS possessions.
-export const SUB_OUT_ENERGY = 55;
+// The coach (see the substitution values at the end of this file). A bench player must be rested (energy at least SUB_IN_MIN_ENERGY) to come in.
+// A player who just came in stays at least MIN_STINT_POSSESSIONS possessions.
 export const SUB_IN_MIN_ENERGY = 75;
-export const SUB_MARGIN = 15;
 export const MIN_STINT_POSSESSIONS = 12;
 
 // The stamina bar on the match screen: green at or above ENERGY_BAR_YELLOW_BELOW, yellow down to ENERGY_BAR_RED_BELOW, red under it.
 export const ENERGY_BAR_YELLOW_BELOW = 70;
 export const ENERGY_BAR_RED_BELOW = 45;
+
+// The energy both teams get back in a timeout (the quarter break is 6, halftime 14).
+export const RECOVERY_TIMEOUT = 3;
+
+// Substitutions by points per possession (Ola; js/match/coach.js): a player comes off when a rested bench player is worth more than him over the next
+// SUB_HORIZON possessions, by more than SUB_COST_POINTS (a change costs rhythm). SUB_POINTS_PER_STRENGTH turns a strength point of one player into points
+// per possession. A bench player of another position loses SUB_POSITION_POINTS. First guesses, to tune.
+export const SUB_HORIZON = 12;
+export const SUB_POINTS_PER_STRENGTH = 0.0016;
+export const SUB_COST_POINTS = 0.015;
+export const SUB_POSITION_POINTS = 0.03;

@@ -123,17 +123,36 @@ export const FREE_THROW_CHANCE = { atMinRating: 0.55, atMaxRating: 0.92 };
 // Size in a rebound. A player's rebounding rating is his rebounding stat, with REBOUND_SIZE_SHARE of it replaced by his size:
 // the average of his height rating and his strength. A player without those values (old save) uses the stat alone.
 export const REBOUND_SIZE_SHARE = 0.25;
+// The size part (Ola): height, wingspan, strength and vertical as ratings, with these weights.
+export const REBOUND_SIZE_WEIGHTS = { height: 0.25, wingspan: 0.25, strength: 0.25, vertical: 0.25 };
+// Reading where the ball comes off (Ola): this share of an offensive rebounding rating is his off-ball IQ.
+export const REBOUND_OFFENSIVE_IQ_SHARE = 0.15;
+// Reach for the ball, in three rings (Ola): the close radius is what he gets to standing where he is (height and wingspan, with his leap),
+// quickness decides how far he gets beyond that with a step, and speed how far he gets when the ball is further away still.
+// Closeness is 1 inside the close radius, then falls off exponentially: with a decay length from his quickness over the next
+// REBOUND_STEP_ZONE_FEET, and with a decay length from his speed beyond that. A decay length is the base length grown by
+// REBOUND_*_PER_RATING for each rating point above REBOUND_REACH_REFERENCE_RATING (longer length: falls off slower).
+export const REBOUND_REACH_REFERENCE_RATING = 55;
+export const REBOUND_CLOSE_RADIUS_BASE_FEET = 1.5;
+export const REBOUND_CLOSE_RADIUS_TERMS = { height: 0.015, wingspan: 0.015, vertical: 0.006 };
+export const REBOUND_STEP_ZONE_FEET = 6;
+export const REBOUND_STEP_DECAY_FEET = 8;
+export const REBOUND_STEP_DECAY_PER_QUICKNESS_RATING = 0.012;
+export const REBOUND_FAR_DECAY_FEET = 8;
+export const REBOUND_FAR_DECAY_PER_SPEED_RATING = 0.012;
+// Boxing out with his head (Ola): a defender's defensive IQ above the reference counts as feet of position gained (so the box-out
+// holds when he is not fully ahead), and makes the loss he causes bigger.
+export const REBOUND_BOX_OUT_IQ_REFERENCE_RATING = 55;
+export const REBOUND_BOX_OUT_FEET_PER_DEFENSIVE_IQ = 0.04;
+export const REBOUND_BOX_OUT_PER_DEFENSIVE_IQ = 0.004;
 
 // A missed shot is a contest between all ten players (see js/match/rebound.js). Each player gets a weight:
 //   his rebounding rating (offensiveRebounding on offense, defensiveRebounding on defense, with size blended in, see above)
 //   as a share of 100, to the power REBOUND_RATING_POWER, times how close he is to where the ball comes down.
-// Closeness is exp(-distance in feet / reach), where reach is REBOUND_REACH_FEET, bigger for a faster player
-// (REBOUND_REACH_PER_SPEED_RATING per speed point above SPEED_REFERENCE_RATING in defenseConfig.js).
+// Closeness is 1 inside his close radius and then falls off with the distance, by his quickness and then his speed (see REBOUND_CLOSE_RADIUS_BASE_FEET).
 // The ball comes down at a random spot in the half circle around the rim that faces the court, and the radius of that half circle
 // (REBOUND_LANDING_RADIUS_FEET) depends on the kind of shot: a long shot bounces farther. Every spot in it is equally likely.
 export const REBOUND_RATING_POWER = 4;
-export const REBOUND_REACH_FEET = 8;
-export const REBOUND_REACH_PER_SPEED_RATING = 0.01;
 export const REBOUND_LANDING_RADIUS_FEET = { rim: 5, post: 6, mid: 12, three: 20 };
 // Boxed out: an offensive player whose defender stands between him and the rim loses up to REBOUND_BOX_OUT_MAX of his weight
 // (the full amount when the defender is REBOUND_BOX_OUT_FULL_FEET closer to the rim). Each point of the defender's strength above
@@ -200,6 +219,14 @@ export const BLOCK_REACH_FEET = { three: 4, mid: 4, post: 4, rim: 8 };
 export const BLOCK_REFERENCE_RATING = 55;
 export const BLOCK_MIN_FACTOR = 0.3;
 export const BLOCK_MAX_FACTOR = 2;
+// A defender's block rating for a block (Ola: vertical combines with block and height, and wingspan is another size): the block stat
+// mixed with his vertical leap, his height and his wingspan as ratings. The weights add up to 1.
+export const BLOCK_STAT_WEIGHTS = { block: 0.55, vertical: 0.2, height: 0.1, wingspan: 0.15 };
+
+// Vertical on a contested shot at the rim (Ola: vertical should help a bit on contested layups): each rating point of vertical above or
+// below the reference changes the make chance by this much, in proportion to how contested the shot is (nothing on an open shot).
+export const VERTICAL_RIM_REFERENCE = 55;
+export const VERTICAL_RIM_CHANCE_PER_RATING = 0.001;
 
 // A turnover is credited as a steal to a defender (the better his steal factor, the likelier it is him) with this chance.
 // The rest are plain mistakes: a bad pass, a travel, a lost handle.
@@ -256,3 +283,13 @@ export const DOUBLE_TEAM = { maxFeet: 22, feetShare: 0.5, extraTurnover: 0.06, t
 // (a screener on the floor adds to the distance between the shooter and his defender, as on a pick and roll), less what the defender's
 // screenNavigation gets him through. This comes on top of the shot bonus in passiveBonuses. It counts when he catches a pass. First guesses.
 export const OFF_SCREEN_SHOOTER = { maxFeet: 2, screenerFeet: 1.5 };
+
+// Wingspan (Ola: it should count for interceptions, contests, on-ball steals, finishing and the tip-off). Wingspan in cm against
+// WINGSPAN_REFERENCE_CM (about the average of the league).
+export const WINGSPAN_REFERENCE_CM = 206;
+// A defender with long arms contests from further away: his distance to the shooter counts this many feet shorter per centimetre of wingspan above the reference (longer than the reference: shorter distance; shorter: further).
+export const WINGSPAN_CONTEST_FEET_PER_CM = 0.03;
+// The share of a defender's steal rating that comes from his wingspan rating: on the dribble (hands) and in the passing lanes.
+export const STEAL_WINGSPAN_SHARE = { hands: 0.15, passingLanes: 0.25 };
+// A shooter's leap at the rim: his vertical mixed with his wingspan rating (the reach over the defender) with this share.
+export const VERTICAL_RIM_WINGSPAN_SHARE = 0.25;

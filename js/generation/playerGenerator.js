@@ -1,7 +1,8 @@
 import { createName } from "./nameGenerator.js"
 import { createLoadout } from "./loadoutGenerator.js"
-import { createHeight } from "./size.js"
+import { createHeight, createWingspan, createWeight } from "./size.js"
 import { addBehaviorLevels } from "./behavior.js"
+import { createLook } from "./look.js"
 import { getRatingAtAge, applyCeilingShift } from "./development.js"
 import { getRandomItem, clamp, randomBell, randomBellAround } from "../shared/utils.js"
 import { MIN_RATING, MAX_RATING, positions, baseRatings, basketballAttributes, MIN_AGE, MAX_AGE, AGE_AVERAGE, AGE_SPREAD, RATING_VARIATION } from "../../data/player/playerConfig.js"
@@ -65,6 +66,7 @@ export function createPlayer(id, slot, options = {}) {
     maybeAddOutlier(ceilings);
   }
 
+  const height = createHeight(position);
   const player = {
     id: id,
     firstName: names.firstName,
@@ -73,7 +75,8 @@ export function createPlayer(id, slot, options = {}) {
     positions: [position],
     age: age,
     peakAge: peakAge,
-    height: createHeight(position),
+    height: height,
+    wingspan: createWingspan(height),
     ceilings: ceilings,
   };
 
@@ -83,8 +86,12 @@ export function createPlayer(id, slot, options = {}) {
     player[attribute.name] = getRatingAtAge(ceilings[attribute.name], growthShare, age, peakAge, attribute.agingType);
   }
 
+  // The weight needs the strength, so it comes after the ratings.
+  player.weight = createWeight(player);
+
   addBehaviorLevels(player);
   player.loadout = createLoadout(player);
+  player.look = createLook(player);
 
   return player;
 }

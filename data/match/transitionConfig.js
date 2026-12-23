@@ -21,3 +21,9 @@ export const TRANSITION_DEFAULT_Y = 20;
 // TRANSITION_STEAL_BREAKAWAY_FEET of extra room (sometimes a steal gives no direct fast break). The stealer always gets the first touch.
 export const TRANSITION_STEAL_BREAKAWAY_CHANCE = 0.6;
 export const TRANSITION_STEAL_BREAKAWAY_FEET = 4;
+
+// Where the runners go (Ola): in a fast break the offense does not run to its set zones. The five runners are given these zones, the assignment that
+// is worth the most points (each runner's shot from the zone against his defender, with the open feet of his race to that zone; see getTransitionSetup).
+// A runner gets a small bonus (points) for the zone his set gives him, so he keeps it when it is as good.
+export const TRANSITION_ZONES = ["rim", "wingLeft", "wingRight", "top", "highPost"];
+export const TRANSITION_SET_ZONE_BONUS = 0.02;

@@ -11,6 +11,7 @@
 //                 as well as their defensiveIQ lets them see) or "switch" (the handler's and the screener's defenders always swap men)
 //   postDouble    on a low post: "never", "read" (they double when it lowers what the offense gets, as well as the defensiveIQ of the two defenders
 //                 lets them see) or "always"
+//   press         the press on an inbound (see inboundConfig.js): "retreat" (default), "ball", "deny" or "full"
 //   pnrHandlerFeet, pnrRollerFeet  feet added to the handler's and the screener's separation on a pick and roll
 import { SAG_THREE_POINT_BELOW } from "./defenseConfig.js";
 import { HELP_TRIGGER_SEPARATION_FEET } from "./helpConfig.js";
@@ -46,12 +47,12 @@ export const schemes = {
   switch: {
     label: "Switch everything",
     gapScale: 1, sagBelow: SAG_THREE_POINT_BELOW, helpReachScale: 0.8, helpTriggerFeet: HELP_TRIGGER_SEPARATION_FEET, cardFeetScale: 1, turnoverScale: 1, offBallOpenFeet: 0,
-    postDouble: "never", pnr: "switch", pnrHandlerFeet: -0.8, pnrRollerFeet: 0,
+    postDouble: "never", pnr: "switch", pnrHandlerFeet: -0.8, pnrRollerFeet: 0, press: "ball",
   },
   trap: {
     label: "Trap the ball",
     gapScale: 1, sagBelow: SAG_THREE_POINT_BELOW, helpReachScale: 1, helpTriggerFeet: HELP_TRIGGER_SEPARATION_FEET, cardFeetScale: 0.7, turnoverScale: 1.25, offBallOpenFeet: 2.2,
-    postDouble: "always", pnr: "standard", pnrHandlerFeet: -1, pnrRollerFeet: 0.5,
+    postDouble: "always", pnr: "standard", pnrHandlerFeet: -1, pnrRollerFeet: 0.5, press: "deny",
   },
 };
 

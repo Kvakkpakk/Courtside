@@ -5,6 +5,7 @@ import { clamp } from "../shared/utils.js";
 import { calculatePlaytypeFit } from "../generation/loadoutGenerator.js";
 import { getStatValue } from "../generation/size.js";
 import * as config from "../../data/match/outcomeConfig.js";
+import * as weightConfig from "../../data/match/weightConfig.js";
 
 const RIM = zones.rim;
 
@@ -66,6 +67,14 @@ function getPassiveBonus(player, kind, situation, openness) {
   return bonus;
 }
 
+// How many feet nearer a defender's long arms bring him to the shooter (negative for short arms). Used in the situation of a shot.
+export function getWingspanReachFeet(defender) {
+  if (defender === undefined || defender.wingspan === undefined) {
+    return 0;
+  }
+  return (defender.wingspan - config.WINGSPAN_REFERENCE_CM) * config.WINGSPAN_CONTEST_FEET_PER_CM;
+}
+
 // How open the shot is, from 0 (defender on him) to 1 (fully open).
 export function getOpenness(defenderDistanceFeet) {
   return clamp(defenderDistanceFeet / config.OPEN_DISTANCE_FEET, 0, 1);
@@ -86,11 +95,15 @@ function getRimProtection(defenderPoints) {
 }
 
 // How much of the cost of contact a shooter takes, from STRENGTH_CONTACT_MIN (very strong) to STRENGTH_CONTACT_MAX (very weak).
-function getContactFactor(player) {
+function getContactFactor(player, defender) {
   if (player.strength === undefined) {
     return 1;
   }
-  const factor = 1 - (player.strength - config.STRENGTH_CONTACT_REFERENCE) * config.STRENGTH_CONTACT_PER_RATING;
+  let factor = 1 - (player.strength - config.STRENGTH_CONTACT_REFERENCE) * config.STRENGTH_CONTACT_PER_RATING;
+  // A heavier defender costs more, a lighter one less (weightConfig.js).
+  if (defender !== undefined && defender.weight !== undefined && player.weight !== undefined) {
+    factor += (defender.weight - player.weight) * weightConfig.CONTACT_PER_KG;
+  }
   return clamp(factor, config.STRENGTH_CONTACT_MIN, config.STRENGTH_CONTACT_MAX);
 }
 
@@ -103,7 +116,7 @@ export function getShotChance(shooter, kind, situation) {
 
   const openness = getOpenness(situation.defenderDistance);
   // Contact only costs a rim shooter as much as his strength allows (1 for everyone else).
-  const contact = kind === "rim" ? getContactFactor(shooter) : 1;
+  const contact = kind === "rim" ? getContactFactor(shooter, situation.defender) : 1;
   chance += config.OPEN_BONUS[kind] * openness - config.CONTEST_PENALTY[kind] * (1 - openness) * contact;
 
   // A pull-up (a three or a mid-range shot off the dribble, not after a catch) is harder than a catch-and-shoot. The penalty
@@ -120,6 +133,13 @@ export function getShotChance(shooter, kind, situation) {
   chance -= defenderEffect * (1 - openness);
 
   chance += getPassiveBonus(shooter, kind, situation, openness);
+
+  // A good leaper finishes better over a defender at the rim, a poor one worse. An open shot needs no leap.
+  if (kind === "rim" && shooter.vertical !== undefined) {
+    const reach = getStatValue(shooter, "wingspan");
+    const leap = reach === undefined ? shooter.vertical : mix(shooter.vertical, reach, config.VERTICAL_RIM_WINGSPAN_SHARE);
+    chance += (leap - config.VERTICAL_RIM_REFERENCE) * config.VERTICAL_RIM_CHANCE_PER_RATING * (1 - openness);
+  }
 
   if (kind === "rim" || kind === "post") {
     const protection = getRimProtection(situation.defenderPoints);
@@ -153,8 +173,27 @@ export function getPassChance(passer, difficulty, stealFactor = 1) {
 // How much a defender's rating in statName ("hands" on the dribble, "passingLanes" on a pass) changes the offense's chance of
 // losing the ball: 1 is average, above 1 is more turnovers.
 export function getStealFactor(defender, statName) {
-  const rating = defender === undefined || defender[statName] === undefined ? config.STEAL_REFERENCE_RATING : defender[statName];
+  let rating = defender === undefined || defender[statName] === undefined ? config.STEAL_REFERENCE_RATING : defender[statName];
+  const reach = defender === undefined ? undefined : getStatValue(defender, "wingspan");
+  if (reach !== undefined && config.STEAL_WINGSPAN_SHARE[statName] !== undefined) {
+    rating = mix(rating, reach, config.STEAL_WINGSPAN_SHARE[statName]);
+  }
   return clamp(1 + (rating - config.STEAL_REFERENCE_RATING) * config.STEAL_FACTOR_PER_RATING, config.STEAL_MIN_FACTOR, config.STEAL_MAX_FACTOR);
+}
+
+// A defender's rating for blocking: the block stat mixed with vertical, height and wingspan (BLOCK_STAT_WEIGHTS). A missing part
+// (an old save) leaves the others to count.
+export function getBlockRating(player) {
+  let total = 0;
+  let weights = 0;
+  for (const [statName, weight] of Object.entries(config.BLOCK_STAT_WEIGHTS)) {
+    const value = getStatValue(player, statName);
+    if (value !== undefined) {
+      total += value * weight;
+      weights += weight;
+    }
+  }
+  return weights === 0 ? config.BLOCK_REFERENCE_RATING : total / weights;
 }
 
 // The chance a shot is blocked. Every defender within the reach of the shooter has a chance (see BLOCK_CHANCE in outcomeConfig.js);
@@ -175,7 +214,7 @@ export function getBlockers(kind, situation) {
     if (closeness <= 0) {
       continue;
     }
-    const rating = entry.player.block === undefined ? config.BLOCK_REFERENCE_RATING : entry.player.block;
+    const rating = getBlockRating(entry.player);
     const factor = clamp(rating / config.BLOCK_REFERENCE_RATING, config.BLOCK_MIN_FACTOR, config.BLOCK_MAX_FACTOR);
     const own = config.BLOCK_CHANCE[kind] * closeness * factor;
     noBlock *= 1 - own;
@@ -205,15 +244,24 @@ export function getCardStrengthOf(player, cardId) {
   return getCardStrength(player, cardId);
 }
 
-// A player's rebounding rating for a stat ("offensiveRebounding" or "defensiveRebounding"): the stat, with part of it
-// replaced by his size (height rating and strength). Without a size the stat alone counts.
+// A player's rebounding rating for a stat ("offensiveRebounding" or "defensiveRebounding"): the stat, with part of it replaced by his
+// size (height, wingspan, strength and vertical, REBOUND_SIZE_WEIGHTS), and for an offensive rebound a share of it his off-ball IQ
+// (reading where the ball comes off). A missing part (an old save) leaves the others to count.
 export function getReboundRating(player, statName) {
-  const heightRating = getStatValue(player, "height");
-  if (heightRating === undefined || player.strength === undefined) {
-    return player[statName];
+  let total = 0;
+  let weights = 0;
+  for (const [name, weight] of Object.entries({ ...config.REBOUND_SIZE_WEIGHTS, weight: weightConfig.REBOUND_WEIGHT_PART })) {
+    const value = getStatValue(player, name);
+    if (value !== undefined) {
+      total += value * weight;
+      weights += weight;
+    }
   }
-  const size = (heightRating + player.strength) / 2;
-  return mix(player[statName], size, config.REBOUND_SIZE_SHARE);
+  let rating = weights === 0 ? player[statName] : mix(player[statName], total / weights, config.REBOUND_SIZE_SHARE);
+  if (statName === "offensiveRebounding" && player.offBallIQ !== undefined) {
+    rating = mix(rating, player.offBallIQ, config.REBOUND_OFFENSIVE_IQ_SHARE);
+  }
+  return rating;
 }
 
 // Used by the log text.

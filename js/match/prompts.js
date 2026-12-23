@@ -45,6 +45,10 @@ export function getPickPrompt(context, options, distances) {
     entry.engineIndex = engineIndex;
     described.push(entry);
   });
+  // The coach's timeout, when the team may ask for one (see the timeouts in gameConfig.js): it is taken at the next stop.
+  if (context.timeoutAvailable === true) {
+    described.push({ index: described.length, engineIndex: -1, type: "timeout", label: "Call a timeout", likelihood: "taken at the next stop" });
+  }
   return {
     kind: "pick",
     side: "offense",

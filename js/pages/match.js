@@ -1,3 +1,4 @@
+import { getShortName } from "../shared/names.js";
 import { defaultOptionCards } from "../../data/player/optionCards.js";
 import { playtypes } from "../../data/player/playtypes.js";
 import { sets, setIds } from "../../data/match/sets.js";
@@ -60,7 +61,7 @@ function showMessage(text) {
 }
 
 function getName(player) {
-  return player.firstName + " " + player.lastName;
+  return getShortName(player);
 }
 
 // The ball handler's zone, from where he stands in the set.

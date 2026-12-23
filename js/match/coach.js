@@ -2,6 +2,7 @@ import * as config from "../../data/match/staminaConfig.js";
 import * as coach from "../../data/match/coachConfig.js";
 import { defaultSchemeId } from "../../data/match/schemes.js";
 import { getPlayerStrength } from "../generation/teamProfile.js";
+import { getTiredPlayer } from "./stamina.js";
 import { getSeededRandom } from "./seededRandom.js";
 
 // Roughly normal noise with the given standard deviation (the sum of three seeded numbers), the same for the same parts.
@@ -19,38 +20,47 @@ export function getTacticsNoiseScale(rating) {
   return Math.max(coach.TACTICS_NOISE_MIN, coach.TACTICS_NOISE_BASE - (rating - coach.COACH_NOISE_RATING_REFERENCE) * coach.TACTICS_NOISE_PER_RATING);
 }
 
-// The coach's substitutions. A simple rule for now (see SUB_* in staminaConfig.js); coach cards can replace it later.
+// The coach's substitutions, by points per possession (Ola): a tired player comes off when a bench player would be worth more over the next SUB_HORIZON
+// possessions than he is, by more than the cost of a change. Both are valued at the energy they are expected to have by then, so a better player stays on
+// longer while he is tired, and a worse one comes off early. A bench player of another position is worth a little less.
 // side has lineup (ids on the court), roster, playersById, energy and stints (possessions since each player came in).
 // perceive(id) is how far off the coach's idea of that player's energy is (his Fatigue management, see getFatigueNoise).
-// Returns [{ outId, inId }], at most one change per tired player.
+// Returns [{ outId, inId }], at most one change per player on the court.
 export function chooseSubstitutions(side, perceive) {
   const changes = [];
   const used = new Set();
   const seen = function (id) {
     return side.energy[id] + perceive(id);
   };
-  const tired = side.lineup.filter(function (id) {
-    return seen(id) < config.SUB_OUT_ENERGY && side.stints[id] >= config.MIN_STINT_POSSESSIONS;
+  // What the player is worth per possession over the horizon: his strength at the energy he will have halfway through it (a player who stays on keeps draining).
+  const worth = function (player, onCourt) {
+    const energy = Math.max(0, Math.min(100, seen(player.id) - (onCourt ? config.DRAIN_PER_POSSESSION * config.SUB_HORIZON * 0.5 : 0)));
+    return getPlayerStrength(getTiredPlayer(player, energy)) * config.SUB_POINTS_PER_STRENGTH;
+  };
+  const candidates = side.lineup.filter(function (id) {
+    return side.stints[id] >= config.MIN_STINT_POSSESSIONS;
+  }).map(function (id) {
+    return { id, worth: worth(side.playersById[id], true) };
   }).sort(function (a, b) {
-    return seen(a) - seen(b);
+    return a.worth - b.worth;
   });
 
-  for (const outId of tired) {
-    const out = side.playersById[outId];
-    const candidates = side.roster.filter(function (player) {
-      return !side.lineup.includes(player.id) && !used.has(player.id) && seen(player.id) >= config.SUB_IN_MIN_ENERGY && seen(player.id) >= seen(outId) + config.SUB_MARGIN;
-    });
-    if (candidates.length === 0) {
-      continue;
+  for (const entry of candidates) {
+    const out = side.playersById[entry.id];
+    let best = null;
+    for (const player of side.roster) {
+      if (side.lineup.includes(player.id) || used.has(player.id) || seen(player.id) < config.SUB_IN_MIN_ENERGY) {
+        continue;
+      }
+      const gain = worth(player, false) - entry.worth - (player.positions[0] === out.positions[0] ? 0 : config.SUB_POSITION_POINTS) - config.SUB_COST_POINTS;
+      if (best === null || gain > best.gain) {
+        best = { id: player.id, gain };
+      }
     }
-    // The same position first, then the strongest.
-    candidates.sort(function (a, b) {
-      const aSame = a.positions[0] === out.positions[0] ? 1 : 0;
-      const bSame = b.positions[0] === out.positions[0] ? 1 : 0;
-      return bSame - aSame || getPlayerStrength(b) - getPlayerStrength(a);
-    });
-    used.add(candidates[0].id);
-    changes.push({ outId, inId: candidates[0].id });
+    if (best !== null && best.gain > 0) {
+      used.add(best.id);
+      changes.push({ outId: entry.id, inId: best.id });
+    }
   }
   return changes;
 }

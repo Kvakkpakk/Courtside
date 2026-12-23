@@ -23,7 +23,8 @@ export function getGambleOutFeet(defender, distanceFeet) {
 }
 
 // Does he gamble? failCost: what a failed gamble costs in points.
-export function decideGamble(rng, defender, stealChance, failCost) {
-  const value = stealChance * GAMBLE.stealValuePoints - (1 - stealChance) * failCost;
+// stealValue: what the steal is worth (GAMBLE.stealValuePoints, or what the situation makes of it, see getGambleStakes in possession.js).
+export function decideGamble(rng, defender, stealChance, failCost, stealValue = GAMBLE.stealValuePoints) {
+  const value = stealChance * stealValue - (1 - stealChance) * failCost;
   return value + sampleNoise(rng, getMatchupNoise(defender.defensiveIQ) * GAMBLE.noiseScale) > 0;
 }

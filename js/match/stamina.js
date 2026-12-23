@@ -1,13 +1,17 @@
 import { basketballAttributes, MIN_RATING } from "../../data/player/playerConfig.js";
 import { clamp } from "../shared/utils.js";
 import * as config from "../../data/match/staminaConfig.js";
+import * as weightConfig from "../../data/match/weightConfig.js";
 
 // Energy over a game: who is tired, how it hurts and how the bench recovers.
 
 // 1 for a player at the reference rating, more for a player with more stamina.
 function getStaminaFactor(player) {
   const rating = player.stamina === undefined ? config.STAMINA_REFERENCE_RATING : player.stamina;
-  return clamp(1 + (rating - config.STAMINA_REFERENCE_RATING) * config.STAMINA_FACTOR_PER_RATING, config.STAMINA_FACTOR_MIN, config.STAMINA_FACTOR_MAX);
+  const base = clamp(1 + (rating - config.STAMINA_REFERENCE_RATING) * config.STAMINA_FACTOR_PER_RATING, config.STAMINA_FACTOR_MIN, config.STAMINA_FACTOR_MAX);
+  // A heavier body tires faster (weightConfig.js).
+  const weightFactor = player.weight === undefined ? 1 : clamp(1 - (player.weight - weightConfig.STAMINA_REFERENCE_KG) * weightConfig.STAMINA_FACTOR_PER_KG, weightConfig.STAMINA_WEIGHT_FACTOR_MIN, weightConfig.STAMINA_WEIGHT_FACTOR_MAX);
+  return base * weightFactor;
 }
 
 // How much energy a player loses for an amount of work: less for a player with high stamina.
@@ -54,6 +58,14 @@ export function updateEnergy(energy, playersById, onCourtIds, events) {
     work[id] = config.DRAIN_PER_POSSESSION;
   }
   for (const event of events) {
+    // The defenders who press on an inbound (see inboundConfig.js) pay for it.
+    if (event.pressIds !== undefined) {
+      for (const id of event.pressIds) {
+        if (work[id] !== undefined) {
+          work[id] += event.pressDrain;
+        }
+      }
+    }
     const cost = config.DRAIN_PER_ACTION[event.type];
     if (cost === undefined) {
       continue;

@@ -1,8 +1,9 @@
 import { zones } from "../../data/match/zones.js";
-import { SPEED_REFERENCE_RATING } from "../../data/match/defenseConfig.js";
+import { getStatValue } from "../generation/size.js";
 import { clamp } from "../shared/utils.js";
 import { getReboundRating } from "./outcomes.js";
 import * as config from "../../data/match/outcomeConfig.js";
+import * as weightConfig from "../../data/match/weightConfig.js";
 import { TRANSITION_AFTER_DEFENSIVE_REBOUND_PER_CRASHER, TRANSITION_AFTER_DEFENSIVE_REBOUND_PER_LEAKER } from "../../data/match/gameConfig.js";
 import { sampleNoise } from "./matchupChoice.js";
 
@@ -20,21 +21,44 @@ function getLandingPoint(kind, rng) {
   return { x: RIM.x + radius * Math.cos(angle), y: RIM.y + radius * Math.sin(angle) };
 }
 
-// How close a player is to the ball when it comes down, from 0 (far) to 1 (right under it). A faster player reaches farther.
+// How close a player is to the ball when it comes down, from 0 (far) to 1 (right under it), in three rings (REBOUND_CLOSE_RADIUS_BASE_FEET
+// in outcomeConfig.js): inside his close radius (height, wingspan and leap) he has it, beyond it his quickness decides how far he gets with a
+// step, and beyond that his speed.
+function getRating(player, name) {
+  const value = getStatValue(player, name);
+  return value === undefined ? config.REBOUND_REACH_REFERENCE_RATING : value;
+}
+
 function getCloseness(player, x, y, landing) {
   const distance = Math.hypot(x - landing.x, y - landing.y);
-  const speedBonus = player.speed === undefined ? 0 : (player.speed - SPEED_REFERENCE_RATING) * config.REBOUND_REACH_PER_SPEED_RATING;
-  const reach = config.REBOUND_REACH_FEET * Math.max(0.3, 1 + speedBonus);
-  return Math.exp(-distance / reach);
+  let radius = config.REBOUND_CLOSE_RADIUS_BASE_FEET;
+  for (const [name, perRating] of Object.entries(config.REBOUND_CLOSE_RADIUS_TERMS)) {
+    radius += (getRating(player, name) - config.REBOUND_REACH_REFERENCE_RATING) * perRating;
+  }
+  radius = Math.max(0, radius);
+  const stepDecay = config.REBOUND_STEP_DECAY_FEET * Math.max(0.3, 1 + (getRating(player, "lateralQuickness") - config.REBOUND_REACH_REFERENCE_RATING) * config.REBOUND_STEP_DECAY_PER_QUICKNESS_RATING);
+  const farDecay = config.REBOUND_FAR_DECAY_FEET * Math.max(0.3, 1 + (getRating(player, "speed") - config.REBOUND_REACH_REFERENCE_RATING) * config.REBOUND_FAR_DECAY_PER_SPEED_RATING);
+  const beyond = Math.max(0, distance - radius);
+  const inStep = Math.min(beyond, config.REBOUND_STEP_ZONE_FEET);
+  const far = Math.max(0, beyond - config.REBOUND_STEP_ZONE_FEET);
+  return Math.exp(-inStep / stepDecay - far / farDecay);
 }
 
 // How much of an offensive player's weight is left after his defender boxes him out, from 0 to 1.
 function getBoxOutFactor(player, defenderPlayer, playerPoint, defenderPoint) {
-  const closerFeet = distanceToRim(playerPoint.x, playerPoint.y) - distanceToRim(defenderPoint.x, defenderPoint.y);
+  // A defender with a good head for it holds position even when he is not fully ahead.
+  const positionFeet = defenderPlayer.defensiveIQ === undefined ? 0 : (defenderPlayer.defensiveIQ - config.REBOUND_BOX_OUT_IQ_REFERENCE_RATING) * config.REBOUND_BOX_OUT_FEET_PER_DEFENSIVE_IQ;
+  const closerFeet = distanceToRim(playerPoint.x, playerPoint.y) - distanceToRim(defenderPoint.x, defenderPoint.y) + positionFeet;
   const boxed = clamp(closerFeet / config.REBOUND_BOX_OUT_FULL_FEET, 0, 1);
   let loss = config.REBOUND_BOX_OUT_MAX;
   if (player.strength !== undefined && defenderPlayer.strength !== undefined) {
     loss += (defenderPlayer.strength - player.strength) * config.REBOUND_BOX_OUT_PER_STRENGTH;
+  }
+  if (player.weight !== undefined && defenderPlayer.weight !== undefined) {
+    loss += (defenderPlayer.weight - player.weight) * weightConfig.BOX_OUT_PER_KG;
+  }
+  if (defenderPlayer.defensiveIQ !== undefined) {
+    loss += (defenderPlayer.defensiveIQ - config.REBOUND_BOX_OUT_IQ_REFERENCE_RATING) * config.REBOUND_BOX_OUT_PER_DEFENSIVE_IQ;
   }
   return 1 - boxed * clamp(loss, 0, 1);
 }

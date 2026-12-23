@@ -9,11 +9,26 @@ import { basketballAttributes } from "../../data/player/playerConfig.js";
 import { COACH_STATS } from "../../data/league/coachGenerationConfig.js";
 import { zoneLabels } from "../../data/match/zoneLabels.js";
 import { LINEUP_STATS } from "../../data/match/lineupConfig.js";
-import { formatHeight } from "../shared/units.js";
+import { formatHeight, formatWeight } from "../shared/units.js";
+import { getShortName, getFullName } from "../shared/names.js";
+import { getFormAt, getHeatLevel, getExpression, getCoachExpression } from "../match/form.js";
+import { COURT_PLAYED_FRAMES, COURT_REPLAY_FRAMES, COURT_PHASE_STEP_MILLISECONDS, WATCH_MILLISECONDS_PER_LINE } from "../../data/match/courtViewConfig.js";
+import { drawCourt } from "./courtView.js";
+import { drawSidelines, getCommentatorExpression } from "./sidelines.js";
+import { HEAT_WORDS } from "../../data/match/formConfig.js";
+import { getLook, getCoachLook } from "../generation/look.js";
+import { createCoachElement } from "../shared/coachAvatar.js";
+import { createAvatarElement } from "../shared/avatar.js";
+import { chooseMatchKits } from "../generation/kit.js";
+import { getStatColor, getCurrentStatColors } from "../shared/statColor.js";
+import { CARD_LEVEL_BANDS } from "../../data/player/cardLevelConfig.js";
+import { STAT_GROUPS } from "../../data/player/statGroups.js";
 import { playtypes } from "../../data/player/playtypes.js";
+import { SETTING_LABELS } from "../../data/match/coachSettingsConfig.js";
+import { BEHAVIOR_LEVELS, COACHABILITY_TYPES } from "../../data/player/behaviorConfig.js";
 import { schemes } from "../../data/match/schemes.js";
 import { sets } from "../../data/match/sets.js";
-import { QUARTERS, POSSESSIONS_PER_TEAM_PER_QUARTER, GAME_MINUTES } from "../../data/match/gameConfig.js";
+import { QUARTERS, POSSESSIONS_PER_TEAM_PER_QUARTER, GAME_MINUTES, OVERTIME_POSSESSIONS_PER_TEAM, QUARTER_MINUTES, OVERTIME_MINUTES, TIMEOUTS_PER_QUARTER, TIMEOUTS_LAST_QUARTER, TIMEOUTS_PER_OVERTIME } from "../../data/match/gameConfig.js";
 import { ENERGY_BAR_YELLOW_BELOW, ENERGY_BAR_RED_BELOW } from "../../data/match/staminaConfig.js";
 
 // The game screen: plays a whole game with simulateGame, then replays it possession by possession. The overview shows the five
@@ -21,7 +36,6 @@ import { ENERGY_BAR_YELLOW_BELOW, ENERGY_BAR_RED_BELOW } from "../../data/match/
 // the box score follow the replay.
 
 const REPLAY_STEP_MILLISECONDS = 200;
-const RECENT_LINES = 6; // how many lines of what just happened the call panel shows
 const REGULATION_POSSESSIONS = QUARTERS * POSSESSIONS_PER_TEAM_PER_QUARTER * 2;
 
 const message = document.getElementById("game-message");
@@ -41,16 +55,20 @@ const teamsBox = document.getElementById("game-teams");
 const lineupBox = document.getElementById("lineup-panel");
 const detailBox = document.getElementById("game-detail");
 const logBox = document.getElementById("game-log");
+const courtBox = document.getElementById("game-court");
+const sidelinesBox = document.getElementById("game-sidelines");
 const boxBox = document.getElementById("game-box");
 const playButton = document.getElementById("play-button");
 const modeSelect = document.getElementById("mode-select");
+const watchBar = document.getElementById("watch-bar");
+const watchPause = document.getElementById("watch-pause");
+const watchFinish = document.getElementById("watch-finish");
 const sideField = document.getElementById("side-field");
 const sideSelect = document.getElementById("side-select");
 const playerField = document.getElementById("player-field");
 const playerSelect = document.getElementById("player-select");
-const controlsBox = document.querySelector(".game-controls");
+const controlsBox = document.getElementById("replay-controls");
 const callPanel = document.getElementById("call-panel");
-const callRecent = document.getElementById("call-recent");
 const callHint = document.getElementById("call-hint");
 const callButtons = document.querySelector("#call-panel .call-panel__actions");
 const callTitle = document.getElementById("call-title");
@@ -59,10 +77,10 @@ const callOptions = document.getElementById("call-options");
 const confirmButton = document.getElementById("confirm-button");
 const undoButton = document.getElementById("undo-button");
 
-const state = { game: null, rosters: {}, teams: [], names: {}, lines: [], index: 0, selectedId: null, timer: null, session: null, step: null, chosen: -1, shownCounts: [], feed: [], revealed: 0, logLimit: Infinity, controlSide: undefined, matchups: null, coaches: {}, controls: loadControls() };
+const state = { liveEvents: [], kits: null, game: null, rosters: {}, teams: [], names: {}, lines: [], index: 0, selectedId: null, timer: null, session: null, step: null, chosen: -1, shownCounts: [], feed: [], revealed: 0, logLimit: Infinity, live: false, openGroup: null, controlSide: undefined, matchups: null, coaches: {}, controls: loadControls() };
 
 function getName(player) {
-  return player.firstName + " " + player.lastName;
+  return getShortName(player);
 }
 
 function make(tag, className, text) {
@@ -88,8 +106,20 @@ function addOption(select, value, text) {
   select.append(option);
 }
 
+// The state of the game at the current spot. While lines are still coming one at a time (state.logLimit), the scoreboard, the lineups and
+// the box score show the last state whose lines are all shown, so nothing is given away before its line.
 function getSnapshot() {
-  return state.game.snapshots[state.index];
+  const snapshots = state.game.snapshots;
+  if (state.logLimit === Infinity || state.index !== snapshots.length - 1) {
+    return snapshots[state.index];
+  }
+  let shown = snapshots[0];
+  for (const snapshot of snapshots) {
+    if (snapshot.eventCount <= state.logLimit) {
+      shown = snapshot;
+    }
+  }
+  return shown;
 }
 
 function getPlayer(id) {
@@ -109,12 +139,48 @@ function createEnergyBar(energy) {
   return bar;
 }
 
+// The time left in the period of a snapshot as "m:ss", and the timeouts a team has in it (see gameConfig.js). The clock only follows the
+// possessions that have been played: every possession takes the same share of the period.
+function getClock(snapshot) {
+  const label = snapshot.period;
+  const perQuarter = 2 * POSSESSIONS_PER_TEAM_PER_QUARTER;
+  let start;
+  let length;
+  let minutes;
+  let timeouts;
+  if (label.startsWith("OT")) {
+    const overtime = Number(label.slice(2));
+    start = QUARTERS * perQuarter + (overtime - 1) * 2 * OVERTIME_POSSESSIONS_PER_TEAM;
+    length = 2 * OVERTIME_POSSESSIONS_PER_TEAM;
+    minutes = OVERTIME_MINUTES;
+    timeouts = TIMEOUTS_PER_OVERTIME;
+  } else {
+    const quarter = Number(label.slice(1));
+    start = (quarter - 1) * perQuarter;
+    length = perQuarter;
+    minutes = QUARTER_MINUTES;
+    timeouts = quarter === QUARTERS ? TIMEOUTS_LAST_QUARTER : TIMEOUTS_PER_QUARTER;
+  }
+  const played = Math.max(0, Math.min(length, snapshot.possession - start));
+  const seconds = Math.round(minutes * 60 * (1 - played / length));
+  return { text: Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0"), timeouts };
+}
+
 function drawScoreboard() {
   const snapshot = getSnapshot();
+  const clock = getClock(snapshot);
   homeName.textContent = state.game.sides.home.name;
+  homeName.append(make("span", "game-scoreboard__timeouts", "Timeouts " + (snapshot.home.timeouts === undefined ? clock.timeouts : snapshot.home.timeouts)));
   awayName.textContent = state.game.sides.away.name;
-  scoreText.textContent = snapshot.score.home + " - " + snapshot.score.away;
-  periodText.textContent = snapshot.period;
+  awayName.append(make("span", "game-scoreboard__timeouts", "Timeouts " + (snapshot.away.timeouts === undefined ? clock.timeouts : snapshot.away.timeouts)));
+  // While lines are still coming one at a time, the score is the one of the last line shown.
+  let score = snapshot.score;
+  if (state.logLimit !== Infinity && state.index === state.game.snapshots.length - 1) {
+    const last = state.game.events[Math.min(state.logLimit, state.game.events.length) - 1];
+    score = last === undefined ? { home: 0, away: 0 } : last.score;
+  }
+  scoreText.textContent = score.home + " - " + score.away;
+  periodText.textContent = snapshot.period + " " + clock.text;
   positionText.textContent = "Possession " + snapshot.possession + " of " + state.game.possessions;
   slider.value = state.index;
 }
@@ -123,6 +189,7 @@ function drawTeam(key) {
   const snapshot = getSnapshot();
   const side = state.game.sides[key];
   const info = snapshot[key];
+  const forms = getFormAt(state.game.events, snapshot.eventCount, snapshot.possession);
   const column = make("section", "game-team");
   column.append(make("h2", "game-team__title", side.name));
   column.append(make("p", "game-team__note", "Set: " + sets[info.setId].label + ". Defense: " + schemes[info.schemeId].label.toLowerCase() + "."));
@@ -130,7 +197,11 @@ function drawTeam(key) {
   const stats = COACH_STATS.map(function (stat) {
     return stat.abbreviation + " " + coach[stat.name];
   }).join(", ");
-  column.append(make("p", "game-team__note", "Coach: " + getName(coach) + ", " + coach.age + ". " + stats + "."));
+  const coachBox = make("div", "game-coach");
+  const coachFigure = make("div", "game-coach__figure");
+  coachFigure.append(createCoachElement(getCoachLook(coach), { age: coach.age, tieColor: state.kits[key].jersey, expression: getCoachExpression(state.game.events, snapshot.eventCount, snapshot.possession, key) }));
+  coachBox.append(coachFigure, make("p", "game-team__note", "Coach: " + getName(coach) + ", " + coach.age + ". " + stats + "."));
+  column.append(coachBox);
 
   function addPlayer(id, bench) {
     const player = side.playersById[id];
@@ -142,7 +213,12 @@ function drawTeam(key) {
     if (state.selectedId === id) {
       button.classList.add("game-player--selected");
     }
-    button.append(make("span", "", player.positions[0].toUpperCase()), make("span", "", getName(player)), createEnergyBar(info.energy[id]));
+    // Hot or cold players carry the word after their name (the same form as on the card).
+    const heat = forms[id] === undefined ? 0 : getHeatLevel(forms[id].form);
+    if (heat !== 0) {
+      button.classList.add(heat > 0 ? "game-player--hot" : "game-player--cold");
+    }
+    button.append(make("span", "", player.positions[0].toUpperCase()), make("span", "", getName(player) + (heat === 0 ? "" : " (" + HEAT_WORDS[heat] + ")")), createEnergyBar(info.energy[id]));
     button.addEventListener("click", function () {
       state.selectedId = id;
       showTab("lineups");
@@ -191,21 +267,49 @@ function drawDetail() {
   const player = getPlayer(state.selectedId);
   const key = getSideOf(player.id);
   const onCourt = snapshot[key].lineup.includes(player.id);
-  detailBox.append(make("h3", "game-detail__title", getName(player) + " (" + player.positions[0].toUpperCase() + ", energy " + Math.round(snapshot[key].energy[player.id]) + ")"));
-
-  const cards = player.loadout.map(function (cardId) {
-    return playtypes[cardId].label + " " + Math.round(100 * getCardStrengthOf(player, cardId)) + "%";
-  });
-  detailBox.append(make("p", "game-detail__cards", "Cards: " + (cards.length > 0 ? cards.join(", ") : "none")));
-
-  if (!onCourt) {
-    detailBox.append(make("p", "", "On the bench."));
+  const head = make("div", "game-detail__head");
+  // Form (hot or cold) and the face of the last play come from the events up to this point; they do not touch the game itself.
+  const entry = getFormAt(state.game.events, snapshot.eventCount, snapshot.possession)[player.id];
+  const heat = entry === undefined ? 0 : getHeatLevel(entry.form);
+  const energy = snapshot[key].energy[player.id];
+  head.append(createAvatarElement(getLook(player), { kit: state.kits[key], age: player.age, heat, expression: getExpression(entry, onCourt ? energy : undefined, snapshot.possession) }));
+  const info = make("div", "game-detail__info");
+  info.append(make("h3", "game-detail__title", getFullName(player) + " (" + player.positions[0].toUpperCase() + ", energy " + Math.round(snapshot[key].energy[player.id]) + (heat === 0 ? "" : ", " + HEAT_WORDS[heat]) + ")"));
+  if (player.wingspan !== undefined) {
+    info.append(make("p", "game-detail__cards", "Height " + formatHeight(player.height) + ", wingspan " + formatHeight(player.wingspan) + (player.weight === undefined ? "" : ", weight " + formatWeight(player.weight))));
   }
+  const cards = player.loadout.map(function (cardId) {
+    const strength = getCardStrengthOf(player, cardId);
+    let level = CARD_LEVEL_BANDS[0].label;
+    for (const band of CARD_LEVEL_BANDS) {
+      if (strength >= band.from) {
+        level = band.label;
+      }
+    }
+    return playtypes[cardId].label + " (" + level + ")";
+  });
+  info.append(make("p", "game-detail__cards", "Cards: " + (cards.length > 0 ? cards.join(", ") : "none")));
+  if (!onCourt) {
+    info.append(make("p", "", "On the bench."));
+  }
+  head.append(info);
+  detailBox.append(head);
   const grid = make("div", "game-detail__grid");
-  for (const attribute of basketballAttributes) {
-    const stat = make("span", "game-detail__stat");
-    stat.append(make("span", "", attribute.label), make("strong", "", String(Math.round(player[attribute.name]))));
-    grid.append(stat);
+  const colors = getCurrentStatColors();
+  for (const group of STAT_GROUPS) {
+    const column = make("div", "game-detail__group");
+    column.append(make("h4", "game-detail__group-title", group.title));
+    for (const name of group.stats) {
+      const attribute = basketballAttributes.find(function (entry) {
+        return entry.name === name;
+      });
+      const stat = make("span", "game-detail__stat");
+      const value = make("strong", "", String(Math.round(player[name])));
+      value.style.color = getStatColor(player[name], colors);
+      stat.append(make("span", "", attribute.label), value);
+      column.append(stat);
+    }
+    grid.append(column);
   }
   detailBox.append(grid);
 }
@@ -215,7 +319,7 @@ function drawLog() {
   logBox.replaceChildren();
   let period = null;
   for (const line of state.lines) {
-    if (line.index >= Math.min(snapshot.eventCount, state.logLimit)) {
+    if (line.index >= (state.logLimit !== Infinity ? state.logLimit : state.live ? Infinity : snapshot.eventCount)) {
       break;
     }
     if (line.period !== period) {
@@ -229,7 +333,7 @@ function drawLog() {
   logBox.scrollTop = logBox.scrollHeight;
 }
 
-const BOX_COLUMNS = ["Player", "MIN", "PTS", "FG", "FG%", "3P", "3P%", "FT", "OREB", "DREB", "REB", "AST", "STL", "BLK", "TOV", "+/-"];
+const BOX_COLUMNS = ["Player", "MIN", "PTS", "FG", "FG%", "3P", "3P%", "FT", "OREB", "DREB", "REB", "AST", "STL", "BLK", "TOV", "PF", "+/-"];
 
 function formatPercent(made, attempts) {
   return attempts === 0 ? "-" : Math.round((made / attempts) * 100) + "%";
@@ -252,7 +356,7 @@ function drawBox() {
       head.append(make("th", "", title));
     }
     table.append(head);
-    const total = { points: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, oreb: 0, dreb: 0, assists: 0, steals: 0, blocks: 0, turnovers: 0 };
+    const total = { points: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, oreb: 0, dreb: 0, assists: 0, steals: 0, blocks: 0, turnovers: 0, fouls: 0 };
     // Players who played first, most minutes first; the rest are listed as not played.
     const roster = [...side.roster].sort(function (a, b) {
       return box[key][b.id].possessions - box[key][a.id].possessions;
@@ -272,14 +376,14 @@ function drawBox() {
         total[name] += line[name];
       }
       const minutes = Math.round((line.possessions * GAME_MINUTES) / REGULATION_POSSESSIONS);
-      const cells = [getName(player) + " (" + player.positions[0].toUpperCase() + ")", minutes, line.points, line.fgm + "/" + line.fga, formatPercent(line.fgm, line.fga), line.tpm + "/" + line.tpa, formatPercent(line.tpm, line.tpa), line.ftm + "/" + line.fta, line.oreb, line.dreb, line.oreb + line.dreb, line.assists, line.steals, line.blocks, line.turnovers, formatPlusMinus(line.plusMinus)];
+      const cells = [getName(player) + " (" + player.positions[0].toUpperCase() + ")", minutes, line.points, line.fgm + "/" + line.fga, formatPercent(line.fgm, line.fga), line.tpm + "/" + line.tpa, formatPercent(line.tpm, line.tpa), line.ftm + "/" + line.fta, line.oreb, line.dreb, line.oreb + line.dreb, line.assists, line.steals, line.blocks, line.turnovers, line.fouls, formatPlusMinus(line.plusMinus)];
       for (const cell of cells) {
         row.append(make("td", "", String(cell)));
       }
       table.append(row);
     }
     const totals = make("tr", "game-table__total");
-    const cells = ["Total", "", total.points, total.fgm + "/" + total.fga, formatPercent(total.fgm, total.fga), total.tpm + "/" + total.tpa, formatPercent(total.tpm, total.tpa), total.ftm + "/" + total.fta, total.oreb, total.dreb, total.oreb + total.dreb, total.assists, total.steals, total.blocks, total.turnovers, ""];
+    const cells = ["Total", "", total.points, total.fgm + "/" + total.fga, formatPercent(total.fgm, total.fga), total.tpm + "/" + total.tpa, formatPercent(total.tpm, total.tpa), total.ftm + "/" + total.fta, total.oreb, total.dreb, total.oreb + total.dreb, total.assists, total.steals, total.blocks, total.turnovers, total.fouls, ""];
     for (const cell of cells) {
       totals.append(make("td", "", String(cell)));
     }
@@ -325,6 +429,7 @@ function drawLineup() {
     }
     head.append(make("th", "", "En"));
     table.append(head);
+    const statColors = getCurrentStatColors();
     for (const id of aligned ? defenderOrder : snapshot[key].lineup) {
       const player = side.playersById[id];
       const row = make("tr", "lineup__row");
@@ -336,7 +441,9 @@ function drawLineup() {
         row.append(make("td", "", getName(getPlayer(guarded[id])).split(" ").slice(1).join(" ")));
       }
       for (const name of LINEUP_STATS) {
-        row.append(make("td", "", String(Math.round(player[name]))));
+        const cell = make("td", "", String(Math.round(player[name])));
+        cell.style.color = getStatColor(player[name], statColors);
+        row.append(cell);
       }
       row.append(make("td", "", String(Math.round(snapshot[key].energy[id]))));
       row.addEventListener("click", function () {
@@ -349,8 +456,108 @@ function drawLineup() {
   }
 }
 
+// The court view: the picture of the court after the last event that is shown in the log (the same limit as the log lines).
+// The court view: the picture of the court after the last event that is shown in the log (the same limit as the log lines). When the court moves on
+// from an earlier picture by a few events that have frames (the way into the set, the moves off the ball), they are played one after the other, so the
+// players are seen to run and move; a bigger jump (the slider, Back) shows only the last picture.
+function drawCourtView() {
+  const snapshot = getSnapshot();
+  const events = state.live ? state.liveEvents : state.game.events;
+  const limit = Math.min(events.length, state.logLimit !== Infinity ? state.logLimit : state.live ? Infinity : snapshot.eventCount);
+  let target = -1;
+  for (let index = limit - 1; index >= 0; index--) {
+    if (events[index].frame !== undefined) {
+      target = index;
+      break;
+    }
+  }
+  const forms = getFormAt(events, limit, target < 0 ? 0 : events[target].possession);
+  const draw = function (index) {
+    const event = index < 0 ? undefined : events[index];
+    drawCourt(courtBox, event === undefined ? undefined : event.frame, {
+      sideOf: getSideOf,
+      kits: state.kits,
+      getNumber: function (id) {
+        return getLook(getPlayer(id)).number;
+      },
+      getLastName: function (id) {
+        return getPlayer(id).lastName;
+      },
+      getLook: function (id) {
+        return getLook(getPlayer(id));
+      },
+      getAge: function (id) {
+        return getPlayer(id).age;
+      },
+      getExpression: function (id) {
+        return getExpression(forms[id], snapshot[getSideOf(id)].energy[id], event === undefined ? 0 : event.possession);
+      },
+      getHeat: function (id) {
+        return forms[id] === undefined ? 0 : getHeatLevel(forms[id].form);
+      },
+      actorId: event === undefined ? null : event.playerId,
+    });
+  };
+  if (state.courtTimer !== undefined) {
+    clearTimeout(state.courtTimer);
+    state.courtTimer = undefined;
+  }
+  const shown = state.courtShown === undefined ? -1 : state.courtShown;
+  state.courtShown = target;
+  const steps = [];
+  if (target > shown && shown >= 0 && events[shown] !== undefined && events[target].possession - events[shown].possession <= 1) {
+    for (let index = shown + 1; index < target; index++) {
+      if (events[index].frame !== undefined && events[index].frame !== events[index + 1].frame) {
+        steps.push(index);
+      }
+    }
+  }
+  // In a replay (Forward, Play) the whole possession is played; while the lines come one at a time, only the last few pictures.
+  const played = steps.slice(-(state.live ? COURT_PLAYED_FRAMES : COURT_REPLAY_FRAMES));
+  state.courtDuration = 0;
+  if (played.length === 0) {
+    draw(target);
+    return;
+  }
+  state.courtDuration = played.length * COURT_PHASE_STEP_MILLISECONDS;
+  played.push(target);
+  let next = 0;
+  const run = function () {
+    draw(played[next]);
+    next++;
+    if (next < played.length) {
+      state.courtTimer = setTimeout(run, COURT_PHASE_STEP_MILLISECONDS);
+    }
+  };
+  run();
+}
+
+// The benches and the commentators, for the same spot as the log (see drawCourtView).
+function drawSidelinesView() {
+  const snapshot = getSnapshot();
+  const events = state.live ? state.liveEvents : state.game.events;
+  const limit = Math.min(events.length, state.logLimit !== Infinity ? state.logLimit : state.live ? Infinity : snapshot.eventCount);
+  const possession = limit === 0 ? 0 : events[limit - 1].possession;
+  const forms = getFormAt(events, limit, possession);
+  const team = function (key) {
+    const side = state.game.sides[key];
+    const info = snapshot[key];
+    return {
+      coach: side.coach,
+      kit: state.kits[key],
+      coachExpression: getCoachExpression(events, limit, possession, key),
+      players: side.roster.filter((player) => !info.lineup.includes(player.id)).map(function (player) {
+        return { name: getName(player), look: getLook(player), age: player.age, heat: forms[player.id] === undefined ? 0 : getHeatLevel(forms[player.id].form), expression: getExpression(forms[player.id], info.energy[player.id], possession) };
+      }),
+    };
+  };
+  drawSidelines(sidelinesBox, { home: team("home"), away: team("away"), commentatorExpression: getCommentatorExpression(limit === 0 ? undefined : events[limit - 1]) });
+}
+
 function draw() {
   drawScoreboard();
+  drawCourtView();
+  drawSidelinesView();
   teamsBox.replaceChildren(drawTeam("home"), drawTeam("away"));
   drawLineup();
   drawDetail();
@@ -368,7 +575,7 @@ function goTo(index) {
 
 function stop() {
   if (state.timer !== null) {
-    clearInterval(state.timer);
+    clearTimeout(state.timer);
     state.timer = null;
   }
   playButton.textContent = "Play";
@@ -383,13 +590,19 @@ function togglePlay() {
     state.index = 0;
   }
   playButton.textContent = "Pause";
-  state.timer = setInterval(function () {
+  // One possession at a time; the next one comes when the court has finished moving (the run is played).
+  const tick = function () {
     goTo(state.index + 1);
-  }, REPLAY_STEP_MILLISECONDS);
+    if (state.timer !== null) {
+      state.timer = setTimeout(tick, Math.max(REPLAY_STEP_MILLISECONDS, state.courtDuration === undefined ? 0 : state.courtDuration + REPLAY_STEP_MILLISECONDS));
+    }
+  };
+  state.timer = setTimeout(tick, REPLAY_STEP_MILLISECONDS);
 }
 
 function play() {
   stop();
+  stopWatch();
   const home = state.rosters[homeSelect.value];
   const away = state.rosters[awaySelect.value];
   const teamName = function (id) {
@@ -404,10 +617,17 @@ function play() {
     });
     return team === undefined ? undefined : state.coaches[team.coachId];
   };
+  const teamOf = function (id) {
+    return state.teams.find(function (entry) {
+      return String(entry.id) === String(id);
+    });
+  };
+  // The kits of the two teams, switched to the other kit where the two jerseys look too much alike.
+  state.kits = chooseMatchKits(teamOf(homeSelect.value), teamOf(awaySelect.value));
   const teams = { home: { name: teamName(homeSelect.value), roster: home, coach: coachOf(homeSelect.value) }, away: { name: teamName(awaySelect.value), roster: away, coach: coachOf(awaySelect.value) } };
   state.selectedId = null;
   document.body.classList.add("game-playing");
-  showTab("lineups");
+  showTab("court");
   if (modeSelect.value === "sim") {
     state.session = null;
     state.controlSide = undefined;
@@ -416,7 +636,11 @@ function play() {
     showReplay();
     return;
   }
-  const control = { side: sideSelect.value, mode: modeSelect.value };
+  stopWatch();
+  const watching = modeSelect.value === "watch";
+  // Watch: the live view with the engine making every call for the home team (a call left to the engine is the engine's own choice).
+  const control = watching ? { side: "home", mode: "team", coach: false } : { side: sideSelect.value, mode: modeSelect.value };
+  state.watch = watching;
   state.controlSide = control.side;
   if (control.mode === "lock") {
     control.playerId = Number(playerSelect.value);
@@ -425,10 +649,59 @@ function play() {
   state.session = createSession(teams, { seed: Number(seedInput.value), control });
   view.hidden = false;
   showStep();
+  if (watching) {
+    watchBar.hidden = false;
+    state.watchPaused = false;
+    watchPause.textContent = "Pause";
+    state.watchTimer = setInterval(tickWatch, WATCH_MILLISECONDS_PER_LINE);
+  }
 }
+
+// Watch mode: one line at a time, and the engine answers each call.
+function tickWatch() {
+  if (state.watchPaused || state.session === null) {
+    return;
+  }
+  const step = state.session.getStep();
+  if (step.done) {
+    stopWatch();
+    return;
+  }
+  if (state.revealed < state.feed.length) {
+    revealNext(false);
+  } else {
+    answer(undefined);
+  }
+}
+
+function stopWatch() {
+  if (state.watchTimer !== undefined) {
+    clearInterval(state.watchTimer);
+    state.watchTimer = undefined;
+  }
+  state.watch = false;
+  watchBar.hidden = true;
+}
+
+watchPause.addEventListener("click", function () {
+  state.watchPaused = !state.watchPaused;
+  watchPause.textContent = state.watchPaused ? "Resume" : "Pause";
+});
+
+// Finish: the engine plays the rest of the game at once, and the replay opens at the end.
+watchFinish.addEventListener("click", function () {
+  while (state.session !== null && !state.session.getStep().done) {
+    state.session.answer(undefined);
+  }
+  stopWatch();
+  if (state.session !== null) {
+    showStep();
+  }
+});
 
 // The finished game (or a game played in full sim): the replay controls and the whole log.
 function showReplay(atEnd) {
+  state.live = false;
   state.lines = describeGame(state.game, undefined, state.controls.showShotQuality);
   state.index = atEnd === true ? state.game.snapshots.length - 1 : 0;
   slider.max = state.game.snapshots.length - 1;
@@ -440,20 +713,31 @@ function showReplay(atEnd) {
   draw();
 }
 
+// The play by play of a game with a call waiting: the game so far and the lines of the possession that waits (they are not in the game yet).
+function getLiveLines(waiting) {
+  const extra = waiting.possessionEvents.map(function (event) {
+    return { ...event, period: waiting.period, possession: waiting.possession, team: waiting.offenseKey, score: { ...waiting.score } };
+  });
+  return describeGame({ ...waiting.game, events: waiting.game.events.concat(extra) }, state.controlSide, state.controls.showShotQuality);
+}
+
 // The game with a human in it: shows the call that waits, or the finished game.
 function showStep(fresh = true) {
   const step = state.session.getStep();
   if (step.done) {
+    stopWatch();
     state.game = step.value;
     showReplay(true);
     return;
   }
   const waiting = step.value;
   state.game = waiting.game;
-  state.lines = describeGame(state.game, state.controlSide, state.controls.showShotQuality);
+  state.live = true;
+  state.openGroup = null;
+  state.lines = getLiveLines(waiting);
   state.index = state.game.snapshots.length - 1;
   state.chosen = -1;
-  state.matchups = { offenseKey: waiting.offenseKey, ids: waiting.matchupIds };
+  state.matchups = waiting.matchupIds === undefined ? null : { offenseKey: waiting.offenseKey, ids: waiting.matchupIds };
   controlsBox.hidden = true;
   buildFeed(waiting);
   // The new lines come one at a time on a click, the first one at once; after an undo they are all there (Ola).
@@ -467,11 +751,6 @@ function drawFeed(waiting) {
   const pending = state.revealed < total;
   state.logLimit = pending ? state.feed[state.revealed - 1].eventIndex + 1 : Infinity;
   draw();
-  callRecent.replaceChildren();
-  for (const entry of state.feed.slice(0, state.revealed).slice(-RECENT_LINES)) {
-    callRecent.append(make("p", "", entry.text));
-  }
-  callRecent.hidden = state.revealed === 0;
   callHint.hidden = !pending;
   callPanel.classList.toggle("call-panel--advancing", pending);
   callHint.textContent = "Click for the next line. " + state.controls.keys.skip.toUpperCase() + " shows all of them.";
@@ -480,6 +759,9 @@ function drawFeed(waiting) {
   callOptions.hidden = pending;
   callButtons.hidden = pending;
   drawCall(waiting);
+  if (state.watch) {
+    callPanel.hidden = true;
+  }
 }
 
 // The next line (a click on the call panel), or all of them (the skip key).
@@ -496,6 +778,7 @@ function revealNext(all) {
 // so an undo shows the right lines again.
 function buildFeed(waiting) {
   const events = state.game.events.concat(waiting.possessionEvents);
+  state.liveEvents = events;
   const call = state.session.getAnswerCount();
   const from = call === 0 ? 0 : state.shownCounts[call - 1];
   state.shownCounts.length = call;
@@ -529,7 +812,7 @@ function describeOption(prompt, option) {
     return list.filter(Boolean).join(", ");
   };
   if (option.type === "pass") {
-    return { label: "Pass to " + getName(getPlayer(option.receiverId)), detail: words([option.likelihood, option.difficulty, option.openness === undefined ? null : OPENNESS_TEXT[option.openness]]) };
+    return { label: "Pass to " + getName(getPlayer(option.receiverId)), detail: words([option.likelihood, option.difficulty, option.openness === undefined ? null : "on the catch: " + OPENNESS_TEXT[option.openness]]) };
   }
   if (option.type === "shoot") {
     return { label: option.label, detail: words([option.likelihood, option.openness === undefined ? null : OPENNESS_TEXT[option.openness]]) };
@@ -578,42 +861,178 @@ function describeCall(prompt) {
   return { title: getName(getPlayer(prompt.defenderId)) + " on the shot", text: "Box out, or leak out to run?" };
 }
 
+// Options of the same kind that come more than one at a time (the drive lanes, the passes) are one box that opens (Ola): a click on it shows
+// the ways, with a button back to the other options. The keys of the ways still work from either view. GROUP_LABELS names the kinds; the
+// others use the label of their first option. Only the ball handler's pick has groups.
+const GROUP_LABELS = { drive: "Drive", pass: "Pass" };
+const GROUP_DETAIL = { drive: "lanes", pass: "teammates" };
+
+function getCallGroups(prompt) {
+  const groups = [];
+  for (const option of prompt.options) {
+    const type = prompt.kind === "pick" ? option.type : option.index;
+    let group = groups.find(function (entry) {
+      return entry.type === type;
+    });
+    if (group === undefined) {
+      group = { type, options: [] };
+      groups.push(group);
+    }
+    group.options.push(option);
+  }
+  return groups;
+}
+
+function makeOptionButton(prompt, option, seen) {
+  const type = getKeyType(option, getSlotOf);
+  const key = state.controls.keys[type];
+  const text = describeOption(prompt, option);
+  const button = make("button", "match-button call-panel__option");
+  button.type = "button";
+  button.dataset.index = String(option.index);
+  if (key !== undefined && !seen.has(key)) {
+    seen.add(key);
+    button.append(make("span", "call-panel__key", key.toUpperCase()));
+  }
+  button.append(document.createTextNode(text.label));
+  if (text.detail) {
+    button.append(make("span", "call-panel__detail", text.detail));
+  }
+  const help = getOptionHelp(prompt, option);
+  if (help !== "") {
+    button.append(make("span", "call-panel__help", help));
+  }
+  button.addEventListener("click", function () {
+    choose(option.index);
+  });
+  return button;
+}
+
+// The coach's settings for each player (see data/match/coachSettingsConfig.js), at a timeout, a quarter break or before overtime.
+const COACH_COLUMNS = [["drift", "Moves"], ["screening", "Screens"], ["shooting", "Shoots"]] ;
+
+function drawCoachPanel(waiting) {
+  const prompt = waiting.prompt;
+  callTitle.textContent = prompt.reason === "timeout" ? "Timeout" : prompt.reason === "break" ? "Quarter break" : "Before overtime";
+  callText.textContent = "Your instructions for each player. A stubborn or immovable player does not like to be told, and an immovable one does not listen.";
+  callOptions.replaceChildren();
+  callOptions.classList.add("call-panel__options--coach");
+  const side = state.game.sides[prompt.teamKey];
+  const lineup = state.game.snapshots[state.game.snapshots.length - 1][prompt.teamKey].lineup;
+  const players = [...side.roster].sort(function (a, b) {
+    const aIn = lineup.includes(a.id) ? 0 : 1;
+    const bIn = lineup.includes(b.id) ? 0 : 1;
+    return aIn - bIn;
+  });
+  const table = make("table", "coach-table");
+  const head = make("tr");
+  for (const title of ["Player", ...COACH_COLUMNS.map((entry) => entry[1])]) {
+    head.append(make("th", "", title));
+  }
+  table.append(head);
+  const selects = {};
+  for (const player of players) {
+    const row = make("tr", lineup.includes(player.id) ? "" : "coach-table__bench");
+    const type = COACHABILITY_TYPES.find((entry) => entry.id === player.coachability);
+    const cell = make("td", "coach-table__name", getName(player));
+    cell.title = "Moves " + BEHAVIOR_LEVELS[player.drift] + ", screens " + BEHAVIOR_LEVELS[player.screening] + ", " + (type === undefined ? "" : type.label.toLowerCase());
+    cell.append(make("span", "coach-table__tag", (type === undefined ? "" : type.label) + " · moves " + BEHAVIOR_LEVELS[player.drift] + " · screens " + BEHAVIOR_LEVELS[player.screening]));
+    row.append(cell);
+    selects[player.id] = {};
+    for (const [name] of COACH_COLUMNS) {
+      const select = make("select");
+      SETTING_LABELS[name].forEach(function (label, index) {
+        const option = make("option", "", label);
+        option.value = String(index - 2);
+        select.append(option);
+      });
+      const current = (prompt.settings[player.id] || {})[name] || 0;
+      select.value = String(current);
+      selects[player.id][name] = select;
+      const td = make("td");
+      td.append(select);
+      row.append(td);
+    }
+    table.append(row);
+  }
+  const scroll = make("div", "coach-panel");
+  scroll.append(table);
+  callOptions.append(scroll);
+  const done = make("button", "match-button call-panel__option", "Done");
+  done.type = "button";
+  done.addEventListener("click", function () {
+    const result = {};
+    for (const player of players) {
+      const entry = {};
+      for (const [name] of COACH_COLUMNS) {
+        entry[name] = Number(selects[player.id][name].value);
+      }
+      result[player.id] = entry;
+    }
+    answer(result);
+  });
+  callOptions.append(done);
+  confirmButton.hidden = true;
+  undoButton.hidden = !state.controls.undo;
+  undoButton.disabled = state.session.getAnswerCount() === 0;
+  callPanel.hidden = false;
+}
+
 function drawCall(waiting) {
+  callOptions.classList.remove("call-panel__options--coach");
+  if (waiting.prompt.kind === "coach") {
+    drawCoachPanel(waiting);
+    return;
+  }
   const prompt = waiting.prompt;
   const described = describeCall(prompt);
   callTitle.textContent = described.title;
   callText.textContent = described.text;
   callOptions.replaceChildren();
   const seen = new Set();
-  for (const option of prompt.options) {
-    const type = getKeyType(option, getSlotOf);
-    const key = state.controls.keys[type];
-    const text = describeOption(prompt, option);
-    const button = make("button", "match-button call-panel__option");
-    button.type = "button";
-    button.dataset.index = String(option.index);
-    if (key !== undefined && !seen.has(key)) {
-      seen.add(key);
-      button.append(make("span", "call-panel__key", key.toUpperCase()));
-    }
-    button.append(document.createTextNode(text.label));
-    if (text.detail) {
-      button.append(make("span", "call-panel__detail", text.detail));
-    }
-    const help = getOptionHelp(prompt, option);
-    if (help !== "") {
-      button.append(make("span", "call-panel__help", help));
-    }
-    button.addEventListener("click", function () {
-      choose(option.index);
+  const groups = getCallGroups(prompt);
+  const open = groups.find(function (group) {
+    return group.type === state.openGroup && group.options.length > 1;
+  });
+  if (open !== undefined) {
+    const back = make("button", "match-button match-button--secondary call-panel__option call-panel__back", "Back");
+    back.type = "button";
+    back.addEventListener("click", function () {
+      closeGroup();
     });
-    callOptions.append(button);
+    callOptions.append(back);
+    for (const option of open.options) {
+      callOptions.append(makeOptionButton(prompt, option, seen));
+    }
+  } else {
+    for (const group of groups) {
+      if (group.options.length === 1) {
+        callOptions.append(makeOptionButton(prompt, group.options[0], seen));
+        continue;
+      }
+      const label = GROUP_LABELS[group.type] === undefined ? group.options[0].label : GROUP_LABELS[group.type];
+      const button = make("button", "match-button call-panel__option call-panel__group");
+      button.type = "button";
+      button.append(document.createTextNode(label));
+      button.append(make("span", "call-panel__detail", group.options.length + " " + (GROUP_DETAIL[group.type] === undefined ? "ways" : GROUP_DETAIL[group.type])));
+      button.addEventListener("click", function () {
+        state.openGroup = group.type;
+        drawCall(waiting);
+      });
+      callOptions.append(button);
+    }
   }
   confirmButton.hidden = !state.controls.confirm;
   confirmButton.disabled = true;
   undoButton.hidden = !state.controls.undo;
   undoButton.disabled = state.session.getAnswerCount() === 0;
   callPanel.hidden = false;
+}
+
+function closeGroup() {
+  state.openGroup = null;
+  state.chosen = -1;
+  drawCall(state.session.getStep().value);
 }
 
 // A pick of an option: with the confirm step on it only marks the option, otherwise it counts.
@@ -713,7 +1132,7 @@ function fillPlayers() {
 }
 
 function updateModeFields() {
-  const interactive = modeSelect.value !== "sim";
+  const interactive = modeSelect.value === "team" || modeSelect.value === "lock";
   sideField.hidden = !interactive;
   playerField.hidden = modeSelect.value !== "lock";
   if (modeSelect.value === "lock") {
@@ -747,6 +1166,11 @@ document.addEventListener("keydown", function (event) {
     return;
   }
   const waiting = state.session.getStep().value;
+  if (event.key === "Escape" && state.openGroup !== null && state.revealed >= state.feed.length) {
+    event.preventDefault();
+    closeGroup();
+    return;
+  }
   if (state.revealed < state.feed.length) {
     if (event.key.toLowerCase() === state.controls.keys.skip) {
       event.preventDefault();
@@ -780,8 +1204,10 @@ window.addEventListener("storage", function () {
   state.lines = describeGame(state.game, controlsBox.hidden ? state.controlSide : undefined, state.controls.showShotQuality);
   if (state.session !== null && !state.session.getStep().done) {
     const waiting = state.session.getStep().value;
+    state.lines = getLiveLines(waiting);
     buildFeed(waiting);
     drawFeed(waiting);
+    draw();
   } else {
     draw();
   }

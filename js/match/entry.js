@@ -52,12 +52,13 @@ function getEntryPassDifficulty(fromPosition, toZone, defenders, passerId) {
 
 // The entry for a first-touch player: who carries, where, the chances and the clock it costs.
 // context: a possession context (offense, matchup, defenders for the first-touch player, scheme, zoneOf, actionsLeft).
-export function getEntryPlan(context, starterId, bringUpId) {
+export function getEntryPlan(context, starterId, bringUpId, carrySaved = 0) {
   const entryZone = context.zoneOf[starterId];
   const bringUp = context.offense.playersById[bringUpId];
   const position = bringUpId === starterId ? entryZone : ENTRY_PASS_POSITIONS[entryZone];
 
-  const carryFeet = getFeet(HALF_COURT_POINT, getPoint(position));
+  // An inbound that saves part of the carry (a quick advance, a long pass) makes the carry shorter in clock.
+  const carryFeet = getFeet(HALF_COURT_POINT, getPoint(position)) * (1 - carrySaved);
   const multiplier = (1.5 - normalizeRating(bringUp.ballHandling)) * getStealFactor(context.matchup[bringUpId], "hands") * context.scheme.turnoverScale;
   const carryTurnover = Math.min(0.5, CARRY_TURNOVER_PER_DIFFICULTY * getCarryDifficulty(position) * multiplier);
 
