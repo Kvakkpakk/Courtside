@@ -3,7 +3,7 @@ import { playtypes } from "../../data/player/playtypes.js";
 import { getPassDifficultyLabel } from "./passDifficulty.js";
 import { getSeededRandom } from "./seededRandom.js";
 import { clamp } from "../shared/utils.js";
-import { OPENNESS_BANDS, READ_IQ_REFERENCE_RATING, READ_ERROR_AT_REFERENCE, READ_ERROR_FLOOR, READ_ERROR_HALF_RATINGS, READ_ERROR_MAX, OFFSET_SQUARE_FEET } from "../../data/match/readConfig.js";
+import { OPENNESS_BANDS, READ_IQ_REFERENCE_RATING, READ_ERROR_AT_REFERENCE, READ_ERROR_FLOOR, READ_ERROR_HALF_RATINGS, READ_ERROR_MAX, OFFSET_SQUARE_FEET, LIKELIHOOD_BANDS, RISK_BANDS } from "../../data/match/readConfig.js";
 
 // What the player sees when the game stops for a call (see startPossession in possession.js). Only labels: never the expected value
 // of an option (Ola). The answer to a prompt is the index of the option in prompt.options.
@@ -27,13 +27,13 @@ export function getPickPrompt(context, options, distances) {
 function describeOption(context, option, index, distances) {
   const handlerId = context.handlerId;
   if (option.type === "shoot") {
-    return { index, type: "shoot", label: SHOT_LABELS[option.kind] || "Shoot", shotKind: option.kind, openness: readOpenness(context, distances.shoot, "shoot-" + index) };
+    return { index, type: "shoot", label: SHOT_LABELS[option.kind] || "Shoot", shotKind: option.kind, openness: readOpenness(context, distances.shoot, "shoot-" + index), likelihood: readLikelihood(context, "shoot", option.chance, "shoot-" + index, getHandlerRating(context)) };
   }
   if (option.type === "pass") {
-    return { index, type: "pass", label: "Pass", receiverId: option.receiverId, difficulty: getPassDifficultyLabel(context.zoneOf[handlerId], context.zoneOf[option.receiverId], context.defenders, handlerId), openness: readOpenness(context, distances.pass[option.receiverId], "pass-" + index) };
+    return { index, type: "pass", label: "Pass", receiverId: option.receiverId, difficulty: getPassDifficultyLabel(context.zoneOf[handlerId], context.zoneOf[option.receiverId], context.defenders, handlerId), openness: readOpenness(context, distances.pass[option.receiverId], "pass-" + index), likelihood: readLikelihood(context, "pass", option.passChance, "pass-" + index, getHandlerRating(context)) };
   }
   if (option.type === "drive") {
-    return { index, type: "drive", label: "Drive", offset: readOffset(context, distances.offsetFeet, "drive-" + index) };
+    return { index, type: "drive", label: "Drive", offset: readOffset(context, distances.offsetFeet, "drive-" + index), likelihood: readLikelihood(context, "drive", option.chance, "drive-" + index, getHandlerRating(context)) };
   }
   const label = playtypes[option.type] === undefined ? option.type : playtypes[option.type].label;
   const described = { index, type: option.type, label };
@@ -44,7 +44,15 @@ function describeOption(context, option, index, distances) {
 }
 
 // A defender's yes or no call to gamble: on the ball handler, or in the passing lane of a pass.
-export function getGamblePrompt(where, handlerId, defenderId) {
+// details: { context, chance (of the steal), costPoints (of a miss) }, only used to make the likelihood and risk words, as the defender
+// reads them (his defensiveIQ).
+export function getGamblePrompt(where, handlerId, defenderId, details) {
+  const gamble = { index: 1, type: "gamble", label: where === "ball" ? "Gamble for the ball" : "Jump the passing lane" };
+  if (details !== undefined) {
+    const rating = details.context.defense.playersById[defenderId].defensiveIQ;
+    gamble.likelihood = readLikelihood(details.context, "gamble", details.chance, "gamble-" + where, rating);
+    gamble.risk = readWord(details.context, RISK_BANDS, details.costPoints, "risk-" + where, rating);
+  }
   return {
     kind: "gamble",
     where,
@@ -52,7 +60,7 @@ export function getGamblePrompt(where, handlerId, defenderId) {
     defenderId,
     options: [
       { index: 0, type: "stay", label: where === "ball" ? "Stay in front" : "Stay home" },
-      { index: 1, type: "gamble", label: where === "ball" ? "Gamble for the ball" : "Jump the passing lane" },
+      gamble,
     ],
   };
 }
@@ -93,7 +101,12 @@ export function getCoveragePrompt(handlerId, screenerId, defenderId) {
 // The chance the handler misreads something, from his onBallIQ.
 function getReadError(context) {
   const handler = context.offense.playersById[context.handlerId];
-  const iq = handler.onBallIQ === undefined ? READ_IQ_REFERENCE_RATING : handler.onBallIQ;
+  return getReadErrorOf(handler.onBallIQ);
+}
+
+// The same from a rating (the handler's onBallIQ, or a defender's defensiveIQ).
+function getReadErrorOf(rating) {
+  const iq = rating === undefined ? READ_IQ_REFERENCE_RATING : rating;
   return clamp(READ_ERROR_FLOOR + (READ_ERROR_AT_REFERENCE - READ_ERROR_FLOOR) * Math.pow(2, -(iq - READ_IQ_REFERENCE_RATING) / READ_ERROR_HALF_RATINGS), READ_ERROR_FLOOR, READ_ERROR_MAX);
 }
 
@@ -133,4 +146,26 @@ export function readOffset(context, offsetFeet, key) {
     }
   }
   return side === 0 ? "Square" : side < 0 ? "Shaded left" : "Shaded right";
+}
+
+function getHandlerRating(context) {
+  return context.offense.playersById[context.handlerId].onBallIQ;
+}
+
+// The word of a value in a set of bands (labels and the limits between them), or the word next to it with the chance of a misread,
+// from the rating of the one who reads it. key keeps the roll of one thing the same while the call waits.
+function readWord(context, bands, value, key, rating) {
+  let band = bands.limits.filter(function (limit) {
+    return value >= limit;
+  }).length;
+  if (getSeededRandom(context.visionSeed, "read", context.actionsLeft, key) < getReadErrorOf(rating)) {
+    band += getSeededRandom(context.visionSeed, "readSide", context.actionsLeft, key) < 0.5 ? -1 : 1;
+    band = clamp(band, 0, bands.labels.length - 1);
+  }
+  return bands.labels[band];
+}
+
+// The likelihood of success of an option, as a word (see LIKELIHOOD_BANDS in readConfig.js).
+export function readLikelihood(context, kind, chance, key, rating) {
+  return readWord(context, LIKELIHOOD_BANDS[kind], chance, "likelihood-" + key, rating);
 }

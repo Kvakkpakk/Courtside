@@ -389,7 +389,7 @@ function getOptions(context, visibleIds) {
   const last = context.actionsLeft <= 1;
   const shotKind = getShotKind(context, handlerId);
   const shoot = getShotValue(context, handlerId, shotKind, { caught: context.caught, late: last });
-  options.push({ type: "shoot", kind: shotKind, value: shoot.value });
+  options.push({ type: "shoot", kind: shotKind, value: shoot.value, chance: shoot.chance });
   if (last) {
     return options;
   }
@@ -547,12 +547,25 @@ function chooseLane(candidates, readChance, rng) {
   return candidates[candidates.length - 1];
 }
 
+// The chance a drive beats the defender: the lane is not stopped and the ball is not lost, mixed over the lanes the way the handler
+// reads them (see getDriveValue). Only shown as a label (see prompts.js).
+function getDriveSuccessChance(candidates, readChance) {
+  let remaining = 1;
+  let chance = 0;
+  candidates.forEach(function (candidate, index) {
+    const share = index === candidates.length - 1 ? remaining : remaining * readChance;
+    chance += share * (1 - candidate.step.stopChance) * (1 - candidate.turnover);
+    remaining -= share;
+  });
+  return chance;
+}
+
 function getDriveOption(context, turnoverMultiplier) {
   const result = getDriveValue(context, context.handlerId, turnoverMultiplier);
   if (result === null) {
     return [];
   }
-  return [{ type: "drive", candidates: result.candidates, readChance: result.readChance, turnoverMultiplier, cost: DRIVE_STEP_COST, value: result.value }];
+  return [{ type: "drive", candidates: result.candidates, readChance: result.readChance, turnoverMultiplier, cost: DRIVE_STEP_COST, value: result.value, chance: getDriveSuccessChance(result.candidates, result.readChance) }];
 }
 
 // True if the player has the card in his loadout and the zone is one the card can be run from.
@@ -1063,7 +1076,7 @@ function* tryOnBallGamble(context, result) {
   const distance = getDefenderDistance(context, handlerId);
   const chance = getGambleStealChance(defender, distance, "hands", context.scheme.turnoverScale);
   const outFeet = getGambleOutFeet(defender, distance);
-  const gambles = yield* askDefense(context, defender.id, getGamblePrompt("ball", handlerId, defender.id), function () {
+  const gambles = yield* askDefense(context, defender.id, getGamblePrompt("ball", handlerId, defender.id, { context, chance, costPoints: GAMBLE.offsetCostPoints * outFeet / GAMBLE.baseOutFeet }), function () {
     return decideGamble(context.rng, defender, chance, GAMBLE.offsetCostPoints * outFeet / GAMBLE.baseOutFeet);
   });
   if (!gambles) {
@@ -1103,7 +1116,7 @@ function* tryLaneGamble(context, result, receiverId) {
   const chance = getGambleStealChance(defender, best.distance, "passingLanes", context.scheme.turnoverScale);
   const outFeet = getGambleOutFeet(defender, best.distance);
   const cost = Math.max(GAMBLE.laneMinCostPoints, getCatchValue(context, manId, outFeet) - getCatchValue(context, manId, 0));
-  const gambles = yield* askDefense(context, defender.id, getGamblePrompt("lane", handlerId, defender.id), function () {
+  const gambles = yield* askDefense(context, defender.id, getGamblePrompt("lane", handlerId, defender.id, { context, chance, costPoints: cost }), function () {
     return decideGamble(context.rng, defender, chance, cost);
   });
   if (!gambles) {

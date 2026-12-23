@@ -377,17 +377,23 @@ const OPENNESS_TEXT = { Smothered: "smothered", Contested: "contested", Open: "o
 
 // The text of an option on the call panel: what the player sees, only labels (see prompts.js).
 function describeOption(prompt, option) {
+  const words = function (list) {
+    return list.filter(Boolean).join(", ");
+  };
   if (option.type === "pass") {
-    return { label: "Pass to " + getName(getPlayer(option.receiverId)), detail: [option.difficulty, option.openness === undefined ? null : OPENNESS_TEXT[option.openness]].filter(Boolean).join(", ") };
+    return { label: "Pass to " + getName(getPlayer(option.receiverId)), detail: words([option.likelihood, option.difficulty, option.openness === undefined ? null : OPENNESS_TEXT[option.openness]]) };
   }
   if (option.type === "shoot") {
-    return { label: option.label, detail: option.openness === undefined ? "" : OPENNESS_TEXT[option.openness] };
+    return { label: option.label, detail: words([option.likelihood, option.openness === undefined ? null : OPENNESS_TEXT[option.openness]]) };
   }
   if (option.type === "drive") {
-    return { label: option.label, detail: option.offset === undefined ? "" : "defender " + option.offset.toLowerCase() };
+    return { label: option.label, detail: words([option.likelihood, option.offset === undefined ? null : "defender " + option.offset.toLowerCase()]) };
   }
   if (option.type === "pickAndRoll" && option.screenerId !== undefined) {
     return { label: option.label, detail: "screen by " + getName(getPlayer(option.screenerId)) };
+  }
+  if (option.type === "gamble") {
+    return { label: option.label, detail: words([option.likelihood, option.risk]) };
   }
   return { label: option.label, detail: "" };
 }
