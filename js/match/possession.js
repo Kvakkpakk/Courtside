@@ -1,11 +1,15 @@
+import { getDefReachFeet, getDefEffect } from "./defCards.js";
+import { USAGE_MIN_TEAM_SHOTS, USAGE_MAX_FEET, USAGE_FREE_SHARE, USAGE_FEET_PER_SHARE } from "../../data/match/staminaConfig.js";
 import { clamp } from "../shared/utils.js";
 import * as weightConfig from "../../data/match/weightConfig.js";
 import * as pnrMoves from "../../data/match/pnrMoves.js";
-import { createCourtPhase, makeCourtFrame } from "./courtPhase.js";
+import { createCourtPhase, createInboundPhase, makeCourtFrame } from "./courtPhase.js";
 import { HALF_COURT_POINT } from "../../data/match/entryConfig.js";
 import { createUtility } from "./winChance.js";
 import { getInboundPlan, getInboundOptions, choosePress } from "./inbound.js";
 import { FOUL_SPOTS } from "../../data/match/foulSpotsConfig.js";
+import { FOUL_LEVELS } from "../../data/match/foulHardnessConfig.js";
+import { getContactScale, getMissChance, rollLevel, rollInjury, getDrawScale, rollFlop, judgeLevel, isCalled } from "./foulCalls.js";
 import { TEAM_FOUL_BONUS, PERSONAL_FOUL_LIMIT } from "../../data/match/gameConfig.js";
 import { POSSESSION_POINTS } from "../../data/match/winChanceConfig.js";
 import { DEFAULT_PRESS, INBOUND_PRESS, INBOUND_FOUL_FREE_THROWS, PRESS_NOISE_SD } from "../../data/match/inboundConfig.js";
@@ -356,6 +360,8 @@ function createContext(offense, defense, rng, options) {
     actionsLeft: ACTIONS_PER_POSSESSION,
     visionSeed: Math.floor(rng() * 1e9),
     visionCount: 0,
+    referee: options.referee,
+    foulFloor: options.foulFloor || 0,
     controlled: options.controlled === undefined ? null : options.controlled,
     steerHandlerId: null,
     stances: {},
@@ -370,6 +376,11 @@ function createContext(offense, defense, rng, options) {
 
 function getPlayer(context, playerId) {
   return context.offense.playersById[playerId];
+}
+
+// A player of either team.
+function getAnyPlayer(context, playerId) {
+  return context.offense.playersById[playerId] || context.defense.playersById[playerId];
 }
 
 // How far the defender of this player stands from him, with any separation a card gave him.
@@ -408,6 +419,17 @@ function getOffScreenFeet(context, playerId) {
 }
 
 // The situation of a shot, as getShotChance wants it. defenders and distance can be given for a player who has not caught the ball yet.
+// The defense keys on a player who has taken more than his share of the team's shots this game: he gets less room (data/match/staminaConfig.js USAGE_*).
+function getUsageFeet(context, playerId) {
+  const shots = context.offense.shots;
+  const total = context.offense.shotTotal;
+  if (shots === undefined || total < USAGE_MIN_TEAM_SHOTS) {
+    return 0;
+  }
+  const share = (shots[playerId] || 0) / total;
+  return Math.min(USAGE_MAX_FEET, Math.max(0, share - USAGE_FREE_SHARE) * USAGE_FEET_PER_SHARE);
+}
+
 function getSituation(context, playerId, options) {
   const defenders = options.defenders || context.defenders;
   const defender = defenders.find(function (entry) {
@@ -416,7 +438,7 @@ function getSituation(context, playerId, options) {
   // On the last action there is no time to make room: the defender is closer.
   const lateFeet = options.late === true ? LATE_CLOCK_CLOSER_FEET : 0;
   const offBallFeet = playerId === context.handlerId ? 0 : context.scheme.offBallOpenFeet;
-  const distance = Math.max(0, getDistanceFromMan(defender, context.attackers) + (options.extraFeet || 0) + (context.bonusFeet[playerId] || 0) + offBallFeet - lateFeet - getWingspanReachFeet(context.matchup[playerId]));
+  const distance = Math.max(0, getDistanceFromMan(defender, context.attackers) + (options.extraFeet || 0) + (context.bonusFeet[playerId] || 0) + offBallFeet - getUsageFeet(context, playerId) - lateFeet - getWingspanReachFeet(context.matchup[playerId]) - getDefReachFeet(context.matchup[playerId], options.kind));
 
   return {
     defenderDistance: distance,
@@ -435,7 +457,7 @@ function getSituation(context, playerId, options) {
 // The expected points of a shot, including free throws from a foul.
 function getShotValue(context, playerId, kind, options) {
   const player = getPlayer(context, playerId);
-  const situation = getSituation(context, playerId, options);
+  const situation = getSituation(context, playerId, { ...options, kind: kind });
   const helpPenalty = getHelpContestPenalty(options.defenders || context.defenders, zones[context.zoneOf[playerId]], playerId, context.matchup, kind);
   const chance = Math.max(0, getShotChance(player, kind, situation) - helpPenalty);
   const foulChance = getFoulChance(kind, situation.defenderDistance);
@@ -782,7 +804,7 @@ function getScreenGap(feet, defender) {
   if (defender.screenNavigation === undefined) {
     return feet;
   }
-  const navigation = (defender.screenNavigation - PICK_AND_ROLL.navigationReference) * PICK_AND_ROLL.navigationFeetPerRating;
+  const navigation = (defender.screenNavigation + getDefEffect(defender, "screenNavigator", "navigation") - PICK_AND_ROLL.navigationReference) * PICK_AND_ROLL.navigationFeetPerRating;
   return Math.max(0, feet - navigation);
 }
 
@@ -1060,6 +1082,8 @@ function runOffBall(context, result) {
     }
     const picked = candidates[choice - 1];
     const from = context.zoneOf[picked.moverId];
+    // The picture before this move is taken now (the events before it get the state as it was, see trackFrames); the move then shows up on the picture of its own event.
+    result.events.flushFrames();
     context.zoneOf = picked.zoneOf;
     context.attackers = picked.attackers;
     context.defenders = picked.defenders;
@@ -1083,7 +1107,7 @@ function runOffBall(context, result) {
       silent: picked.distance < offBallConfig.OFF_BALL_LOG_MIN_FEET,
     });
     // An illegal screen: the screener fouls the defender who runs into it.
-    if (picked.screenerId !== null && context.rng() < FOUL_SPOTS.screen && callFoul(context, result, picked.screenerId, context.matchup[picked.moverId].id, "screen", true)) {
+    if (picked.screenerId !== null && context.rng() < FOUL_SPOTS.screen * getContactScale(getPlayer(context, picked.screenerId), "screen") && callFoul(context, result, picked.screenerId, context.matchup[picked.moverId].id, "screen", true)) {
       return true;
     }
   }
@@ -1136,9 +1160,22 @@ function* takeShot(context, shooterId, kind, extraFeet, late, result) {
   const shooter = getPlayer(context, shooterId);
   const info = getShotValue(context, shooterId, kind, { caught: context.caught, extraFeet, late });
   const blocked = context.rng() < info.blockChance;
-  const fouled = !blocked && context.rng() < info.foulChance && mayFoul(context, context.matchup[shooterId].id);
+  const shotDefender = context.matchup[shooterId];
+  const contact = !blocked && context.rng() < info.foulChance * getContactScale(shotDefender, kind) * getDrawScale(shooter) && mayFoul(context, shotDefender.id);
+  // The referee can miss the contact (defensive IQ and skill against the referee's IQ, see foulHardnessConfig.js): no call, the shot goes on.
+  const missedCall = contact && context.rng() < getMissChance(shotDefender, kind, context.referee);
+  // No contact, but the shooter sells it and the referee falls for it (flopping against the referee's IQ).
+  const flopped = !blocked && !contact && mayFoul(context, shotDefender.id) && rollFlop(shooter, kind, context.referee, context.rng);
+  const wouldFoul = (contact && !missedCall) || flopped;
+  const judged = wouldFoul && !flopped ? judgeLevel(rollLevel(shotDefender, context.rng), shotDefender, kind, context.referee, context.rng) : { level: 0, trueLevel: 0 };
+  // A league rule (data/league/ruleConfig.js): fouls under the floor level are not called, the play goes on.
+  const fouled = wouldFoul && isCalled(judged.level, kind, context.foulFloor);
+  const foulLevel = fouled ? judged.level : 0;
   if (fouled) {
-    context.fouls[context.matchup[shooterId].id] = (context.fouls[context.matchup[shooterId].id] || 0) + 1;
+    context.fouls[shotDefender.id] = (context.fouls[shotDefender.id] || 0) + 1;
+  }
+  if (missedCall) {
+    result.events.push({ type: "missedFoul", cause: kind, playerId: shooterId, foulerId: shotDefender.id });
   }
   const made = !blocked && context.rng() < info.chance;
   let blockerId = null;
@@ -1154,6 +1191,9 @@ function* takeShot(context, shooterId, kind, extraFeet, late, result) {
     blocked,
     blockerId,
     fouled,
+    foulLevel,
+    trueLevel: judged.trueLevel,
+    flopped,
     assistId: made && context.caught && context.lastPasserId !== null ? context.lastPasserId : null,
     defenderId: context.matchup[shooterId].id,
     openFeet: info.situation.defenderDistance,
@@ -1178,14 +1218,16 @@ function* takeShot(context, shooterId, kind, extraFeet, late, result) {
   if (made) {
     result.points += shotPoints[kind];
     if (fouled) {
-      freeThrows(context, shooter, 1, result);
+      freeThrows(context, shooter, 1 + FOUL_LEVELS[foulLevel].extraFreeThrows, result);
+      maybeInjure(context, result, shooterId, foulLevel);
     }
     result.ended = "made";
     return true;
   }
   if (fouled) {
-    freeThrows(context, shooter, kind === "three" ? 3 : 2, result);
-    result.ended = "fouled";
+    freeThrows(context, shooter, (kind === "three" ? 3 : 2) + FOUL_LEVELS[foulLevel].extraFreeThrows, result);
+    maybeInjure(context, result, shooterId, foulLevel);
+    result.ended = FOUL_LEVELS[foulLevel].keepsBall ? "foulStop" : "fouled";
     return true;
   }
 
@@ -1299,7 +1341,7 @@ function loseBall(context, result, cause, receiverId) {
   let stealerId = null;
   if (context.rng() < TURNOVER_STEAL_SHARE) {
     const weights = candidates.map(function (player) {
-      return getStealFactor(player, statName);
+      return getStealFactor(player, statName) * (1 + getDefEffect(player, "ballHawk", "stealMultiplier"));
     });
     let roll = context.rng() * weights.reduce(function (sum, weight) {
       return sum + weight;
@@ -1477,12 +1519,38 @@ function mayFoul(context, id) {
   return (context.fouls[id] || 0) < PERSONAL_FOUL_LIMIT;
 }
 
+// A hard foul can hurt the fouled player (in the game only, see foulHardnessConfig.js): an injury event, his athletic ratings fall, a severe one takes him out.
+function maybeInjure(context, result, victimId, level) {
+  const injury = rollInjury(level, getAnyPlayer(context, victimId), context.rng);
+  if (injury !== null) {
+    const team = context.offense.assignment.includes(victimId) ? "offense" : "defense";
+    result.events.push({ type: "injury", playerId: victimId, severity: injury, side: team });
+  }
+}
+
 function callFoul(context, result, foulerId, fouledId, cause, offensive) {
   if (!mayFoul(context, foulerId)) {
     return false;
   }
+  const fouler = getAnyPlayer(context, foulerId);
+  // A contact the referee misses is not called (an offensive foul included).
+  if (context.rng() < getMissChance(fouler, cause, context.referee)) {
+    result.events.push({ type: "missedFoul", cause, playerId: fouledId, foulerId });
+    return false;
+  }
+  const judged = judgeLevel(rollLevel(fouler, context.rng), fouler, cause, context.referee, context.rng);
+  if (!isCalled(judged.level, cause, context.foulFloor)) {
+    return false;
+  }
+  const level = judged.level;
   context.fouls[foulerId] = (context.fouls[foulerId] || 0) + 1;
-  result.events.push({ type: "foul", cause, offensive, playerId: fouledId, foulerId });
+  result.events.push({ type: "foul", cause, offensive, playerId: fouledId, foulerId, level, trueLevel: judged.trueLevel });
+  maybeInjure(context, result, fouledId, level);
+  if (!offensive && FOUL_LEVELS[level].keepsBall) {
+    freeThrows(context, getAnyPlayer(context, fouledId), 2 + FOUL_LEVELS[level].extraFreeThrows, result);
+    result.ended = "foulStop";
+    return true;
+  }
   if (offensive) {
     result.turnover = true;
     result.ended = "turnover";
@@ -1528,10 +1596,11 @@ function* tryOnBallGamble(context, result) {
     return true;
   }
   const side = context.rng() < 0.5 ? -1 : 1;
+  result.events.flushFrames();
   context.defenders = offsetDefender(context.defenders, handlerId, outFeet, side);
   result.gambles = (result.gambles || 0) + 1;
   result.events.push({ type: "gamble", kind: "ball", playerId: handlerId, defenderId: defender.id, outFeet, side, chance });
-  return context.rng() < FOUL_SPOTS.reach && callFoul(context, result, defender.id, handlerId, "reach", false);
+  return context.rng() < FOUL_SPOTS.reach * getContactScale(defender, "reach") && callFoul(context, result, defender.id, handlerId, "reach", false);
 }
 
 // The defender nearest the passing lane gambles for the pass (Ola). If he gets it, it is a steal. If he misses, he has left his own
@@ -1571,7 +1640,7 @@ function* tryLaneGamble(context, result, receiverId) {
   context.bonusFeet = { ...context.bonusFeet, [manId]: (context.bonusFeet[manId] || 0) + outFeet };
   result.gambles = (result.gambles || 0) + 1;
   result.events.push({ type: "gamble", kind: "lane", playerId: handlerId, defenderId: defender.id, manId, outFeet, chance });
-  return context.rng() < FOUL_SPOTS.lane && callFoul(context, result, defender.id, handlerId, "lane", false);
+  return context.rng() < FOUL_SPOTS.lane * getContactScale(defender, "lane") && callFoul(context, result, defender.id, handlerId, "lane", false);
 }
 
 // The offensive player who got the rebound, picked by the weights of the contest.
@@ -1608,6 +1677,11 @@ export function simulatePossession(offense, defense, rng, options = {}) {
 // Returns { next(answer) }: next() runs until the next prompt and returns { prompt, events }, or until the end and returns { result }.
 // The answer to a prompt is the index of the chosen option, or undefined for the engine's own choice. Without options.controlled
 // it never stops, and the play is the same as before (the same rolls in the same order).
+// Who has the ball first in a possession that starts with these options (no random numbers: the starter goes by value). Used for the jump ball: the tip is tapped to him.
+export function getStarterId(offense, defense, options) {
+  return createContext(offense, defense, function () { return 0.5; }, options).handlerId;
+}
+
 export function startPossession(offense, defense, rng, options = {}) {
   const hold = {};
   const generator = runPossession(offense, defense, rng, options, hold);
@@ -1715,13 +1789,22 @@ function* runPossession(offense, defense, rng, options, hold) {
     });
     const choices = getInboundOptions(offense, defense, inboundPlan, context.matchup, pressId);
     inboundChoice = { pressId, chosen: pickOption(choices, rng, getPlayer(context, inboundPlan.inbounderId).onBallIQ) };
+    // Who the press is on: none when the defense retreats, the inbounder for ball pressure, him and the two receivers for the deny, everyone for the full press.
+    inboundChoice.pressed = { retreat: [], ball: [inboundPlan.inbounderId], deny: [inboundPlan.inbounderId, ...inboundPlan.receiverIds], full: offense.assignment }[pressId];
   }
 
   // The way into the set for the court view: frames only (no random numbers, no change to the play).
   let courtFrames = [];
+  let inboundFrames = null;
   if (options.transitionFrom !== undefined && options.transitionFrom.offense !== undefined) {
     const bringsUp = options.entry !== false && !context.transition;
-    courtFrames = createCourtPhase(context, options.transitionFrom, inboundPlan !== null ? inboundPlan.inbounderId : bringsUp ? getBringUp(offense).id : context.handlerId, inboundPlan === null ? undefined : inboundPlan.inbounderId, inboundChoice !== null && inboundChoice.chosen.id === "screen" ? { screenerId: inboundPlan.screenerId, receiverId: inboundChoice.chosen.receiverId } : undefined);
+    if (inboundPlan !== null) {
+      // The inbound is drawn as it goes: the team spreads out, the ball goes in, the receiver brings it up (see createInboundPhase).
+      inboundFrames = createInboundPhase(context, options.transitionFrom, inboundPlan, inboundChoice, options.inbound, inboundChoice.pressed);
+      courtFrames = inboundFrames.setup;
+    } else {
+      courtFrames = createCourtPhase(context, options.transitionFrom, bringsUp ? getBringUp(offense).id : context.handlerId);
+    }
     if (context.transition) {
       result.events[0].frame = courtFrames.shift();
     }
@@ -1743,8 +1826,7 @@ function* runPossession(offense, defense, rng, options, hold) {
         loseBall(context, result, "inbound", chosen.receiverId);
         return result;
       }
-      const pressed = { retreat: [], ball: [inboundPlan.inbounderId], deny: [inboundPlan.inbounderId, ...inboundPlan.receiverIds], full: offense.assignment }[pressId];
-      const lastFrame = courtFrames.length > 0 ? courtFrames[courtFrames.length - 1] : undefined;
+      const pressed = inboundChoice.pressed;
       // A press can foul: the defender who fouls is one of those who press. In the bonus (the defense's team fouls in this period, see TEAM_FOUL_BONUS) the fouled player shoots and the possession
       // ends; otherwise the ball goes in again, so the inbound goes on as before.
       if (pressed.length > 0 && rng() < INBOUND_PRESS[pressId].foul && pressed.some((id) => mayFoul(context, context.matchup[id].id))) {
@@ -1774,8 +1856,14 @@ function* runPossession(offense, defense, rng, options, hold) {
         defenderId: context.matchup[inboundPlan.inbounderId].id,
         pressIds: pressed.map((id) => context.matchup[id].id),
         pressDrain: INBOUND_PRESS[pressId].drain,
-        frame: lastFrame === undefined ? undefined : { ...lastFrame, ball: chosen.receiverId },
+        frame: inboundFrames === null ? undefined : inboundFrames.pass,
       });
+      // The receiver brings it up: the way to the set, after the pass.
+      if (inboundFrames !== null) {
+        for (const frame of inboundFrames.carry) {
+          result.events.push({ type: "court", silent: true, frame });
+        }
+      }
       bringUpId = chosen.receiverId;
       carrySaved = chosen.carrySaved;
       context.bonusFeet = { ...context.bonusFeet, [chosen.receiverId]: (context.bonusFeet[chosen.receiverId] || 0) + chosen.gain };
@@ -1889,7 +1977,7 @@ function* runPossession(offense, defense, rng, options, hold) {
         // Stopped by the defender in front of him: he stays, and may lose the ball.
         result.drivesStopped = (result.drivesStopped || 0) + 1;
         result.events.push({ type: "drive", side: picked.step.side, playerId: context.handlerId, from: picked.step.fromZone, to: picked.step.targetZone, stopped: true, defenderId: context.matchup[context.handlerId].id });
-        if (rng() < FOUL_SPOTS.charge && callFoul(context, result, context.handlerId, context.matchup[context.handlerId].id, "charge", true)) {
+        if (rng() < FOUL_SPOTS.charge * getContactScale(getPlayer(context, context.handlerId), "charge") && callFoul(context, result, context.handlerId, context.matchup[context.handlerId].id, "charge", true)) {
           return result;
         }
         if (rng() < DRIVE_STOPPED_TURNOVER_CHANCE * picked.turnoverMultiplier) {
@@ -1901,6 +1989,7 @@ function* runPossession(offense, defense, rng, options, hold) {
         continue;
       }
       const moved = applyDriveStep(context, context.handlerId, picked.step);
+      result.events.flushFrames();
       context.zoneOf = moved.zoneOf;
       context.attackers = moved.attackers;
       context.defenders = moved.defenders;

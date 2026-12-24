@@ -1,9 +1,8 @@
-import { createAvatarElement } from "../shared/avatar.js";
 import { createCoachElement } from "../shared/coachAvatar.js";
 import { getCoachLook, getLook, createLook } from "../generation/look.js";
 
-// The sidelines under the court (Ola): each team's bench (the coach standing, the players who are not on the court sitting, with their towels) and the two
-// commentators at their desk. context: { home: { coach, kit, coachExpression, players: [{ look, age, expression, heat }] }, away: {...}, commentatorExpression, commentators }.
+// The commentators at their desk under the court (Ola). The benches and the coaches are on the court itself now, at the side line (js/pages/courtView.js, COURT_BENCH).
+// context: { commentatorExpression, commentators }.
 function figure(className, element, title) {
   const box = document.createElement("div");
   box.className = className;
@@ -12,21 +11,8 @@ function figure(className, element, title) {
   return box;
 }
 
-function benchRow(key, team) {
-  const row = document.createElement("div");
-  row.className = "sidelines__bench sidelines__bench--" + key;
-  row.append(figure("sidelines__coach", createCoachElement(getCoachLook(team.coach), { age: team.coach.age, tieColor: team.kit.jersey, expression: team.coachExpression, clipboard: true }), "Coach " + team.coach.lastName));
-  const chairs = document.createElement("div");
-  chairs.className = "sidelines__chairs";
-  for (const player of team.players) {
-    chairs.append(figure("sidelines__seat", createAvatarElement(player.look, { kit: team.kit, age: player.age, heat: player.heat, expression: player.expression, seated: true }), player.name));
-  }
-  row.append(chairs);
-  return row;
-}
-
 export function drawSidelines(container, context) {
-  container.replaceChildren(benchRow("home", context.home));
+  container.replaceChildren();
   const desk = document.createElement("div");
   desk.className = "sidelines__desk";
   for (const person of context.commentators) {
@@ -36,7 +22,7 @@ export function drawSidelines(container, context) {
   label.className = "sidelines__label";
   label.textContent = "Commentators";
   desk.append(label);
-  container.append(desk, benchRow("away", context.away));
+  container.append(desk);
 }
 
 // The commentators react to the last play: a big shot or a posterizer, a steal or a block, a fouled-out player.

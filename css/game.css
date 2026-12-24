@@ -477,11 +477,11 @@
 
 .game-court {
   width: 100%;
-  max-width: 470px;
+  max-width: 600px;
 }
 
 .game-court--full {
-  max-width: 300px;
+  max-width: 380px;
 }
 
 .court {
@@ -491,8 +491,8 @@
 
 .court .set-diagram__lines {
   fill: none;
-  stroke: var(--color-custom-text);
-  stroke-opacity: 0.35;
+  stroke: var(--court-lines, #f4efe6);
+  stroke-opacity: 0.9;
   stroke-width: 0.3;
 }
 
@@ -503,7 +503,11 @@
 
 .court__name {
   font-size: 1.5px;
-  fill: var(--color-custom-text);
+  fill: #fff6e8;
+  stroke: #1f1b3a;
+  stroke-width: 0.35px;
+  paint-order: stroke;
+  stroke-linejoin: round;
 }
 
 .court__token {
@@ -527,10 +531,16 @@
   stroke-width: 0.9;
 }
 
-.court__ball {
+.court__ball circle {
   fill: #e8731a;
-  stroke: var(--color-custom-text);
-  stroke-width: 0.25;
+  stroke: #3a1a05;
+  stroke-width: 0.15;
+}
+
+.court__seam {
+  fill: none;
+  stroke: #3a1a05;
+  stroke-width: 0.14;
 }
 
 /* The coach's settings for each player (timeout, break, before overtime). */
@@ -550,13 +560,7 @@
 .game-coach__figure .avatar { width: 52px; height: auto; display: block; }
 
 /* The sidelines under the court: the benches and the commentators' desk. */
-.sidelines { display: flex; flex-direction: column; gap: 4px; max-width: 470px; margin-top: 6px; }
-.sidelines__bench { display: flex; align-items: flex-end; gap: 6px; padding: 4px 6px 0; border-radius: 8px; background: rgba(255,255,255,0.04); }
-.sidelines__coach { flex: 0 0 34px; }
-.sidelines__coach .avatar { width: 34px; height: auto; display: block; }
-.sidelines__chairs { display: flex; flex: 1; gap: 2px; align-items: flex-end; }
-.sidelines__seat { flex: 1 1 0; max-width: 40px; border-radius: 8px 8px 0 0; background: #2a2d33; padding: 2px 2px 0; }
-.sidelines__seat .avatar { width: 100%; height: auto; display: block; }
+.sidelines { display: flex; flex-direction: column; gap: 4px; max-width: 600px; margin-top: 6px; }
 .sidelines__desk { position: relative; display: flex; justify-content: center; gap: 14px; padding: 4px 0 8px; border-bottom: 8px solid #3a3226; }
 .sidelines__commentator { flex: 0 0 40px; }
 .sidelines__commentator .avatar { width: 40px; height: auto; display: block; }
@@ -573,4 +577,9 @@
 .looks__more { margin: 12px 0; }
 .looks__court { max-width: 470px; }
 .looks__court .court { display: block; width: 100%; }
-.court__shadow { fill: #000; opacity: 0.25; }
+.court__token--bench .court__ring { display: none; }
+
+.court__shadow { fill: #1f1b3a; opacity: 0.22; }
+
+.looks__grid--courts { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.looks__court--small { max-width: 320px; }

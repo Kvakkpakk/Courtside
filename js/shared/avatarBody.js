@@ -1,4 +1,4 @@
-import { OUTLINE, stroke } from "./avatarParts.js";
+import { OUTLINE, stroke, limbOutline } from "./avatarParts.js";
 
 // The body parts of the avatar (Ola's design): jersey patterns, jersey cuts, builds, arm gear and the towel. A kit is
 // { jersey, shorts, trim, pattern, numberColor } and belongs to a team (js/generation/kit.js). Same rules as avatarParts.js: one registry per kind.
@@ -66,7 +66,40 @@ const ARM_POINTS = {
   stand: [[-34, 64], [-50, 80], [-48, 102]],
   hold: [[-34, 64], [-58, 98], [-24, 108]],
 };
+// More arm poses for the portraits (data/media/poseConfig.js). Each side has its own three points (shoulder, bend, hand), and the hand sits at the last point.
+// A point on the outer side moves out with a wider build (dx times outer), a point across the body does not move.
+const SIDED_POSES = {
+  crossed: { left: [[-34, 64], [-46, 98], [22, 88]], right: [[34, 64], [46, 102], [-22, 98]], outer: 0.4 },
+  hips: { left: [[-34, 64], [-66, 88], [-36, 106]], right: [[34, 64], [66, 88], [36, 106]], outer: 1 },
+  cheer: { left: [[-34, 64], [-78, 52], [-82, 6]], right: [[34, 64], [78, 52], [82, 6]], outer: 0.5 },
+  fist: { left: [[-34, 64], [-50, 80], [-48, 102]], right: [[34, 64], [80, 50], [80, 8]], outer: 0.5 },
+  point: { left: [[-34, 64], [-50, 80], [-48, 102]], right: [[34, 64], [62, 62], [86, 56]], outer: 0.5 },
+  clap: { left: [[-34, 64], [-44, 92], [-8, 90]], right: [[34, 64], [44, 92], [8, 90]], outer: 0.4 },
+  rest: { left: [[-34, 64], [-66, 70], [-85, 80]], right: [[34, 64], [66, 70], [85, 80]], outer: 0.3 },
+  shrug: { left: [[-34, 64], [-62, 84], [-60, 62]], right: [[34, 64], [62, 84], [60, 62]], outer: 0.8 },
+};
+export const EXTRA_ARM_POSES = Object.keys(SIDED_POSES);
+
+function getSidedPoints(pose, side, dx) {
+  const entry = SIDED_POSES[pose];
+  return entry[side === -1 ? "left" : "right"].map(function (p, i) {
+    const outward = Math.sign(p[0]) === side;
+    return [p[0] + (outward ? side * dx * entry.outer * (i === 0 ? 1 : 0.8) : 0), p[1]];
+  });
+}
+
+// Where the hand goes for a pose with its own arms: { x, y, flip } for the side (-1 left, 1 right).
+export function getHandSpot(pose, side, dx) {
+  const points = getSidedPoints(pose, side, dx);
+  const last = points[2];
+  return { x: last[0], y: last[1] + 6, flip: side === -1 ? 1 : -1 };
+}
+
 export function armPath(pose, side, dx) {
+  if (SIDED_POSES[pose] !== undefined) {
+    const points = getSidedPoints(pose, side, dx);
+    return "M" + points[0][0] + "," + points[0][1] + " Q" + points[1][0] + "," + points[1][1] + " " + points[2][0] + "," + points[2][1];
+  }
   const shift = pose === "hold" ? dx * 0.3 : dx;
   const points = ARM_POINTS[pose].map(function (p, i) {
     const x = Math.abs(p[0]) + (i === 0 ? dx : shift);
@@ -82,7 +115,7 @@ function armPiece(d, from, to, color, width) {
 }
 function armPad(d, from, to, color) {
   const length = to - from;
-  return '<path d="' + d + '" pathLength="100" fill="none" stroke="' + OUTLINE + '" stroke-width="27" stroke-dasharray="' + length * 100 + ' 300" stroke-dashoffset="' + -from * 100 + '" stroke-linecap="butt"/>' + armPiece(d, from, to, color, 20);
+  return '<path d="' + d + '" pathLength="100" fill="none" stroke="' + OUTLINE + '" stroke-width="' + limbOutline(20, 3.5) + '" stroke-dasharray="' + length * 100 + ' 300" stroke-dashoffset="' + -from * 100 + '" stroke-linecap="butt"/>' + armPiece(d, from, to, color, 20);
 }
 
 // All the sleeves and gear on the arms. look.armGear: { shootingSleeve: { side, color } | null, armSleeves: color | null, elbowPad: { side, color } | null }.

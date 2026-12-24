@@ -63,7 +63,11 @@ function renderTable(playerList) {
     firstNameCell.textContent = player.firstName;
 
     const lastNameCell = document.createElement("td");
-    lastNameCell.textContent = player.lastName;
+    // The last name opens the player's card.
+    const cardLink = document.createElement("a");
+    cardLink.href = "player.html?id=" + player.id;
+    cardLink.textContent = player.lastName;
+    lastNameCell.append(cardLink);
 
     const positionCell = document.createElement("td");
     positionCell.textContent = player.positions.join("/").toUpperCase();
@@ -125,10 +129,20 @@ function getCheckedPositions(positionCheckboxes) {
 }
 
 // Returns true if the player matches both the search text and the positions.
+// A search ignores case and accents: "ostergaard" finds "Østergaard" and "dorđević" finds "Đorđević".
+function simplify(text) {
+  return text
+    .toLowerCase()
+    .replace(/ø/g, "o").replace(/æ/g, "ae").replace(/đ/g, "d").replace(/ð/g, "d").replace(/þ/g, "th").replace(/ł/g, "l").replace(/ß/g, "ss").replace(/ı/g, "i")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
 function playerMatchesFilters(player, searchText, checkedPositions) {
   const matchesName =
-    player.firstName.toLowerCase().includes(searchText) ||
-    player.lastName.toLowerCase().includes(searchText);
+    simplify(player.firstName).includes(searchText) ||
+    simplify(player.lastName).includes(searchText) ||
+    simplify(player.firstName + " " + player.lastName).includes(searchText) ||
+    (player.nickname !== undefined && simplify(player.nickname.text).includes(searchText));
 
   // No ticked positions means every player passes.
   const matchesPosition =
@@ -263,7 +277,7 @@ function startPage() {
 
   // Redraws the table: filter by search and position, then sort.
   function applyFilters() {
-    const searchText = searchInput.value.toLowerCase();
+    const searchText = simplify(searchInput.value.trim());
     const checkedPositions = getCheckedPositions(positionCheckboxes);
 
     const filteredPlayers = players.filter(function (player) {

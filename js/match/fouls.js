@@ -6,7 +6,12 @@ import { getSeededNoise, getTacticsNoiseScale } from "./coach.js";
 // Fouls and the coach: who is out, who is in foul trouble, and who replaces them. side has fouls and played (counts by player id).
 
 export function isFouledOut(side, id) {
-  return (side.fouls[id] || 0) >= PERSONAL_FOUL_LIMIT;
+  return (side.fouls[id] || 0) >= PERSONAL_FOUL_LIMIT || (side.out !== undefined && side.out[id] !== undefined) || isCapped(side, id);
+}
+
+// A player who has used up his minutes in a game with a cap (side.capPossessions).
+export function isCapped(side, id) {
+  return side.capPossessions !== undefined && (side.played[id] || 0) >= side.capPossessions;
 }
 
 // P(a Poisson variable with this mean is at least k).
@@ -66,7 +71,20 @@ export function chooseFoulChanges(side, possessionsLeft, seed, label, key, perce
       continue;
     }
     used.add(candidates[0].id);
-    changes.push(forced ? { outId, inId: candidates[0].id, foulOut: true } : { outId, inId: candidates[0].id, foulTrouble: true });
+    const why = side.out === undefined ? undefined : side.out[outId];
+    let change = { outId, inId: candidates[0].id, foulTrouble: true };
+    if (forced) {
+      if (why === "injury") {
+        change = { outId, inId: candidates[0].id, injured: true };
+      } else if (why === "ejected") {
+        change = { outId, inId: candidates[0].id, ejected: true };
+      } else if (isCapped(side, outId) && (side.fouls[outId] || 0) < PERSONAL_FOUL_LIMIT) {
+        change = { outId, inId: candidates[0].id, capped: true };
+      } else {
+        change = { outId, inId: candidates[0].id, foulOut: true };
+      }
+    }
+    changes.push(change);
   }
   return { changes, blocked };
 }

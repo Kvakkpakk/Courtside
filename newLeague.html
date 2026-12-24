@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <title>New league</title>
+    <script type="module" src="./js/shared/applyAppearance.js"></script>
+  </head>
+  <body>
+    <header class="top-bar">
+      <p class="site-title">COURTSIDE</p>
+      <nav aria-label="Page navigation">
+        <a class="top-bar__link" href="./index.html">Main menu</a>
+      </nav>
+    </header>
+    <main>
+      <h1 id="league-title">New league</h1>
+      <p id="league-message" class="start-page__message" aria-live="polite"></p>
+      <ol id="wizard-steps" class="wizard-steps"></ol>
+      <div id="wizard" class="wizard"></div>
+      <div class="setup__footer">
+        <button id="back-button" type="button" class="season-button season-button--quiet">Back</button>
+        <button id="next-button" type="button" class="season-button" disabled>Next</button>
+      </div>
+    </main>
+    <footer>
+      <p>Student project, not an official or affiliated website.</p>
+    </footer>
+    <script type="module" src="./js/pages/newLeague.js"></script>
+  </body>
+</html>

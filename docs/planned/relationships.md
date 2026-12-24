@@ -1,5 +1,7 @@
 # Relationships
 
+Not built yet (the finished part is in docs/built/). Before building from this doc, also read: docs/built/league.md (relations, bars, baseline, grievances), docs/built/morale.md, docs/planned/players.md, docs/planned/media.md (stories).
+
 Friendship and rivalry between players. We agreed it is its own pillar and could grow large, so it is staged: build the core first, then the thinnest version.
 
 ## Idea

@@ -84,3 +84,19 @@ export function chooseMatchKits(homeTeam, awayTeam) {
   }
   return best;
 }
+
+// The kits of a new team, made from the two team colors. The home kit is in the first color with the second as trim; the away kit is light
+// (white, or the second color when that is light) with the first color as trim. The pattern is picked from the team's identity, not Math.random.
+export function createKitsFromColors(identity, primary, secondary) {
+  const random = createSeededRandom(hashText("kit|" + identity.name));
+  const pattern = pick(random, Object.keys(PATTERN_PARTS));
+  const trim = secondary.hex;
+  const light = secondary.light ? secondary.hex : "#ffffff";
+  const awayTrim = colorDifference(primary.hex, light) >= KIT_MIN_TRIM_DIFFERENCE ? primary.hex : pickTrim(random, light);
+  const homeShorts = random() < 0.5 ? primary.hex : trim;
+  const awayShorts = random() < 0.6 ? primary.hex : awayTrim;
+  return {
+    home: { jersey: primary.hex, shorts: homeShorts, trim: trim, pattern: pattern, numberColor: numberColorFor(primary.hex) },
+    away: { jersey: light, shorts: awayShorts, trim: awayTrim, pattern: pattern, numberColor: numberColorFor(light) },
+  };
+}

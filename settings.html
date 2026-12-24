@@ -24,6 +24,13 @@
         <label class="settings__check"><input id="confirm-check" type="checkbox" /> Confirm a call before it counts (press Enter, or the Confirm button)</label>
         <label class="settings__check"><input id="undo-check" type="checkbox" /> Show an undo button for the last call</label>
         <label class="settings__check"><input id="quality-check" type="checkbox" /> Show the quality of a shot in the play by play (how open he was and his chance to score)</label>
+        <label class="settings__check">Names on the court: <select id="court-names"><option value="ball">Only the player with the ball</option><option value="offense">All players on offense</option></select></label>
+        <label class="settings__check"><input id="court-positions" type="checkbox" /> Show the position (PG, SG...) with the name on the court</label>
+      </section>
+
+      <section class="settings__section" aria-labelledby="settings-career">
+        <h2 id="settings-career" class="settings__heading">This game</h2>
+        <label class="settings__check"><input id="fired-check" type="checkbox" /> The owner or GM can fire me (a coach or GM seat)</label>
       </section>
 
       <section class="settings__section" aria-labelledby="settings-colors">
@@ -43,6 +50,14 @@
         <div id="keys-sections"></div>
         <p id="keys-message" class="settings__note"></p>
         <button id="keys-reset" class="match-button match-button--secondary" type="button">Reset keys</button>
+      </section>
+
+      <section class="settings__section" aria-labelledby="settings-storage">
+        <h2 id="settings-storage" class="settings__heading">Storage</h2>
+        <p id="storage-summary" class="settings__note">Checking the browser's storage...</p>
+        <ul id="storage-slots" class="settings__note"></ul>
+        <p id="storage-persist" class="settings__note"></p>
+        <button id="storage-persist-button" class="match-button match-button--secondary" type="button" hidden>Ask the browser to keep my saves</button>
       </section>
     </main>
     <script type="module" src="./js/pages/settings.js"></script>

@@ -97,6 +97,9 @@ export const KEY_SECTIONS = [
 
 // On by default (Ola): the shot lines of the play by play say how open the shooter was and his chance to score it.
 export const DEFAULT_SHOW_SHOT_QUALITY = true;
+// The names on the court: only the ball handler ("ball", the default) or every player on offense ("offense"), and whether the position (PG, SG...) is written with the name.
+export const DEFAULT_COURT_NAMES = "ball";
+export const DEFAULT_COURT_POSITIONS = false;
 
 // Off by default (Ola): a confirm step before a call counts, and an undo for the last call (for misclicks).
 export const DEFAULT_CONFIRM = false;

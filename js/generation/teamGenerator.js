@@ -1,8 +1,13 @@
 import { createPlayer } from "./playerGenerator.js";
 import { createCoach } from "./coachGenerator.js";
+import { createPapers } from "./paperGenerator.js";
 import { createCommentator } from "./commentatorGenerator.js";
-import { COMMENTATOR_COUNT } from "../../data/player/coachLookConfig.js";
+import { createReferee } from "./refereeGenerator.js";
+import { createTeamIdentities } from "./teamIdentity.js";
+import { assignStartContracts } from "../league/contracts.js";
+import { COMMENTATOR_COUNT, REFEREE_COUNT } from "../../data/player/coachLookConfig.js";
 import { assignCoachability } from "./behavior.js";
+import { addPhysicalProfile } from "./physical.js";
 import {
   TEAM_COUNT,
   ROSTER_TEMPLATE,
@@ -85,6 +90,9 @@ export function generateLeague(
 
   // Ego follows a player's rank in the league, so coachability is set once everyone exists.
   assignCoachability(players);
+  for (const player of players) {
+    addPhysicalProfile(player);
+  }
 
   // One coach for each team, after the players so the players come out the same as without coaches. The id comes from the same counter.
   const coaches = [];
@@ -102,5 +110,24 @@ export function generateLeague(
     nextPlayerId++;
   }
 
-  return { teams: teams, players: players, coaches: coaches, commentators: commentators };
+  // Three referees, made after the commentators for the same reason.
+  const referees = [];
+  for (let index = 0; index < REFEREE_COUNT; index++) {
+    referees.push(createReferee(nextPlayerId));
+    nextPlayerId++;
+  }
+
+  // Names, colors and kits for the teams, drawn last so nothing else changes.
+  const identities = createTeamIdentities(teams.length);
+  teams.forEach(function (team, index) {
+    Object.assign(team, identities[index]);
+  });
+
+  // Newspapers and journalists, after the team names (a paper has a home team and its city).
+  const media = createPapers(teams, nextPlayerId);
+
+  // Contracts, from the player values (no random draws from the shared stream).
+  assignStartContracts(players, teams);
+
+  return { teams: teams, players: players, coaches: coaches, commentators: commentators, referees: referees, papers: media.papers, journalists: media.journalists };
 }

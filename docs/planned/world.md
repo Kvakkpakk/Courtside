@@ -1,5 +1,7 @@
 # World: academies and leaders
 
+Not built yet (the finished part is in docs/built/). Before building from this doc, also read: docs/planned/league.md (academies and the draft), docs/planned/players.md.
+
 ## Setting
 - Decided: the world is fictional, and the league is fictional too (not the NBA).
 - Decided: fictional basketball academies, one per region, each weighting certain attributes.

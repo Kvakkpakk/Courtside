@@ -1,4 +1,6 @@
-import { loadCurrentGame } from "../shared/storage.js";
+import { getMinutesCap } from "../season/season.js";
+import { loadCurrentGame, saveGame, getCurrentSlot } from "../shared/storage.js";
+import { getPlayedTeamIds } from "../season/seasonFlow.js";
 import { simulateGame, getBoxAt } from "../match/game.js";
 import { createSession } from "../match/gameSession.js";
 import { loadControls, getKeyType, findOptionByKey } from "../shared/controls.js";
@@ -11,14 +13,16 @@ import { zoneLabels } from "../../data/match/zoneLabels.js";
 import { LINEUP_STATS } from "../../data/match/lineupConfig.js";
 import { formatHeight, formatWeight } from "../shared/units.js";
 import { getShortName, getFullName } from "../shared/names.js";
-import { getFormAt, getHeatLevel, getExpression, getCoachExpression } from "../match/form.js";
-import { COURT_PLAYED_FRAMES, COURT_REPLAY_FRAMES, COURT_PHASE_STEP_MILLISECONDS, WATCH_MILLISECONDS_PER_LINE } from "../../data/match/courtViewConfig.js";
+import { setFormResilience, getFormAt, getHeatLevel, getExpression, getCoachExpression } from "../match/form.js";
+import { COURT_PLAYED_FRAMES, COURT_MOTION_MAX_EVENTS, COURT_REPLAY_FRAMES, COURT_PHASE_STEP_MILLISECONDS, WATCH_MILLISECONDS_PER_LINE } from "../../data/match/courtViewConfig.js";
 import { drawCourt } from "./courtView.js";
+import { getCourt } from "../generation/court.js";
 import { drawSidelines, getCommentatorExpression } from "./sidelines.js";
+import { getMotionMs } from "./courtAnimation.js";
 import { HEAT_WORDS } from "../../data/match/formConfig.js";
 import { getLook, getCoachLook } from "../generation/look.js";
 import { createCoachElement } from "../shared/coachAvatar.js";
-import { COMMENTATORS } from "../../data/player/coachLookConfig.js";
+import { COMMENTATORS, REFEREES } from "../../data/player/coachLookConfig.js";
 import { createAvatarElement } from "../shared/avatar.js";
 import { chooseMatchKits } from "../generation/kit.js";
 import { getStatColor, getCurrentStatColors } from "../shared/statColor.js";
@@ -78,7 +82,7 @@ const callOptions = document.getElementById("call-options");
 const confirmButton = document.getElementById("confirm-button");
 const undoButton = document.getElementById("undo-button");
 
-const state = { liveEvents: [], kits: null, game: null, rosters: {}, teams: [], names: {}, lines: [], index: 0, selectedId: null, timer: null, session: null, step: null, chosen: -1, shownCounts: [], feed: [], revealed: 0, logLimit: Infinity, live: false, openGroup: null, controlSide: undefined, matchups: null, coaches: {}, commentators: COMMENTATORS, controls: loadControls() };
+const state = { liveEvents: [], kits: null, game: null, rosters: {}, teams: [], names: {}, lines: [], index: 0, selectedId: null, timer: null, session: null, step: null, chosen: -1, shownCounts: [], feed: [], revealed: 0, logLimit: Infinity, live: false, openGroup: null, controlSide: undefined, matchups: null, coaches: {}, commentators: COMMENTATORS, referees: REFEREES, controls: loadControls() };
 
 function getName(player) {
   return getShortName(player);
@@ -473,17 +477,54 @@ function drawCourtView() {
     }
   }
   const forms = getFormAt(events, limit, target < 0 ? 0 : events[target].possession);
-  const draw = function (index) {
+  // A timeout or a substitution after the last picture is drawn on that picture (the huddle, the player walking on and off).
+  const last = limit > 0 ? events[limit - 1] : undefined;
+  const stoppage = target >= 0 && last !== undefined && limit - 1 > target && (last.type === "timeout" || last.type === "substitution") ? { type: last.type, team: last.team, outId: last.outId, inId: last.inId, key: limit - 1 } : undefined;
+  const stoppageNew = stoppage !== undefined && state.courtStoppage !== stoppage.key;
+  state.courtStoppage = stoppage === undefined ? undefined : stoppage.key;
+  // A jump ball is the last thing that happened (the start of the game, or an overtime): the two jumpers in the center circle.
+  const tipEvent = last !== undefined && last.type === "tip" && limit - 1 > target ? last : undefined;
+  const tipNew = tipEvent !== undefined && state.courtTip !== limit - 1;
+  state.courtTip = tipEvent === undefined ? undefined : limit - 1;
+  const possessionNow = limit === 0 ? 0 : events[limit - 1].possession;
+  const tip = tipEvent === undefined ? undefined : { winnerId: tipEvent.playerId, loserId: tipEvent.loserId, ids: { home: snapshot.home.lineup, away: snapshot.away.lineup }, event: tipEvent };
+  const draw = function (index, animate) {
     const event = index < 0 ? undefined : events[index];
-    drawCourt(courtBox, event === undefined ? undefined : event.frame, {
+    const showTip = index === target && tip !== undefined;
+    // The events that share this event's picture (the engine takes one picture for a few events in a row).
+    const groupEvents = [];
+    if (event !== undefined && event.frame !== undefined) {
+      for (let other = index - 1; other >= 0 && events[other].frame === event.frame; other--) {
+        groupEvents.push(events[other]);
+      }
+      for (let other = index + 1; other < events.length && events[other].frame === event.frame; other++) {
+        groupEvents.push(events[other]);
+      }
+    }
+    return drawCourt(courtBox, showTip || event === undefined ? undefined : event.frame, {
+      tip: showTip ? tip : undefined,
+      groupEvents,
+      rosters: { home: state.game.sides.home.roster.map((player) => player.id), away: state.game.sides.away.roster.map((player) => player.id) },
+      coachExpression: { home: getCoachExpression(events, limit, possessionNow, "home"), away: getCoachExpression(events, limit, possessionNow, "away") },
+      event: index === target && stoppage !== undefined ? undefined : event,
+      animate: animate === true,
+      stoppage: index === target ? stoppage : undefined,
+      coaches: state.teamCoaches,
       sideOf: getSideOf,
       kits: state.kits,
+      court: state.court,
+      referees: state.referees,
       getNumber: function (id) {
         return getLook(getPlayer(id)).number;
       },
       getLastName: function (id) {
         return getPlayer(id).lastName;
       },
+      getPosition: function (id) {
+        return getPlayer(id).positions[0].toUpperCase();
+      },
+      courtNames: state.controls.courtNames,
+      courtPositions: state.controls.courtPositions,
       getLook: function (id) {
         return getLook(getPlayer(id));
       },
@@ -517,42 +558,32 @@ function drawCourtView() {
   const played = steps.slice(-(state.live ? COURT_PLAYED_FRAMES : COURT_REPLAY_FRAMES));
   state.courtDuration = 0;
   if (played.length === 0) {
-    draw(target);
+    // The court moves on by one event or a few: what the event did is shown moving (the ball in flight, a jump); a bigger jump shows the picture only.
+    draw(target, (shown >= 0 && target > shown && target - shown <= COURT_MOTION_MAX_EVENTS) || stoppageNew || tipNew);
     return;
   }
-  state.courtDuration = played.length * COURT_PHASE_STEP_MILLISECONDS;
+  // Each picture is shown as long as what the event does takes to play (a pass in flight, a drive), at least a step.
+  const waits = played.map((index) => Math.max(COURT_PHASE_STEP_MILLISECONDS, getMotionMs(events[index])));
+  state.courtDuration = waits.reduce((sum, wait) => sum + wait, 0) + getMotionMs(events[target]);
   played.push(target);
   let next = 0;
   const run = function () {
-    draw(played[next]);
+    const wait = next < waits.length ? waits[next] : 0;
+    draw(played[next], true);
     next++;
     if (next < played.length) {
-      state.courtTimer = setTimeout(run, COURT_PHASE_STEP_MILLISECONDS);
+      state.courtTimer = setTimeout(run, wait);
     }
   };
   run();
 }
 
-// The benches and the commentators, for the same spot as the log (see drawCourtView).
+// The commentators at their desk, for the same spot as the log (the benches are on the court, see drawCourtView).
 function drawSidelinesView() {
   const snapshot = getSnapshot();
   const events = state.live ? state.liveEvents : state.game.events;
   const limit = Math.min(events.length, state.logLimit !== Infinity ? state.logLimit : state.live ? Infinity : snapshot.eventCount);
-  const possession = limit === 0 ? 0 : events[limit - 1].possession;
-  const forms = getFormAt(events, limit, possession);
-  const team = function (key) {
-    const side = state.game.sides[key];
-    const info = snapshot[key];
-    return {
-      coach: side.coach,
-      kit: state.kits[key],
-      coachExpression: getCoachExpression(events, limit, possession, key),
-      players: side.roster.filter((player) => !info.lineup.includes(player.id)).map(function (player) {
-        return { name: getName(player), look: getLook(player), age: player.age, heat: forms[player.id] === undefined ? 0 : getHeatLevel(forms[player.id].form), expression: getExpression(forms[player.id], info.energy[player.id], possession) };
-      }),
-    };
-  };
-  drawSidelines(sidelinesBox, { home: team("home"), away: team("away"), commentators: state.commentators, commentatorExpression: getCommentatorExpression(limit === 0 ? undefined : events[limit - 1]) });
+  drawSidelines(sidelinesBox, { commentators: state.commentators, commentatorExpression: getCommentatorExpression(limit === 0 ? undefined : events[limit - 1]) });
 }
 
 function draw() {
@@ -625,7 +656,14 @@ function play() {
   };
   // The kits of the two teams, switched to the other kit where the two jerseys look too much alike.
   state.kits = chooseMatchKits(teamOf(homeSelect.value), teamOf(awaySelect.value));
+  // The game is played on the home team's court.
+  state.court = getCourt(teamOf(homeSelect.value));
+  state.teamCoaches = { home: coachOf(homeSelect.value), away: coachOf(awaySelect.value) };
   const teams = { home: { name: teamName(homeSelect.value), roster: home, coach: coachOf(homeSelect.value) }, away: { name: teamName(awaySelect.value), roster: away, coach: coachOf(awaySelect.value) } };
+  setFormResilience(function (id) {
+    const found = home.concat(away).find(function (player) { return player.id === id; });
+    return found === undefined ? 50 : found.resilienceMental;
+  });
   state.selectedId = null;
   document.body.classList.add("game-playing");
   showTab("court");
@@ -647,7 +685,7 @@ function play() {
     control.playerId = Number(playerSelect.value);
   }
   state.shownCounts = [];
-  state.session = createSession(teams, { seed: Number(seedInput.value), control });
+  state.session = createSession(teams, { seed: Number(seedInput.value), control, minutesCap: state.seasonMatch === undefined ? undefined : getMinutesCap(state.seasonMatch.pending.label, loadCurrentGame().rules), foulFloor: (loadCurrentGame().rules || {}).foulFloor || 0 });
   view.hidden = false;
   showStep();
   if (watching) {
@@ -703,6 +741,12 @@ watchFinish.addEventListener("click", function () {
 // The finished game (or a game played in full sim): the replay controls and the whole log.
 function showReplay(atEnd) {
   state.live = false;
+  if (atEnd === true || state.session === null) {
+    state.finalGame = state.game;
+    if (state.finishLink !== undefined) {
+      state.finishLink.style.display = "inline-block";
+    }
+  }
   state.lines = describeGame(state.game, undefined, state.controls.showShotQuality);
   state.index = atEnd === true ? state.game.snapshots.length - 1 : 0;
   slider.max = state.game.snapshots.length - 1;
@@ -1072,6 +1116,7 @@ function start() {
   }
   state.teams = game.teams;
   state.commentators = game.commentators === undefined ? COMMENTATORS : game.commentators;
+  state.referees = game.referees === undefined ? REFEREES : game.referees;
   for (const coach of game.coaches) {
     state.coaches[coach.id] = coach;
   }
@@ -1092,6 +1137,48 @@ function start() {
   homeSelect.value = game.teams[0].id;
   awaySelect.value = game.teams[1].id;
   content.hidden = false;
+  startSeasonMatch(game);
+}
+
+// A match of the season (season.html sends you here with ?live=1): the two teams and the seed are fixed, you play your side, and when the game is over the result goes back to the season.
+function startSeasonMatch(game) {
+  const pending = new URLSearchParams(location.search).get("live") === "1" && game.season ? game.season.pending : null;
+  if (!pending) {
+    return;
+  }
+  state.seasonMatch = { save: game, pending: pending };
+  homeSelect.value = pending.home;
+  awaySelect.value = pending.away;
+  seedInput.value = pending.seed;
+  for (const field of [homeSelect, awaySelect, seedInput]) {
+    field.disabled = true;
+  }
+  const played = getPlayedTeamIds(game);
+  const side = played.includes(Number(pending.home)) ? "home" : "away";
+  sideSelect.value = side;
+  const seat = game.seat;
+  modeSelect.value = seat && seat.kind === "player" ? "lock" : "team";
+  updateModeFields();
+  if (modeSelect.value === "lock") {
+    playerSelect.value = String(seat.playerId);
+  }
+  const bar = document.createElement("p");
+  bar.className = "pcard__line";
+  const names = [pending.home, pending.away].map(function (id) { return game.teams.find(function (team) { return team.id === Number(id); }).name; });
+  bar.textContent = "Season match: " + names[0] + " against " + names[1] + ". ";
+  const finish = document.createElement("a");
+  finish.className = "match-button";
+  finish.textContent = "Back to the season (the result counts)";
+  finish.href = "./season.html";
+  finish.style.display = "none";
+  finish.addEventListener("click", function () {
+    const final = state.finalGame;
+    game.season.live = { id: pending.id, game: { score: final.score, box: final.box, possessions: final.possessions, events: final.events } };
+    saveGame(getCurrentSlot(), game);
+  });
+  state.finishLink = finish;
+  bar.append(finish);
+  setupForm.before(bar);
 }
 
 setupForm.addEventListener("submit", function (event) {
@@ -1124,6 +1211,62 @@ document.getElementById("end-button").addEventListener("click", function () {
   goTo(state.game.snapshots.length - 1);
 });
 playButton.addEventListener("click", togglePlay);
+// Find next: jumps the replay to the next possession that has a thing in it you want to look at (a dunk, a block, a steal, a screen, a timeout...), so that each
+// drawing and animation of the court can be reviewed without watching the whole game.
+const FIND_TYPES = [
+  ["Made shot", (event) => event.type === "shot" && event.made],
+  ["Missed shot", (event) => event.type === "shot" && !event.made && !event.blocked],
+  ["Three-pointer", (event) => event.type === "shot" && event.kind === "three"],
+  ["Mid-range shot", (event) => event.type === "shot" && event.kind === "mid"],
+  ["Shot at the rim (layup, dunk)", (event) => event.type === "shot" && event.kind === "rim"],
+  ["Posterizer (a dunk over a defender)", (event) => event.type === "shot" && event.posterized],
+  ["Post shot", (event) => event.type === "shot" && event.kind === "post"],
+  ["Blocked shot", (event) => event.type === "shot" && event.blocked],
+  ["Shooting foul", (event) => event.type === "shot" && event.fouled],
+  ["Foul", (event) => event.type === "foul" || event.type === "inboundFoul"],
+  ["Free throws", (event) => event.type === "freeThrows"],
+  ["Offensive rebound", (event) => event.type === "rebound" && event.offensive],
+  ["Defensive rebound", (event) => event.type === "rebound" && !event.offensive],
+  ["Steal", (event) => event.type === "turnover" && event.stealerId !== undefined && event.stealerId !== null],
+  ["Turnover without a steal", (event) => event.type === "turnover" && (event.stealerId === undefined || event.stealerId === null)],
+  ["Drive", (event) => event.type === "drive"],
+  ["Pick and roll", (event) => event.type === "pickAndRoll"],
+  ["Screen off the ball", (event) => event.type === "offBall" && event.kind === "screen"],
+  ["Cut", (event) => event.type === "offBall" && event.kind === "cut"],
+  ["Low post", (event) => event.type === "lowPost"],
+  ["High post", (event) => event.type === "highPost"],
+  ["Gamble (lunge for the ball)", (event) => event.type === "gamble"],
+  ["Pass", (event) => event.type === "pass"],
+  ["Inbound pass", (event) => event.type === "inbound"],
+  ["Timeout", (event) => event.type === "timeout"],
+  ["Substitution", (event) => event.type === "substitution"],
+  ["Jump ball", (event) => event.type === "tip"],
+];
+const findSelect = document.getElementById("find-type");
+FIND_TYPES.forEach(function (entry, index) {
+  const option = document.createElement("option");
+  option.value = String(index);
+  option.textContent = entry[0];
+  findSelect.append(option);
+});
+document.getElementById("find-button").addEventListener("click", function () {
+  stop();
+  const test = FIND_TYPES[Number(findSelect.value)][1];
+  const snapshots = state.game.snapshots;
+  const events = state.game.events;
+  for (let step = 1; step <= snapshots.length; step++) {
+    // Starts after the current spot and wraps around to the start of the game.
+    const index = ((state.index + step - 1) % (snapshots.length - 1)) + 1;
+    const from = snapshots[index - 1].eventCount;
+    const to = snapshots[index].eventCount;
+    if (events.slice(from, to).some(test)) {
+      goTo(index);
+      return;
+    }
+  }
+  showMessage("There is no such event in this game.");
+});
+
 
 function fillPlayers() {
   const roster = state.rosters[sideSelect.value === "home" ? homeSelect.value : awaySelect.value] || [];
@@ -1214,5 +1357,5 @@ window.addEventListener("storage", function () {
     draw();
   }
 });
-start();
 updateModeFields();
+start();

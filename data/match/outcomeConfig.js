@@ -76,6 +76,9 @@ export const passiveBonuses = {
   contestedShooter: { kinds: ["three", "mid"], bonus: 0.06, needs: [], scaleBy: "contest" },
   transitionRunner: { kinds: ["rim", "mid", "three"], bonus: 0.05, needs: ["transition"] },
   cornerSpecialist: { kinds: ["three"], bonus: 0.04, needs: ["caught"], zones: ["cornerLeft", "cornerRight"] },
+  // The cards added in the thin places of the offence (Ola, 24 Dec). Foul magnet works through the contact roll (foulCalls.js), not as a shot bonus.
+  midrangeAssassin: { kinds: ["mid"], bonus: 0.05, needs: [] },
+  lobFinisher: { kinds: ["rim"], bonus: 0.07, needs: ["caught"] },
 };
 // transitionRunner works in a transition possession (situation.transition). screener is used by the pick and roll below.
 

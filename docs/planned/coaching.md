@@ -1,5 +1,7 @@
 # Coaching
 
+Not built yet (the finished part is in docs/built/). Before building from this doc, also read: docs/built/coaching.md and docs/built/league.md (tags, minutes, hiring), docs/planned/match.md (sets, zones), docs/planned/set-plays.md (named plays), docs/planned/players.md (loadout and swaps), docs/planned/morale.md.
+
 ## Coach reputation and morale
 - Decided (idea from Ola): coaches have a reputation.
 - Decided: reputation drops when the team wins less than expected.
@@ -45,3 +47,8 @@
 ## Learning rate of sets (Ola, changed in conversation)
 - Decided: the speed at which a squad learns an offensive set follows the coach's Offense stat, and the speed of a defensive style his Defense stat (they only touch the play through learning, see match.md).
 - Open (Ola is not sure): whether the coach's experience with a specific set also counts. The earlier line "skill and experience with a set" is on hold: for now the rate is the rating only.
+
+## Defensive cards: what is left (Ola, 24 Dec)
+- Built: 6 of the 10 proposed cards (rim anchor, closeout artist, ball hawk, stopper, glass cleaner, screen navigator), 3 slots per player, 3 offensive cards added (see docs/built/coaching.md).
+- Not built: roamer (leaves his man to help and jump lanes), wall (draws charges, holds position), post denier (fronts the post), switch defender (stays with any man after a switch).
+- Not built: zone variants (Ola's idea): a card tied to a zone or side (corner specialist left or right, post up from the left or right block, a defender extra good on one wing or in the corner), with the bonus only there.

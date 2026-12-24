@@ -1,5 +1,4 @@
-import { generateLeague } from "../generation/teamGenerator.js";
-import { saveGame, findEmptySlot, clearAllGames } from "../shared/storage.js";
+import { findEmptySlot, clearAllGames } from "../shared/storage.js";
 
 const newGameButton = document.getElementById("new-game-button");
 const menuMessage = document.getElementById("menu-message");
@@ -10,15 +9,7 @@ newGameButton.addEventListener("click", function () {
     menuMessage.textContent = "All 3 save slots are in use.";
     return;
   }
-  const league = generateLeague();
-  saveGame(slot, {
-    teams: league.teams,
-    playerDatabase: league.players,
-    coaches: league.coaches,
-    commentators: league.commentators,
-    createdAt: Date.now(),
-  });
-  window.location.href = "home.html";
+  window.location.href = "newLeague.html";
 });
 
 const loadSaveButton = document.getElementById("load-save-button");

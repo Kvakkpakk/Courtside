@@ -1,8 +1,8 @@
 import { SKIN_TONES } from "../../data/player/avatarConfig.js";
-import { COACH_SHOE_COLOR } from "../../data/player/coachLookConfig.js";
+import { COACH_SHOE_COLOR, REFEREE_TRIM_COLOR } from "../../data/player/coachLookConfig.js";
 import { getAgedLook } from "./aging.js";
-import { TORSO_PATH, BUILD_PARTS } from "./avatarBody.js";
-import { OUTLINE, stroke } from "./avatarParts.js";
+import { TORSO_PATH, BUILD_PARTS, armPath, getHandSpot, EXTRA_ARM_POSES } from "./avatarBody.js";
+import { OUTLINE, stroke, limbOutline } from "./avatarParts.js";
 import { EXPRESSION_PARTS } from "./avatarExpressions.js";
 import { drawHead, drawHand } from "./avatar.js";
 
@@ -15,6 +15,8 @@ const OUTFITS = {
   vest: { tie: true, collar: "shirt", sleeves: "shirt", trousers: "suit", vest: true },
   polo: { tie: false, collar: "polo", sleeves: "short", trousers: "pants", top: "team" },
   jacket: { tie: false, collar: "zip", sleeves: "team", trousers: "pants", top: "team" },
+  // A referee: a gray shirt (look.shirt) with a black collar and black side stripes, short sleeves, black trousers.
+  referee: { tie: false, collar: "referee", sleeves: "short", trousers: "pants", top: "shirt" },
 };
 
 function shade(hex, amount) {
@@ -41,7 +43,7 @@ export function createCoachSvg(baseLook, options = {}) {
   const suit = look.suit === undefined ? "#262b3a" : look.suit;
   const shirt = look.shirt === undefined ? "#f4f4f1" : look.shirt;
   const pants = look.pants === undefined ? "#25272c" : look.pants;
-  const top = outfit.top === "team" ? team : suit;
+  const top = outfit.top === "team" ? team : outfit.top === "shirt" ? shirt : suit;
   const trousers = outfit.trousers === "suit" ? suit : pants;
   const expression = options.expression !== undefined && EXPRESSION_PARTS[options.expression] !== undefined ? options.expression : "neutral";
   const build = BUILD_PARTS[look.build === undefined ? "average" : look.build];
@@ -66,6 +68,11 @@ export function createCoachSvg(baseLook, options = {}) {
     if (!outfit.vest) {
       body += '<path d="M-17,50.5 L-8,92 M17,50.5 L8,92" fill="none" stroke="' + OUTLINE + '" stroke-width="3" stroke-linecap="round"/>';
     }
+  } else if (outfit.collar === "referee") {
+    // Black collar, black stripes down both sides of the shirt and a lanyard with the whistle.
+    body += '<path d="M-24,52 V112 M24,52 V112" stroke="' + REFEREE_TRIM_COLOR + '" stroke-width="7" fill="none"/>' +
+      '<path d="M-17,50.5 L-9,64 L0,58 L9,64 L17,50.5" fill="' + REFEREE_TRIM_COLOR + '" ' + stroke(3) + '/><path d="M-9,60 L0,92 L9,60" fill="none" stroke="#222" stroke-width="2.5"/>' +
+      '<rect x="-6" y="90" width="12" height="8" rx="3" fill="#c9ccd1" ' + stroke(2.5) + '/>';
   } else if (outfit.collar === "polo") {
     body += '<path d="M-17,50.5 L-9,64 L0,58 L9,64 L17,50.5" fill="' + shade(top, 22) + '" ' + stroke(3) + '/><path d="M0,58 V76" stroke="' + OUTLINE + '" stroke-width="3"/><circle cx="0" cy="66" r="1.6" fill="' + OUTLINE + '"/><circle cx="0" cy="72" r="1.6" fill="' + OUTLINE + '"/>';
   } else {
@@ -77,26 +84,29 @@ export function createCoachSvg(baseLook, options = {}) {
   }
   body += "</g>";
 
-  const armD = (side) => "M" + side * (34 + dx) + ",64 Q" + side * (50 + dx) + ",80 " + side * (48 + dx) + ",102";
+  const extraPose = EXTRA_ARM_POSES.includes(options.pose) ? options.pose : null;
+  const armD = (side) => extraPose !== null ? armPath(extraPose, side, dx) : "M" + side * (34 + dx) + ",64 Q" + side * (50 + dx) + ",80 " + side * (48 + dx) + ",102";
   const arms = [-1, 1].map(function (side) {
     const d = armD(side);
     const sleeve = outfit.sleeves === "short"
-      ? '<path d="' + d + '" pathLength="100" fill="none" stroke="' + OUTLINE + '" stroke-width="27" stroke-dasharray="36 300" stroke-linecap="butt"/><path d="' + d + '" pathLength="100" fill="none" stroke="' + sleeveColor + '" stroke-width="20" stroke-dasharray="36 300" stroke-linecap="butt"/>'
-      : '<path d="' + d + '" fill="none" stroke="' + OUTLINE + '" stroke-width="25" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="' + sleeveColor + '" stroke-width="15" stroke-linecap="round"/>';
+      ? '<path d="' + d + '" pathLength="100" fill="none" stroke="' + OUTLINE + '" stroke-width="' + limbOutline(20, 3.5) + '" stroke-dasharray="36 300" stroke-linecap="butt"/><path d="' + d + '" pathLength="100" fill="none" stroke="' + sleeveColor + '" stroke-width="20" stroke-dasharray="36 300" stroke-linecap="butt"/>'
+      : '<path d="' + d + '" fill="none" stroke="' + OUTLINE + '" stroke-width="' + limbOutline(15) + '" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="' + sleeveColor + '" stroke-width="15" stroke-linecap="round"/>';
     if (outfit.sleeves === "short") {
-      return '<path d="' + d + '" fill="none" stroke="' + OUTLINE + '" stroke-width="25" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="' + skin + '" stroke-width="15" stroke-linecap="round"/>' + sleeve;
+      return '<path d="' + d + '" fill="none" stroke="' + OUTLINE + '" stroke-width="' + limbOutline(15) + '" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="' + skin + '" stroke-width="15" stroke-linecap="round"/>' + sleeve;
     }
     return sleeve;
   }).join("");
-  const hands = drawHand(skin, -48 - dx, 108, 1) + drawHand(skin, 48 + dx, 108, -1);
-  const clipboard = look.clipboard === true && options.clipboard !== false && !options.seated
+  const hands = extraPose !== null
+    ? drawHand(skin, getHandSpot(extraPose, -1, dx).x, getHandSpot(extraPose, -1, dx).y, 1) + drawHand(skin, getHandSpot(extraPose, 1, dx).x, getHandSpot(extraPose, 1, dx).y, -1)
+    : drawHand(skin, -48 - dx, 108, 1) + drawHand(skin, 48 + dx, 108, -1);
+  const clipboard = look.clipboard === true && options.clipboard !== false && !options.seated && extraPose === null
     ? '<g transform="translate(' + (60 + dx) + ',92) rotate(12)"><rect x="-13" y="-20" width="26" height="38" rx="3" fill="#b98a4e" ' + stroke(3.5) + '/><rect x="-9" y="-15" width="18" height="29" fill="#fafafa"/><path d="M-6,-8 H6 M-6,-2 H6 M-6,4 H3" stroke="#777" stroke-width="2"/><rect x="-5" y="-23" width="10" height="6" rx="2" fill="#777" ' + stroke(2.5) + "/></g>"
     : "";
   const towel = options.towel === undefined || options.towel === null ? "" : '<path d="M-38,52 Q-52,70 -44,100 H-26 Q-30,72 -20,56Z" fill="' + options.towel.color + '" ' + stroke(4) + "/>";
   const viewBox = options.seated ? "-92 -108 184 218" : "-92 -108 184 300";
   const lower = options.seated ? "" : legs + shoes;
   return (
-    '<svg class="avatar" viewBox="' + viewBox + '" role="img" aria-label="' + (options.headset ? "Commentator" : "Coach") + ' portrait">' +
+    '<svg class="avatar" viewBox="' + viewBox + '" role="img" aria-label="' + (options.headset ? "Commentator" : look.outfit === "referee" ? "Referee" : "Coach") + ' portrait">' +
     (options.seated ? "" : '<ellipse cy="180" rx="66" ry="8" fill="' + OUTLINE + '" opacity="0.2"/>') +
     lower + body + arms + towel + hands + clipboard + drawHead(look, expression, 0) + (options.headset ? drawHeadset() : "") +
     "</svg>"

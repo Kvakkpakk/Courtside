@@ -2,10 +2,29 @@
 // points at entries by id. To add a hair style, a shoe, a mouth and so on, add one entry here: js/generation/look.js picks from the
 // ids of each registry, and js/shared/avatar.js draws whatever the recipe points at. Colors and weights are in data/player/avatarConfig.js.
 
+import { OUTLINE_SCALE, COURT_OUTLINE_SCALE } from "../../data/player/avatarConfig.js";
+
 export const OUTLINE = "#1f1b3a";
 
+let currentScale = OUTLINE_SCALE;
+
+// Draws something with the court's thinner outline (the drawing is synchronous, so the scale is only changed while it runs).
+export function withCourtOutline(draw) {
+  currentScale = COURT_OUTLINE_SCALE;
+  try {
+    return draw();
+  } finally {
+    currentScale = OUTLINE_SCALE;
+  }
+}
+
 export function stroke(width) {
-  return 'stroke="' + OUTLINE + '" stroke-width="' + width + '" stroke-linejoin="round"';
+  return 'stroke="' + OUTLINE + '" stroke-width="' + (Math.round(width * currentScale * 100) / 100) + '" stroke-linejoin="round"';
+}
+
+// The width of the outline stroke under a limb: the limb's own width plus the outline on both sides (5 on each side in the first design).
+export function limbOutline(inner, side = 5) {
+  return Math.round((inner + 2 * side * currentScale) * 100) / 100;
 }
 
 // Face shapes: the head outline is the same dome on top and a different lower half. scaleX stretches the whole head sideways.

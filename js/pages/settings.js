@@ -1,3 +1,4 @@
+import { loadCurrentGame, saveGame, getCurrentSlot, listSaves } from "../shared/storage.js";
 import { loadControls, saveControls, setKey, resetKeys } from "../shared/controls.js";
 import { KEY_LABELS, KEY_SECTIONS } from "../../data/match/controlsConfig.js";
 import { loadAppearance, saveAppearance, applyAppearance, getDefaultAppearance, getStatColors } from "../shared/appearance.js";
@@ -65,6 +66,18 @@ undoCheck.addEventListener("change", function () {
 });
 qualityCheck.addEventListener("change", function () {
   controls.showShotQuality = qualityCheck.checked;
+  saveControls(controls);
+});
+const courtNames = document.getElementById("court-names");
+const courtPositions = document.getElementById("court-positions");
+courtNames.value = controls.courtNames;
+courtPositions.checked = controls.courtPositions;
+courtNames.addEventListener("change", function () {
+  controls.courtNames = courtNames.value;
+  saveControls(controls);
+});
+courtPositions.addEventListener("change", function () {
+  controls.courtPositions = courtPositions.checked;
   saveControls(controls);
 });
 document.getElementById("keys-reset").addEventListener("click", function () {
@@ -159,3 +172,56 @@ document.getElementById("colors-reset").addEventListener("click", function () {
   drawColors();
 });
 drawColors();
+
+// The chance of being fired belongs to the open game (save.canBeFired, default on).
+const firedCheck = document.getElementById("fired-check");
+const openGame = loadCurrentGame();
+if (openGame === null || openGame === undefined) {
+  firedCheck.disabled = true;
+} else {
+  firedCheck.checked = openGame.canBeFired !== false;
+  firedCheck.addEventListener("change", function () {
+    openGame.canBeFired = firedCheck.checked;
+    saveGame(getCurrentSlot(), openGame);
+  });
+}
+
+// Storage: how much room the browser gives this site, how much is used, and how big each save is.
+function formatSize(bytes) {
+  if (bytes >= 1024 * 1024 * 1024) {
+    return (bytes / (1024 * 1024 * 1024)).toFixed(1) + " GB";
+  }
+  if (bytes >= 1024 * 1024) {
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+  return Math.max(1, Math.round(bytes / 1024)) + " KB";
+}
+
+async function drawStorage() {
+  const summary = document.getElementById("storage-summary");
+  const slots = document.getElementById("storage-slots");
+  const persistNote = document.getElementById("storage-persist");
+  const persistButton = document.getElementById("storage-persist-button");
+  slots.replaceChildren();
+  for (const entry of listSaves()) {
+    const size = JSON.stringify(entry.save).length;
+    slots.append(make("li", "", "Slot " + entry.slot + ": " + (entry.save.leagueName || "a game") + ", year " + entry.save.year + ", " + formatSize(size)));
+  }
+  if (!navigator.storage || !navigator.storage.estimate) {
+    summary.textContent = "This browser does not say how much room it gives. Saves are kept in the browser's database.";
+    return;
+  }
+  const estimate = await navigator.storage.estimate();
+  summary.textContent = "The browser lets this site use about " + formatSize(estimate.quota) + " in all and " + formatSize(estimate.usage) + " is used (saves, and anything else the site keeps).";
+  if (navigator.storage.persisted) {
+    const kept = await navigator.storage.persisted();
+    persistNote.textContent = kept ? "The browser has promised to keep the saves, even when the disk is nearly full." : "The browser may delete the saves if the disk is nearly full, unless you ask it to keep them.";
+    persistButton.hidden = kept || !navigator.storage.persist;
+    persistButton.onclick = async function () {
+      await navigator.storage.persist();
+      drawStorage();
+    };
+  }
+}
+
+drawStorage();

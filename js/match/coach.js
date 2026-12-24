@@ -35,8 +35,15 @@ export function chooseSubstitutions(side, perceive) {
   // What the player is worth per possession over the horizon: his strength at the energy he will have halfway through it (a player who stays on keeps draining).
   const worth = function (player, onCourt) {
     const energy = Math.max(0, Math.min(100, seen(player.id) - (onCourt ? config.DRAIN_PER_POSSESSION * config.SUB_HORIZON * 0.5 : 0)));
-    return getPlayerStrength(getTiredPlayer(player, energy)) * config.SUB_POINTS_PER_STRENGTH;
+    return getPlayerStrength(getTiredPlayer(player, energy)) * config.SUB_POINTS_PER_STRENGTH * strengthScale + (side.minuteBoost === undefined ? 0 : side.minuteBoost[player.id] || 0) - (stars.has(player.id) ? restPoints : 0);
   };
+  // The coach's win estimate (Ola, 24 Dec): how likely his team is to win now. A close game is worth every point, so strength counts for more and the stars stay on; a decided game
+  // (a leader or a trailer far from level) is not worth the energy, so strength counts for less and the stars rest, more so for a coach with good Fatigue management.
+  const win = side.winChance === undefined ? 0.5 : side.winChance;
+  const leverage = 4 * win * (1 - win);
+  const strengthScale = config.LEVERAGE_FLOOR + (1 - config.LEVERAGE_FLOOR) * leverage;
+  const restPoints = config.REST_POINTS * (1 - leverage) * (0.6 + (side.coach === undefined || side.coach.fatigueManagement === undefined ? 55 : side.coach.fatigueManagement) / 100 * 0.8);
+  const stars = new Set(side.roster.slice().sort(function (a, b) { return getPlayerStrength(b) - getPlayerStrength(a); }).slice(0, config.STARS_RESTED).map(function (player) { return player.id; }));
   const candidates = side.lineup.filter(function (id) {
     return side.stints[id] >= config.MIN_STINT_POSSESSIONS;
   }).map(function (id) {

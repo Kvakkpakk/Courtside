@@ -1,5 +1,6 @@
 import { createName } from "./nameGenerator.js"
-import { createLoadout } from "./loadoutGenerator.js"
+import { createLoadout } from "./loadoutGenerator.js";
+import { createDefLoadout } from "./defLoadoutGenerator.js";
 import { createHeight, createWingspan, createWeight } from "./size.js"
 import { addBehaviorLevels } from "./behavior.js"
 import { createLook } from "./look.js"
@@ -46,7 +47,7 @@ function maybeAddOutlier(ceilings) {
 }
 
 // slot is an entry from the roster template. Without a slot, or with "any", the position is random.
-// A slot can carry a ceilingShift (bench slots). options.ceilingShift moves every ceiling (negative for weaker players) and wins over the slot's. options.allowOutlier turns the outlier chance on or off.
+// options.age gives the player an age (draft prospects). A slot can carry a ceilingShift (bench slots). options.ceilingShift moves every ceiling (negative for weaker players) and wins over the slot's. options.allowOutlier turns the outlier chance on or off.
 export function createPlayer(id, slot, options = {}) {
   // options override the slot's own shift, and no shift at all means 0.
   const slotShift = slot !== undefined && slot.ceilingShift !== undefined ? slot.ceilingShift : 0;
@@ -58,7 +59,7 @@ export function createPlayer(id, slot, options = {}) {
   const names = createName();
 
   const ageShift = options.ageShift === undefined ? 0 : options.ageShift;
-  const age = randomBellAround(AGE_AVERAGE + ageShift, AGE_SPREAD, MIN_AGE, MAX_AGE);
+  const age = options.age !== undefined ? options.age : randomBellAround(AGE_AVERAGE + ageShift, AGE_SPREAD, MIN_AGE, MAX_AGE);
   const peakAge = randomBellAround(PEAK_AGE_AVERAGE, PEAK_AGE_SPREAD, PEAK_AGE_MIN, PEAK_AGE_MAX);
 
   const ceilings = createCeilings(position, ceilingShift);
@@ -91,6 +92,7 @@ export function createPlayer(id, slot, options = {}) {
 
   addBehaviorLevels(player);
   player.loadout = createLoadout(player);
+  player.defLoadout = createDefLoadout(player);
   player.look = createLook(player);
 
   return player;

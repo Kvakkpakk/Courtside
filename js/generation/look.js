@@ -1,5 +1,5 @@
 import { SKIN_TONES, HAIR_COLORS, HEADWEAR_CHANCE, HEADWEAR_COLORS, HAIR_TIE_COLORED_CHANCE, HAIR_TIE_COLORS, WRISTBAND_CHANCE, WRISTBAND_COLORS, SHOE_UPPER_COLORS, SHOE_SOLE_COLORS, SHOE_ACCENT_COLORS, INTENSE_DEFAULT_CHANCE, MAX_JERSEY_NUMBER, DEFAULT_SKIN_WEIGHTS, REGION_SKIN_WEIGHTS, DEFAULT_HAIR_WEIGHTS, REGION_HAIR_WEIGHTS, FACIAL_HAIR_CHANCE, GREY_PREMATURE_CHANCE, BALDING_CHANCE, BALDING_SHAVES_CHANCE, MARK_CHANCES, EYEWEAR_CHANCE, EYEWEAR_FRAME_COLORS, EYEWEAR_TINTS, EARRING_CHANCE, EARRING_COLORS, MOUTHGUARD_CHANCE, MOUTHGUARD_CHEWS_CHANCE, MOUTHGUARD_COLORS, JERSEY_CUT_WEIGHTS, UNDERSHIRT_COLORS, SHOOTING_SLEEVE_CHANCE, ARM_SLEEVE_CHANCE, ELBOW_PAD_CHANCE, GEAR_COLORS, TOWEL_CHANCE, TOWEL_COLORS, ACCESSORY_REPEAT_FACTOR, BUILD_WEIGHTS } from "../../data/player/avatarConfig.js";
-import { OUTFIT_WEIGHTS, SUIT_COLORS, PANTS_COLORS, SHIRT_COLORS, CLIPBOARD_CHANCE } from "../../data/player/coachLookConfig.js";
+import { OUTFIT_WEIGHTS, SUIT_COLORS, PANTS_COLORS, SHIRT_COLORS, CLIPBOARD_CHANCE, REFEREE_PANTS_COLOR } from "../../data/player/coachLookConfig.js";
 import { BROW_PARTS } from "../shared/avatarExpressions.js";
 import { EYE_PARTS, MOUTH_PARTS, SHOE_PARTS, HEADWEAR_PARTS, FACE_SHAPE_PARTS } from "../shared/avatarParts.js";
 import { hashText, createSeededRandom } from "../shared/seeded.js";
@@ -139,8 +139,8 @@ export function getCoachLook(coach) {
   look.wristband = null;
   look.outfit = coach.outfit !== undefined ? coach.outfit : pickWeighted(random, Object.keys(OUTFIT_WEIGHTS), Object.values(OUTFIT_WEIGHTS));
   look.suit = coach.suit !== undefined ? coach.suit : pick(random, SUIT_COLORS);
-  look.pants = pick(random, PANTS_COLORS);
+  look.pants = coach.pants !== undefined ? coach.pants : coach.outfit === "referee" ? REFEREE_PANTS_COLOR : pick(random, PANTS_COLORS);
   look.shirt = coach.shirt !== undefined ? coach.shirt : pick(random, SHIRT_COLORS);
-  look.clipboard = random() < CLIPBOARD_CHANCE;
+  look.clipboard = coach.outfit === "referee" ? false : random() < CLIPBOARD_CHANCE;
   return look;
 }

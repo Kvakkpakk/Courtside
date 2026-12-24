@@ -43,6 +43,9 @@ export const EXPRESSION_EYES = {
   droop: function (cx) {
     return inkEye(cx, 24, 11, 7.5) + GLINT(cx, 22, 2.5) + '<path d="M' + (cx - 10) + ",33 q10,6 20,0" + '" fill="none" stroke="' + OUTLINE + '" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>';
   },
+  narrow: function (cx) {
+    return inkEye(cx, 23, 11, 6) + GLINT(cx, 21.5, 2.4) + line("M" + (cx - 14) + ",18 H" + (cx + 14), 5.5);
+  },
   squint: function (cx, side) {
     const x = side === -1 ? 1 : -1;
     return line("M" + (cx - x * 8) + ",12 L" + (cx + x * 7) + ",21 L" + (cx - x * 8) + ",30", 5);
@@ -67,6 +70,7 @@ export const EXPRESSION_MOUTHS = {
   laugh: '<path d="M-17,34 Q0,64 17,34Z" fill="' + OUTLINE + '" stroke="' + OUTLINE + '" stroke-width="3" stroke-linejoin="round"/><path d="M-13,35.5 H13 V40 H-13Z" fill="#fff"/>' + TONGUE + line("M-21,38 q-3,3 -1,7 M21,38 q3,3 1,7", 3),
   chatter: '<rect x="-11" y="41" width="22" height="9" rx="2.5" fill="#fff" stroke="' + OUTLINE + '" stroke-width="3.5"/><path d="M-5.5,41 v9 M0,41 v9 M5.5,41 v9" stroke="' + OUTLINE + '" stroke-width="2"/>' + line("M-14,40 l-3,-2 M14,40 l3,-2", 2.5),
   grinHot: '<path d="M-13,39 Q2,58 15,37Z" fill="#fff" stroke="' + OUTLINE + '" stroke-width="3.5" stroke-linejoin="round"/><path d="M-8,44.5 Q2,50 11,43.5" fill="none" stroke="' + OUTLINE + '" stroke-width="2"/>',
+  set: line("M-11,46 H11", 5),
   smug: line("M-10,45 q12,7 20,-7", 4),
   disbelief: line("M-8,45 q8,-3 16,0", 4),
 };
@@ -75,7 +79,7 @@ export const EXPRESSION_MOUTHS = {
 // and mouth to use instead of the player's own (null keeps his own), and whether the mouthguard shows.
 export const EXPRESSION_PARTS = {
   neutral: { browAngle: 0, browLift: 0, eyes: null, mouth: null, guard: false },
-  intense: { browAngle: 14, browLift: 6, eyes: null, mouth: null, guard: true, flatMouth: true },
+  intense: { browAngle: 24, browLift: 8, eyes: "narrow", mouth: "set", guard: true, flatMouth: true },
   celebrating: { browAngle: -8, browLift: -4, eyes: "happy", mouth: "cheer", guard: false },
   shocked: { browAngle: -8, browLift: -8, eyes: "wide", mouth: "shock", guard: false },
   angry: { browAngle: 24, browLift: 8, eyes: null, mouth: "gritted", guard: true },

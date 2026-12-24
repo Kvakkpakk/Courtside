@@ -80,8 +80,15 @@ export function describeEvent(event, names, hideCost, showQuality) {
         boards: names[event.foulerId] + (event.offensive ? " commits an offensive foul against " : " fouls ") + names[event.playerId] + " on the boards",
         screen: names[event.foulerId] + " sets an illegal screen on " + names[event.playerId],
       }[event.cause];
-      return text + count + ".";
+      const hardness = { 1: " A hard foul.", 2: " A flagrant foul.", 3: " A flagrant foul, and he is ejected." }[event.level] || "";
+      return text + count + "." + hardness;
     }
+    case "missedFoul":
+      return "Contact between " + names[event.foulerId] + " and " + names[event.playerId] + ", and no call.";
+    case "injury":
+      return who + (event.severity === "severe" ? " is hurt and cannot go on." : " is hurt, and is not the same for the rest of the game.");
+    case "ejected":
+      return who + " is ejected.";
     case "inboundFoul":
       return names[event.foulerId] + " fouls " + names[event.playerId] + " on the inbound" + (event.foulCount === undefined ? "" : ", his " + ordinal(event.foulCount)) + ".";
     case "timeout":
@@ -158,7 +165,7 @@ export function describeEvent(event, names, hideCost, showQuality) {
     case "rebound":
       return who + " gets the " + (event.offensive ? "offensive" : "defensive") + " rebound.";
     case "tip":
-      return who + " wins the tip over " + names[event.loserId] + ".";
+      return who + " wins the tip over " + names[event.loserId] + (event.toId === undefined || String(event.toId) === String(event.playerId) ? "." : " and taps it to " + names[event.toId] + ".");
     case "turnover":
       if (event.defensive === true) {
         return who + " throws the outlet pass away, and " + names[event.stealerId] + " picks it off.";
@@ -174,7 +181,7 @@ export function describeEvent(event, names, hideCost, showQuality) {
     case "scheme":
       return "The defense changes to: " + schemes[event.schemeId].label.toLowerCase() + ".";
     case "substitution":
-      return names[event.inId] + " comes in for " + names[event.outId] + (event.foulOut ? ", who has fouled out." : event.foulTrouble ? ", who is in foul trouble." : ".");
+      return names[event.inId] + " comes in for " + names[event.outId] + (event.injured ? ", who is hurt." : event.ejected ? ", who is ejected." : event.foulOut ? ", who has fouled out." : event.capped ? ", who has played his limit." : event.foulTrouble ? ", who is in foul trouble." : ".");
     default:
       return null;
   }

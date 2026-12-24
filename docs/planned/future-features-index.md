@@ -1,5 +1,7 @@
 # Future features index
 
+Not built yet (the finished part is in docs/built/). Before building from this doc, also read: all docs.
+
 Things we have talked about and decided on, but not built yet. One file per part of the game. When something is built, move it out of its file (or delete the line).
 
 - [league.md](league.md): circuit, tournaments, cup, draft, trades, salary cap, free agency

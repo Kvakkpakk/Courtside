@@ -21,3 +21,17 @@ export const COMMENTATORS = [
   { id: "commentator-1", firstName: "Dale", lastName: "Hart", region: "United States", age: 56, outfit: "suitOpen", suit: "#5a2f3a", shirt: "#f4f4f1" },
   { id: "commentator-2", firstName: "Mina", lastName: "Okafor", region: "Nigeria", age: 41, outfit: "vest", suit: "#1f3550", shirt: "#cfe0f2" },
 ];
+
+// The referees (Ola): three officials on the court (the lead at the baseline, the center on the far side, the trail behind the play), made with the game
+// like the commentators (js/generation/refereeGenerator.js): a name, a region, an age and a gray shirt. Black trousers and shoes. REFEREES is only the
+// fallback for saves made before they existed.
+export const REFEREE_COUNT = 3;
+export const REFEREE_AGE = { average: 46, spread: 8, min: 28, max: 64 };
+export const REFEREE_SHIRT_COLORS = ["#9aa0a6", "#aeb3b8", "#8b9298"];
+export const REFEREE_PANTS_COLOR = "#1d1d1d";
+export const REFEREE_TRIM_COLOR = "#1d1d1d";
+export const REFEREES = [
+  { id: "referee-1", firstName: "Tom", lastName: "Bellamy", region: "United States", age: 52, outfit: "referee", shirt: "#9aa0a6" },
+  { id: "referee-2", firstName: "Ana", lastName: "Ribeiro", region: "Brazil", age: 41, outfit: "referee", shirt: "#aeb3b8" },
+  { id: "referee-3", firstName: "Joel", lastName: "Lindqvist", region: "Sweden", age: 47, outfit: "referee", shirt: "#8b9298" },
+];

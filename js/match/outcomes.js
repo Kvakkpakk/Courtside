@@ -3,6 +3,7 @@ import { playtypes } from "../../data/player/playtypes.js";
 import { zones } from "../../data/match/zones.js";
 import { clamp } from "../shared/utils.js";
 import { calculatePlaytypeFit } from "../generation/loadoutGenerator.js";
+import { getDefEffect } from "./defCards.js";
 import { getStatValue } from "../generation/size.js";
 import * as config from "../../data/match/outcomeConfig.js";
 import * as weightConfig from "../../data/match/weightConfig.js";
@@ -87,7 +88,7 @@ function getRimProtection(defenderPoints) {
   for (const point of defenderPoints) {
     const distance = Math.hypot(point.x - RIM.x, point.y - RIM.y);
     if (distance <= config.RIM_PROTECT_RADIUS_FEET) {
-      best = Math.max(best, normalizeRating(point.player.rimProtection));
+      best = Math.max(best, normalizeRating(point.player.rimProtection) + getDefEffect(point.player, "rimAnchor", "rimProtection"));
       crowd++;
     }
   }
@@ -216,7 +217,7 @@ export function getBlockers(kind, situation) {
     }
     const rating = getBlockRating(entry.player);
     const factor = clamp(rating / config.BLOCK_REFERENCE_RATING, config.BLOCK_MIN_FACTOR, config.BLOCK_MAX_FACTOR);
-    const own = config.BLOCK_CHANCE[kind] * closeness * factor;
+    const own = config.BLOCK_CHANCE[kind] * closeness * factor * (1 + getDefEffect(entry.player, "rimAnchor", "blockMultiplier"));
     noBlock *= 1 - own;
     blockers.push({ id: entry.player.id, chance: own });
   }

@@ -1,5 +1,7 @@
 # Players
 
+Not built yet (the finished part is in docs/built/). Before building from this doc, also read: docs/built/players.md, docs/planned/league.md (contracts, offseason), docs/planned/coaching.md (loadout swaps, mentors), docs/planned/match.md.
+
 ## Attributes
 - Decided: 17 stats are in the game now (see `data/playerConfig.js`). Rebounding is split into offensive and defensive rebounding.
 - Decided: overalls stay "flat", and specialties should stand out.
@@ -34,7 +36,8 @@
 - Built: each player has a peak age (24 to 31, bell around 27) and a label from it (early peaker 25 and under, late bloomer 29 and over, `getPeakLabel`). Growth runs from age 18 to the peak with a share of the gap drawn per stat (15 to 40%), fast early and slower near the peak.
 - Built: decline after the peak by stat type (`agingType` per stat in `playerConfig.js`): athletic stats start 3 years after the peak and lose 2.5 a year, skill stats start after 5 years and lose 1.5, IQ stats after 6 years and 0.75. In tests, players 34 and older and well past their peak had lost about 15 (athletic), 6 (skill) and 2.5 (IQ) points.
 - Built: the outlier. A 0.4% chance per player that one of his three best stats gets a ceiling of 90 to 92. About 0.77 per league, and 46% of leagues have none. Free agents never get one.
-- Not built: the Progression Break that pays out growth, the maxed marker and maintenance, and the player card (peak label, grades). Ceilings are stored in the save but not shown.
+- Built (24 Dec, first version, numbers are first guesses): progression. `data/player/progressionConfig.js`, `js/progression/progression.js`. Official matches add units to the bars of the stats the player used (shots by kind, assists, passes, drives and their defenders, rebounds, blocks, steals, screens and cuts, plus a small amount per possession on the floor for stamina, defensive IQ and so on), so a decoy fills nothing. A Progression Break (after tournaments 2 and 4) pays out: every full bar rolls a share of the distance to what the stat can reach (ceiling minus what age has taken), the share and the bar size set by age band (young: small bars, big rolls). Bars can fill several times, a maxed stat wastes the rest. `isMaxed` is the maxed marker (the card does not show it yet). The year's end (`agePlayer`) takes the decline by stat type from the existing aging profile, reduced by maintenance for a focus stat from age 30 (more units, less decline), and empties the bars. One training focus per player fills its bar 2 times faster (the AI picks the stat with the most room that he uses most); a mentor adds 0.6 to that multiplier (`canMentor` is the HHS rule; no screen assigns mentors yet). Retirement from 34 with a growing chance. Measured over 3 seasons: 18 to 21 gain about 1.7, 0.9 and 0.6 in average strength a year, 22 to 24 about 0.6, 0.3, 0.3, 25 to 27 about 0.2 and 0.1, 28 and older about 0.
+- Not built: the player card (peak label, grades, maxed marker), the screen for focus and mentors, playtype bars.
 
 ## Mentors
 - Decided: bench mentors are allowed ("locker room guys"). No rotation requirement. The cost is salary and a roster slot.
@@ -115,3 +118,4 @@
 - Vertical leap (VRT, `vertical`): added for the tip-off, with the other athletic stats. Base by position pg 66, sg 74, sf 72, pf 66, c 58 (first guesses). Other uses later (rebounds, blocks, dunks) are open.
 
 - Stat names changed (Ola; labels and abbreviations only, the keys in code are the same): Off the dribble is now "Pull-up" (PUL), Vertical leap is "Vertical" (VRT), Hands is "On-ball steal" (OBS: "Hands" means catching in basketball, the stat is taking the ball off the man he guards), Passing lanes is "Interception" (INT).
+

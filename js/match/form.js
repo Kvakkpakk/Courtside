@@ -1,5 +1,13 @@
 import * as config from "../../data/match/formConfig.js";
 import * as coachLook from "../../data/player/coachLookConfig.js";
+import { getResilienceFactor } from "../../data/match/foulHardnessConfig.js";
+
+// Mental resilience (Ola): a bad play (being dunked on, a miss, a turnover) weighs less on a mentally resilient player and more on a fragile one. The game page gives the
+// lookup of the players in the game (id -> mental resilience).
+let resilienceOf = function () { return 50; };
+export function setFormResilience(lookup) {
+  resilienceOf = lookup;
+}
 
 // Form and expressions in a game (see data/match/formConfig.js). Everything is worked out from the list of events up to a point, so a replay or an
 // undo gives the same faces, and the engine does not know about it: form does not touch the shot odds.
@@ -85,7 +93,7 @@ export function getFormAt(events, eventCount, possession) {
           }
         }
         const multiplier = Math.min(config.STREAK_MAX_MULTIPLIER, 1 + (Math.abs(entry.streak) - 1) * config.STREAK_BONUS);
-        entry.form += direction * value * multiplier;
+        entry.form += direction * value * multiplier * (direction < 0 ? getResilienceFactor(resilienceOf(play.playerId)) : 1);
       }
       entry.last = { kind: play.kind, possession: event.possession, fouledMiss: play.fouledMiss === true, goodLook: play.goodLook === true };
     }

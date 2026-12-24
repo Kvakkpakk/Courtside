@@ -1,3 +1,4 @@
+import { getDefEffect } from "./defCards.js";
 import { zones } from "../../data/match/zones.js";
 import { getStatValue } from "../generation/size.js";
 import { clamp } from "../shared/utils.js";
@@ -90,7 +91,7 @@ export function getReboundContest(context, kind) {
   for (const defender of context.defenders) {
     const player = context.matchup[defender.manId];
     const rating = getReboundRating(player, "defensiveRebounding") / 100;
-    const weight = Math.pow(rating, config.REBOUND_RATING_POWER) * getCloseness(player, defender.x, defender.y, landing);
+    const weight = Math.pow(rating, config.REBOUND_RATING_POWER) * getCloseness(player, defender.x, defender.y, landing) * (1 + getDefEffect(player, "glassCleaner", "reboundMultiplier"));
     defenseWeights.push({ id: player.id, weight });
     defenseTotal += weight;
   }

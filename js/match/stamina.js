@@ -1,7 +1,9 @@
+import { getDefEffect } from "./defCards.js";
 import { basketballAttributes, MIN_RATING } from "../../data/player/playerConfig.js";
 import { clamp } from "../shared/utils.js";
 import * as config from "../../data/match/staminaConfig.js";
 import * as weightConfig from "../../data/match/weightConfig.js";
+import { FOUL_LEVELS, getResilienceFactor } from "../../data/match/foulHardnessConfig.js";
 
 // Energy over a game: who is tired, how it hurts and how the bench recovers.
 
@@ -16,7 +18,7 @@ function getStaminaFactor(player) {
 
 // How much energy a player loses for an amount of work: less for a player with high stamina.
 export function getDrain(player, amount) {
-  return amount / getStaminaFactor(player);
+  return amount * (1 + getDefEffect(player, "stopper", "drain")) / getStaminaFactor(player);
 }
 
 // How much energy a resting player gets back: more for a player with high stamina.
@@ -35,7 +37,9 @@ export function getTiredPlayer(player, energy) {
     if (attribute.name === "stamina" || player[attribute.name] === undefined) {
       continue;
     }
-    const loss = config.FATIGUE_MAX_LOSS * tired * config.FATIGUE_BY_AGING_TYPE[attribute.agingType];
+    // Resilience counters tiredness: physical for athletic and skill stats, mental for IQ stats (Ola).
+    const resilience = getResilienceFactor(attribute.agingType === "iq" ? player.resilienceMental : player.resiliencePhysical);
+    const loss = config.FATIGUE_MAX_LOSS * tired * config.FATIGUE_BY_AGING_TYPE[attribute.agingType] * resilience;
     copy[attribute.name] = Math.max(MIN_RATING, player[attribute.name] * (1 - loss));
   }
   return copy;
@@ -58,6 +62,11 @@ export function updateEnergy(energy, playersById, onCourtIds, events) {
     work[id] = config.DRAIN_PER_POSSESSION;
   }
   for (const event of events) {
+    // A hard foul tires the player who was fouled.
+    const level = event.type === "foul" ? event.level : event.type === "shot" && event.fouled ? event.foulLevel : 0;
+    if (level > 0 && work[event.playerId] !== undefined) {
+      work[event.playerId] += FOUL_LEVELS[level].drain;
+    }
     // The defenders who press on an inbound (see inboundConfig.js) pay for it.
     if (event.pressIds !== undefined) {
       for (const id of event.pressIds) {
@@ -72,9 +81,20 @@ export function updateEnergy(energy, playersById, onCourtIds, events) {
     }
     if (work[event.playerId] !== undefined) {
       work[event.playerId] += cost.offense;
+      // A shot costs more by its kind (a three more than a layup).
+      if (event.type === "shot" && config.SHOT_DRAIN_BY_KIND[event.kind] !== undefined) {
+        work[event.playerId] += config.SHOT_DRAIN_BY_KIND[event.kind];
+      }
     }
     if (event.defenderId !== undefined && work[event.defenderId] !== undefined) {
       work[event.defenderId] += cost.defense;
+    }
+    // The second man of a play (the roller or popper of a pick and roll, the cutter) pays too: a play is tiring for both of them (Ola).
+    if (cost.partner !== undefined) {
+      const partnerId = event.screenerId !== undefined ? event.screenerId : event.cutterId;
+      if (partnerId !== undefined && partnerId !== null && work[partnerId] !== undefined) {
+        work[partnerId] += cost.partner;
+      }
     }
   }
   for (const id of Object.keys(energy)) {

@@ -1,0 +1,6 @@
+# Docs
+
+- `docs/planned/`: what is decided or proposed and not built yet. Every doc starts with a "Before building, also read" line naming the docs it depends on. When something here is built, its text moves to `docs/built/` (same file name) and this doc keeps only what is left.
+- `docs/built/`: what is finished and how it works (files, config names, numbers that were measured). The code and this folder win over an old planned text.
+- `docs/planned/open-list.md`: the running list of everything still open, with the docs to check for each item.
+- Tuning numbers live in the config files named in the docs, never in the docs.

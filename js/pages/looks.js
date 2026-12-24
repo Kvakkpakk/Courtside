@@ -5,11 +5,12 @@ import { EXPRESSION_PARTS } from "../shared/avatarExpressions.js";
 import { getLook, getCoachLook } from "../generation/look.js";
 import { getKits } from "../generation/kit.js";
 import { getShortName } from "../shared/names.js";
-import { createToken, setToken, HALF_VIEWBOX } from "./courtView.js";
+import { createToken, setToken, createFloor, createHoops, getRefereePlaces, getRefereeDetails, HALF_VIEWBOX } from "./courtView.js";
+import { getCourt } from "../generation/court.js";
 import { drawSidelines } from "./sidelines.js";
 import { createCourtLines, createFarCourtLines, createSvgElement, toPictureY } from "../match/setDiagram.js";
 import { COURT_LENGTH_FEET } from "../../data/match/courtViewConfig.js";
-import { COMMENTATORS, COMMENTATOR_OUTFIT_WEIGHTS, OUTFIT_LABELS } from "../../data/player/coachLookConfig.js";
+import { COMMENTATORS, REFEREES, COMMENTATOR_OUTFIT_WEIGHTS, OUTFIT_LABELS } from "../../data/player/coachLookConfig.js";
 
 // The overview of the looks (Ola): the players and coaches of the current save (filter by team), the commentators, and the expressions and outfits shown on one person.
 const save = loadCurrentGame();
@@ -102,7 +103,7 @@ function grid(cards, total, more) {
 }
 
 function players() {
-  const list = save.playerDatabase.filter((player) => matches(player) && (state.team === "all" || (state.team === "free" ? player.teamId === null : String(player.teamId) === state.team)));
+  const list = save.playerDatabase.filter((player) => matches(player) && (state.team === "all" || (state.team === "free" ? player.teamId === null && !player.prospect : String(player.teamId) === state.team)));
   const cards = list.slice(0, state.shown).map((player) => card(createAvatarElement(getLook(player), { kit: teamKit(player.teamId), age: player.age }), getShortName(player), player.positions[0].toUpperCase() + " · " + player.age));
   return [controls(true), grid(cards, list.length, list.length > state.shown)];
 }
@@ -111,6 +112,11 @@ function coaches() {
   const list = (save.coaches || []).filter(matches);
   const cards = list.map((coach) => card(createCoachElement(getCoachLook(coach), { age: coach.age, tieColor: teamKit(coach.teamId).jersey }), getShortName(coach), OUTFIT_LABELS[getCoachLook(coach).outfit] + " · " + coach.age));
   return [controls(false), grid(cards, list.length, false)];
+}
+
+function referees() {
+  const cards = (save.referees || REFEREES).map((person) => card(createCoachElement(getCoachLook(person), { age: person.age }), person.firstName + " " + person.lastName, "Referee · " + person.age));
+  return [grid(cards, cards.length, false)];
 }
 
 function commentators() {
@@ -167,7 +173,9 @@ function inGame() {
   const rosterOf = (team) => save.playerDatabase.filter((player) => player.teamId === team.id);
   const kits = { home: getKits(home).home, away: getKits(away).away };
   const svg = createSvgElement("svg", { class: "court", viewBox: HALF_VIEWBOX });
-  svg.append(createFarCourtLines(COURT_LENGTH_FEET), createCourtLines());
+  const homeCourt = getCourt(home);
+  svg.style.setProperty("--court-lines", homeCourt.lines);
+  svg.append(createFloor(homeCourt), createFarCourtLines(COURT_LENGTH_FEET), createCourtLines());
   const spots = [[0, 27], [-17, 21], [17, 21], [-21, 8], [9, 9]];
   const place = (x, y) => ({ x, y: toPictureY(y) });
   const draw5 = function (team, kit, defense) {
@@ -180,6 +188,13 @@ function inGame() {
   };
   draw5(away, kits.away, true);
   draw5(home, kits.home, false);
+  (save.referees || REFEREES).forEach(function (person, index) {
+    const group = createToken(svg, "referee-" + person.id);
+    const spot = getRefereePlaces(spots[0])[index];
+    setToken(group, place(spot.x, spot.y), getRefereeDetails(person));
+    svg.append(group);
+  });
+  svg.append(createHoops());
   const court = make("div", "looks__court");
   court.append(svg);
   const sidelines = make("div", "sidelines");
@@ -189,7 +204,23 @@ function inGame() {
   return [row, court, sidelines];
 }
 
-const TABS = { players, coaches, commentators, expressions, "in game": inGame };
+// The court of every team (the home team's court is the one played on), drawn as the half court with its name.
+function courts() {
+  const cards = save.teams.map(function (team) {
+    const style = getCourt(team);
+    const svg = createSvgElement("svg", { class: "court", viewBox: HALF_VIEWBOX });
+    svg.style.setProperty("--court-lines", style.lines);
+    svg.append(createFloor(style), createFarCourtLines(COURT_LENGTH_FEET), createCourtLines(), createHoops());
+    const holder = make("div", "looks__court looks__court--small");
+    holder.append(svg);
+    return card(holder, team.name);
+  });
+  const box = make("div", "looks__grid looks__grid--courts");
+  box.append(...cards);
+  return [box];
+}
+
+const TABS = { players, coaches, commentators, referees, expressions, courts, "in game": inGame };
 function draw(keepFocus) {
   tabs.replaceChildren();
   for (const id of Object.keys(TABS)) {

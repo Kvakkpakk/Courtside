@@ -79,6 +79,25 @@ export const playtypes = {
     type: "passive",
     stats: { threePoint: 0.5, midRange: 0.3, stamina: 0.2 },
   },
+  // The three cards added where the offence was thin (Ola, 24 Dec): the mid-range game, drawing fouls, and finishing lobs and cuts at the rim.
+  midrangeAssassin: {
+    label: "Mid-range assassin",
+    abbreviation: "MID",
+    type: "passive",
+    stats: { midRange: 0.6, fadeaway: 0.2, offTheDribble: 0.2 },
+  },
+  foulMagnet: {
+    label: "Foul magnet",
+    abbreviation: "FOUL",
+    type: "passive",
+    stats: { foulDrawing: 0.4, offTheDribble: 0.3, layup: 0.3 },
+  },
+  lobFinisher: {
+    label: "Lob finisher",
+    abbreviation: "LOB",
+    type: "passive",
+    stats: { dunk: 0.5, vertical: 0.3, offBallIQ: 0.2 },
+  },
   transitionRunner: {
     label: "Transition runner",
     abbreviation: "TRAN",
