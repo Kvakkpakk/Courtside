@@ -81,7 +81,7 @@ export function drawThrone(mvp, mvpTeam, showCrown = true) {
     const kit = getKits(mvpTeam).home;
     const svg = createAvatarSvg(getLook(mvp), { expression: "smug", seated: true, age: mvp.age, kit: kit, items: mvp.holds.filter(function (item) { return item === "cup"; }), pose: "rest" });
     // Legs: the lower half of a standing avatar, hanging in front of the seat, shoes on its lower edge.
-    const legs = createAvatarSvg(getLook(mvp), { expression: "neutral", pose: "crossed", age: mvp.age, kit: kit });
+    const legs = createAvatarSvg(getLook(mvp), { expression: "neutral", age: mvp.age, kit: kit, shoesOnly: true });
     parts += '<g clip-path="url(#legsClip)">' + place(legs, FULL_BOX, 420, 226, 160) + "</g>" +
       place(svg, SEATED_BOX, 420, 226, 160);
   } else {

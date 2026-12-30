@@ -32,18 +32,21 @@
             </div>
             <div class="season-progress" aria-hidden="true"><div id="progress-bar" class="season-progress__bar"></div></div>
           </section>
+          <div class="season-views" data-view="tournament">
+          <div class="fit-tabs__bar"><button type="button" class="fit-tabs__tab fit-tabs__tab--on" data-view="tournament">1 Tournament</button><button type="button" class="fit-tabs__tab" data-view="standings">2 Standings</button><button type="button" class="fit-tabs__tab" data-view="report" id="report-tab" hidden>3 Report</button></div>
           <section id="report-panel" class="season-panel" aria-label="Report" hidden>
             <h2 id="report-title"></h2>
             <div id="report-body"></div>
           </section>
-          <section class="season-panel" aria-label="Tournament">
+          <section class="season-panel" aria-label="Tournament" id="tournament-panel">
             <h2 id="bracket-title">Tournament</h2>
             <div id="bracket" class="bracket"></div>
           </section>
-          <section class="season-panel" aria-label="Standings">
+          <section class="season-panel" aria-label="Standings" id="standings-panel">
             <h2>Circuit standings</h2>
             <table class="season-table" id="standings"></table>
           </section>
+          </div>
         </div>
       </div>
     </main>

@@ -1,3 +1,4 @@
+import { enableFit, makeTabs } from "../shared/fit.js";
 import { getPlayerAwards } from "../season/awards.js";
 import { getYearLabel } from "../shared/years.js";
 import { getFollowers, getPlayerLevel, getJerseys } from "../media/fans.js";
@@ -28,6 +29,8 @@ const root = document.getElementById("player-card");
 const id = Number(new URLSearchParams(location.search).get("id"));
 const player = save ? save.playerDatabase.find(function (entry) { return entry.id === id; }) : undefined;
 
+enableFit();
+
 function make(tag, className, text) {
   const element = document.createElement(tag);
   if (className) {
@@ -54,7 +57,7 @@ function draw() {
 
   const head = make("div", "pcard__head");
   const kit = team ? getKits(team).home : undefined;
-  const portrait = createPlayerPortrait(player, team, getCardMood(player, progress), String(save.season ? save.season.year : 0), "full");
+  const portrait = createPlayerPortrait(player, team, getCardMood(player, progress), "card", "full", true);
   const avatar = createPortraitElement(portrait.svg);
   avatar.classList.add("pcard__avatar");
   head.append(avatar);
@@ -115,9 +118,11 @@ function draw() {
     }
     grid.append(box);
   }
-  root.append(grid);
+  const statsTab = make("div", "");
+  const more = make("div", "");
+  statsTab.append(grid);
   const focus = progress.focus === null ? "none" : basketballAttributes.find(function (entry) { return entry.name === progress.focus; }).label;
-  root.append(make("p", "pcard__note", "Training focus: " + focus + ". Bars show this year's progress toward the next roll (a bar is " + band.barSize + " units at his age)."));
+  statsTab.append(make("p", "pcard__note", "Training focus: " + focus + ". Bars show this year's progress toward the next roll (a bar is " + band.barSize + " units at his age)."));
 
   if (getFocusPlayerIds(save).has(player.id)) {
     const picker = make("select", "trade-form__select");
@@ -133,7 +138,7 @@ function draw() {
     });
     const line = make("p", "pcard__line", "Choose the training focus: it fills that stat's bar twice as fast. ");
     line.append(picker);
-    root.append(line);
+    more.append(line);
   }
 
   const stats = save.season && save.season.stats[player.id];
@@ -143,8 +148,14 @@ function draw() {
     const games = totals.games + extra.games;
     const sum = function (field) { return totals[field] + extra[field]; };
     if (games > 0) {
-      root.append(make("h2", "pcard__group-title", "This season"));
-      root.append(make("p", "pcard__line", games + " games · " + (sum("minutes") / games).toFixed(1) + " min · " + (sum("points") / games).toFixed(1) + " pts · " + ((sum("oreb") + sum("dreb")) / games).toFixed(1) + " reb · " + (sum("assists") / games).toFixed(1) + " ast · " + (sum("steals") / games).toFixed(1) + " stl · " + (sum("blocks") / games).toFixed(1) + " blk · FG " + (sum("fga") ? (100 * sum("fgm") / sum("fga")).toFixed(0) : 0) + "% · 3P " + (sum("tpa") ? (100 * sum("tpm") / sum("tpa")).toFixed(0) : 0) + "%"));
+      more.append(make("h2", "pcard__group-title", "This season"));
+      more.append(make("p", "pcard__line", games + " games · " + (sum("minutes") / games).toFixed(1) + " min · " + (sum("points") / games).toFixed(1) + " pts · " + ((sum("oreb") + sum("dreb")) / games).toFixed(1) + " reb · " + (sum("assists") / games).toFixed(1) + " ast · " + (sum("steals") / games).toFixed(1) + " stl · " + (sum("blocks") / games).toFixed(1) + " blk · FG " + (sum("fga") ? (100 * sum("fgm") / sum("fga")).toFixed(0) : 0) + "% · 3P " + (sum("tpa") ? (100 * sum("tpm") / sum("tpa")).toFixed(0) : 0) + "%"));
     }
   }
+  const tabs = [{ label: "Stats", element: statsTab }];
+  if (more.children.length > 0) {
+    tabs.push({ label: "Season and training", element: more });
+  }
+  root.append(tabs.length > 1 ? makeTabs(tabs, { id: "player" }) : statsTab);
+
 }

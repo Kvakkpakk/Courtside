@@ -4,6 +4,10 @@ import { getAgedLook } from "./aging.js";
 import { drawJersey, drawShorts, drawArmGear, drawTowel, armPath, getHandSpot, EXTRA_ARM_POSES, BUILD_PARTS } from "./avatarBody.js";
 import { EAR_PARTS, drawEarrings, drawFacialHair, drawMarks, drawEyewear, drawMouthguard } from "./avatarFace.js";
 import { OUTLINE, stroke, limbOutline, withCourtOutline, EYE_PARTS, MOUTH_PARTS, HEADWEAR_PARTS, WRISTBAND_PARTS, SHOE_PARTS, FACE_SHAPE_PARTS, getHeadPath } from "./avatarParts.js";
+import { AVATAR_BODY_STYLE } from "../../data/player/bodyShapeConfig.js";
+import { ROUND_POSES } from "../../data/player/roundPoseConfig.js";
+import { getBodyShapeOfLook } from "../generation/bodyShape.js";
+import { drawRoundBody, drawRoundShoes, drawRoundHand, drawRoundPoseHands, drawRoundTowel, scaleFigure, getHandSpread } from "./avatarRound.js";
 import { drawBrows, EXPRESSION_PARTS, EXPRESSION_EYES, EXPRESSION_MOUTHS, getHeat } from "./avatarExpressions.js";
 
 // The card avatar (Ola's design): a big head with a thick outline, a small torso, short thick limbs, hands with fingers and big shoes.
@@ -136,6 +140,49 @@ function drawBall() {
   );
 }
 
+// The round figure (Ola, 25 Dec): see js/shared/avatarRound.js. Same options as createAvatarSvg; the arms are gone, so there is no arm gear or wristband.
+function createRoundAvatarSvg(look, kit, skin, expression, number, pose, options) {
+  const shapeName = getBodyShapeOfLook(look);
+  const hold = pose === "hold";
+  const extraPose = EXTRA_ARM_POSES.includes(pose) ? pose : null;
+  const shoe = SHOE_PARTS[look.shoeStyle];
+  const spread = getHandSpread(shapeName);
+  const staff = options.items !== undefined && options.items.includes("t2") && extraPose === null && !hold;
+  let hands;
+  let handsFront = "";
+  if (ROUND_POSES[pose] !== undefined) {
+    const posed = drawRoundPoseHands(skin, ROUND_POSES[pose], spread);
+    hands = posed.back;
+    handsFront = posed.front;
+  } else if (extraPose !== null) {
+    const left = getHandSpot(extraPose, -1, spread);
+    const right = getHandSpot(extraPose, 1, spread);
+    hands = drawRoundHand(skin, left.x, left.y, left.flip) + drawRoundHand(skin, right.x, right.y, right.flip);
+  } else if (hold) {
+    hands = drawRoundHand(skin, -24 - spread * 0.3, 106, 1) + drawRoundHand(skin, 24 + spread * 0.3, 106, -1);
+  } else {
+    hands = drawRoundHand(skin, staff ? STAFF_X : -48 - spread, staff ? 112 : 108, 1) + drawRoundHand(skin, 48 + spread, 108, -1);
+  }
+  const towel = options.towel === false ? "" : drawRoundTowel(look.towel, drawTowel);
+  // Seated (the bench): the figure without the shoes and the shadow, cut at the bottom of the picture.
+  const seated = options.seated === true;
+  if (options.shoesOnly === true) {
+    // Only the shoes, for a poster that sits the figure and lets the feet hang in front of the seat (the old figure had legs for that).
+    return '<svg class="avatar" viewBox="-110 -108 220 318" role="img" aria-label="Player portrait">' + scaleFigure(drawRoundShoes(shapeName, look.shoeStyle, shoe, look.shoeColors, skin), options.height === undefined ? look.height : options.height, false) + "</svg>";
+  }
+  return (
+    '<svg class="avatar" viewBox="' + (seated ? "-110 -108 220 218" : "-110 -108 220 318") + '" role="img" aria-label="Player portrait">' +
+    scaleFigure(
+    drawRoundBody(shapeName, kit, number) +
+    (seated ? "" : drawRoundShoes(shapeName, look.shoeStyle, shoe, look.shoeColors, skin)) + towel + (staff ? drawStaff() : "") +
+    (hold ? (options.prop === "trophy" ? drawTrophy() : drawBall()) : "") + hands + (options.items === undefined ? "" : drawBodyItems(options.items, 48 + spread)) +
+    drawHead(look, expression, options.heat, options.items, options.back) + handsFront, options.height === undefined ? look.height : options.height, seated) +
+    "</svg>"
+  );
+}
+
+
+// options.shoesOnly: true draws only the shoes (the round figure; the cup poster hangs them in front of the throne). options.height: the height in cm for the figure scale (default: the look's).
 // options.kit: { jersey, shorts, trim, pattern, numberColor } (default: SIDE_KITS[options.side], "home" if neither is given),
 // options.expression: "neutral" or "intense" (default: the look's own default), options.pose: "stand" or "hold" (holding the ball),
 // options.number: the jersey number (default: the look's), options.towel: false hides the towel (the court tokens do),
@@ -161,6 +208,9 @@ export function createAvatarSvg(baseLook, options = {}) {
   const extraPose = EXTRA_ARM_POSES.includes(options.pose) ? options.pose : null;
   const pose = hold ? "hold" : extraPose !== null ? extraPose : "stand";
   const number = options.number === undefined ? look.number : options.number;
+  if (AVATAR_BODY_STYLE === "round") {
+    return createRoundAvatarSvg(look, kit, skin, expression, number, ROUND_POSES[options.pose] !== undefined ? options.pose : pose, options);
+  }
   const shoe = SHOE_PARTS[look.shoeStyle];
   const shoeColors = look.shoeColors;
   const build = BUILD_PARTS[look.build === undefined ? "average" : look.build];
@@ -205,6 +255,10 @@ export function createAvatarSvg(baseLook, options = {}) {
     "</svg>"
   );
 }
+
+// The picture boxes of the full figure and of the seated one (head to waist): x, y, width, height. Callers that place an avatar in a bigger picture use these.
+export const AVATAR_BOX_FULL = AVATAR_BODY_STYLE === "round" ? [-110, -108, 220, 318] : [-92, -108, 184, 300];
+export const AVATAR_BOX_SEATED = AVATAR_BODY_STYLE === "round" ? [-110, -108, 220, 218] : [-92, -108, 184, 218];
 
 export function createAvatarElement(look, options) {
   const template = document.createElement("template");

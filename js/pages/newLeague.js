@@ -11,6 +11,8 @@ import { LOADOUT_SLOTS } from "../../data/player/loadoutConfig.js";
 import { generateLeague } from "../generation/teamGenerator.js";
 import { getTeamProfiles, getPlayerStrength } from "../generation/teamProfile.js";
 import { getKits } from "../generation/kit.js";
+import { getCoachLook } from "../generation/look.js";
+import { createCoachElement } from "../shared/coachAvatar.js";
 import { saveGame, findEmptySlot, listSaves } from "../shared/storage.js";
 import { makePreseasonRankings } from "../media/rankings.js";
 import { SEATS } from "../../data/league/seatConfig.js";
@@ -238,8 +240,9 @@ function teamCard(team) {
   swatch.textContent = team.id;
   const text = make("span", "team-card__text");
   text.append(make("span", "team-card__city", team.city), make("span", "team-card__name", team.nickname));
-  const coach = state.save.coaches.find(function (entry) { return entry.id === team.coachId; });
-  button.append(swatch, text, make("span", "team-card__meta", state.profiles[team.id].label), make("span", "team-card__coach", "Coach " + getName(coach)));
+  const tag = state.save.season.modes[team.id];
+  const tagLabel = MODES.find(function (mode) { return mode.id === tag.mode; }).label;
+  button.append(swatch, text, make("span", "team-card__meta", state.profiles[team.id].labelNamed), make("span", "team-card__coach", "Preseason: " + tagLabel.toLowerCase()));
   button.addEventListener("click", function () {
     if (state.seat.teams === "many") {
       state.teamIds = chosen ? state.teamIds.filter(function (id) { return id !== team.id; }) : state.teamIds.concat(team.id);
@@ -281,6 +284,13 @@ function bar(label, value) {
   return row;
 }
 
+// The owner, GM or coach drawn in the corner of his card (the tie in the team color).
+function staffAvatar(person, team) {
+  const element = createCoachElement(getCoachLook(person), { expression: "neutral", age: person.age, tieColor: getKits(team).home.jersey, clipboard: false });
+  element.classList.add("wizard-card__avatar");
+  return element;
+}
+
 function drawPreview(panel) {
   const save = state.save;
   const team = save.teams.find(function (entry) { return entry.id === state.teamIds[0]; });
@@ -299,29 +309,29 @@ function drawPreview(panel) {
   expect.append(make("h3", "", "Expectation: " + expectation.label), make("p", "", expectation.text + patience + " The preseason tag is \"" + modeLabel.toLowerCase() + "\", expected finish " + tag.rank + " of " + save.teams.length + "."));
   panel.append(expect);
 
-  const staff = make("div", "wizard-cards");
-  const ownerBox = make("div", "wizard-card");
+  const staff = make("div", "wizard-cards wizard-cards--staff");
+  const ownerBox = make("div", "wizard-card wizard-card--staff");
   ownerBox.append(make("span", "wizard-card__title", "Owner: " + chain.owner.firstName + " " + chain.owner.lastName), make("span", "wizard-card__text", "Wealth: " + getWealth(chain.owner).label));
   const ownerBars = make("div", "wizard-bars");
   for (const id of ["winning", "financial", "patience", "development"]) {
     ownerBars.append(bar(id.charAt(0).toUpperCase() + id.slice(1), owner[id]));
   }
-  ownerBox.append(ownerBars);
+  ownerBox.append(ownerBars, staffAvatar(chain.owner, team));
   const gmTraits = ensureTraits(chain.gm, "gm");
-  const gmBox = make("div", "wizard-card");
+  const gmBox = make("div", "wizard-card wizard-card--staff");
   gmBox.append(make("span", "wizard-card__title", "General manager: " + chain.gm.firstName + " " + chain.gm.lastName));
   const gmBars = make("div", "wizard-bars");
   for (const id of ["winning", "development", "negotiation"]) {
     gmBars.append(bar(id.charAt(0).toUpperCase() + id.slice(1), gmTraits[id]));
   }
-  gmBox.append(gmBars);
-  const coachBox = make("div", "wizard-card");
+  gmBox.append(gmBars, staffAvatar(chain.gm, team));
+  const coachBox = make("div", "wizard-card wizard-card--staff");
   coachBox.append(make("span", "wizard-card__title", "Coach: " + chain.coach.firstName + " " + chain.coach.lastName));
   const coachBars = make("div", "wizard-bars");
   for (const [id, label] of [["offense", "Offense"], ["defense", "Defense"], ["development", "Development"], ["fatigueManagement", "Fatigue management"], ["tactics", "Tactics"], ["reputation", "Reputation"]]) {
     coachBars.append(bar(label, chain.coach[id] === undefined ? 50 : chain.coach[id]));
   }
-  coachBox.append(coachBars);
+  coachBox.append(coachBars, staffAvatar(chain.coach, team));
   staff.append(ownerBox, gmBox, coachBox);
   panel.append(staff);
 
@@ -329,8 +339,8 @@ function drawPreview(panel) {
   evaluation.append(make("h3", "", "Evaluation"));
   const payroll = getPayroll(save.playerDatabase, team.id);
   for (const line of [
-    profile.label + ".",
-    "Strength " + profile.measures.strength.toFixed(1) + ", " + rankOf("strength") + " of " + save.teams.length + ". Average age " + profile.measures.age.toFixed(1) + ".",
+    "Age: " + profile.age + ", " + profile.measures.age.toFixed(1) + " years on average.",
+    "Roster: " + profile.shape + ". The best player is " + profile.measures.starGap.toFixed(1) + " points above the average of the next four (deep is a small gap, star-led a big one).",
     "Payroll " + payroll + " of the cap " + SALARY_CAP + ".",
   ]) {
     evaluation.append(make("p", "", line));
@@ -344,7 +354,13 @@ function drawPreview(panel) {
     box.addEventListener("change", function () {
       state.canBeFired = box.checked;
     });
-    label.append(box, make("span", "", "The owner or GM can fire me (the chance of being fired is on)"));
+    const text = make("span", "", "");
+    const showText = function () {
+      text.textContent = "The owner or GM can fire me (the chance of being fired is " + (box.checked ? "on" : "off") + ")";
+    };
+    showText();
+    box.addEventListener("change", showText);
+    label.append(box, text);
     panel.append(label);
   }
 }

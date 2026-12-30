@@ -18,6 +18,8 @@ export const CONTEST_USE = {
   post: { postDefense: 0.5 },
 };
 // Other events: units for the player named in the field.
+// Units per free throw attempt for the shooter.
+export const FREE_THROW_USE = { freeThrow: 1 };
 export const ASSIST_USE = { passing: 1, passIQ: 0.5 }; // the assister
 export const PASS_USE = { passing: 0.3, passIQ: 0.3 }; // the passer
 export const ISOLATION_USE = { onBallIQ: 0.5, ballHandling: 0.4 };

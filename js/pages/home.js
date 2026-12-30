@@ -1,4 +1,5 @@
 import { loadCurrentGame } from "../shared/storage.js";
+import { enableFit, bindKeys } from "../shared/fit.js";
 
 // The home page of a loaded game: where new game and load save lead, with a link to every part of the game.
 // Without a save the player is sent back to the start page.
@@ -31,3 +32,16 @@ if (gameSave && gameSave.seat && (gameSave.seat.kind === "owner" || gameSave.sea
     office.hidden = false;
   }
 }
+
+// No scrolling, all from the keyboard (Ola): every link has a letter (shown on it).
+enableFit();
+const keyMap = {};
+for (const link of document.querySelectorAll(".main-menu a[data-key]")) {
+  keyMap[link.dataset.key] = function () {
+    if (link.hidden) {
+      return false;
+    }
+    location.href = link.href;
+  };
+}
+bindKeys(keyMap);

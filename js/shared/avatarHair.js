@@ -103,16 +103,16 @@ export const HAIR_PARTS = {
   },
   cap: cap,
   lowFade: function (color) {
-    return fadeStrips(color) + shape("M-58,-24 C-60,-58 -30,-67 0,-67 C30,-67 60,-58 58,-24 Q0,-36 -58,-24Z", color, 4.5) + GLOSS;
+    return fadeStrips(color) + shape("M-58,-24 C-60,-58 -30,-67 0,-67 C30,-67 60,-58 58,-24 Q0,-36 -58,-24Z", color, 4.5);
   },
   highFade: function (color) {
-    return fadeStrips(color, -66) + shape("M-44,-30 C-46,-62 -30,-74 0,-74 C30,-74 46,-62 44,-30 Q0,-40 -44,-30Z", color) + GLOSS;
+    return fadeStrips(color, -66) + shape("M-44,-30 C-46,-62 -30,-74 0,-74 C30,-74 46,-62 44,-30 Q0,-40 -44,-30Z", color);
   },
   taper: function (color) {
-    return fadeStrips(color) + shape("M-60,-22 C-62,-62 -30,-70 0,-70 C30,-70 62,-62 60,-22 L44,-26 Q0,-34 -44,-26Z", color) + line("M-44,-26 Q0,-34 44,-26", 2.5, 0.5) + GLOSS;
+    return fadeStrips(color) + shape("M-60,-22 C-62,-62 -30,-70 0,-70 C30,-70 62,-62 60,-22 L44,-26 Q0,-34 -44,-26Z", color) + line("M-44,-26 Q0,-34 44,-26", 2.5, 0.5);
   },
   flatTop: function (color) {
-    return fadeStrips(color) + shape("M-48,-30 L-50,-82 Q-50,-86 -44,-86 H44 Q50,-86 50,-82 L48,-30 Q0,-40 -48,-30Z", color) + '<path d="M-40,-76 H-8" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.3"/>';
+    return fadeStrips(color) + shape("M-48,-30 L-50,-82 Q-50,-86 -44,-86 H44 Q50,-86 50,-82 L48,-30 Q0,-40 -48,-30Z", color);
   },
   crop: function (color) {
     return shape("M-63,-6 C-66,-62 -30,-70 0,-70 C30,-70 66,-62 63,-6 Q50,-20 30,-24 L8,-18 L-12,-26 L-34,-20 L-50,-24 Z", color) + GLOSS;
@@ -124,7 +124,7 @@ export const HAIR_PARTS = {
     return cap(color) + line("M-50,-30 q8,-6 16,0 t16,0 t16,0 t16,0 t16,0", 2.5, 0.45) + line("M-46,-42 q8,-6 16,0 t16,0 t16,0 t16,0 t12,0", 2.5, 0.45) + line("M-36,-54 q7,-5 14,0 t14,0 t14,0 t14,0", 2.5, 0.45);
   },
   shortAfro: function (color) {
-    return shape("M-68,-10 C-78,-50 -52,-84 0,-84 C52,-84 78,-50 68,-10 Q0,-34 -68,-10Z", color) + GLOSS;
+    return shape("M-68,-10 C-78,-50 -52,-84 0,-84 C52,-84 78,-50 68,-10 Q0,-34 -68,-10Z", color);
   },
   shortCurls: function (color) {
     const list = [];
@@ -132,13 +132,13 @@ export const HAIR_PARTS = {
       const p = topPoint(angle, 1);
       list.push([p[0], p[1], 12.5]);
     }
-    return circles(color, list) + shape(CAP, color, 4.5) + GLOSS;
+    return circles(color, list) + shape(CAP, color, 4.5);
   },
   tall: function (color) {
-    return fadeStrips(color, -66) + shape("M-60,-16 C-66,-66 -42,-94 0,-94 C42,-94 66,-66 60,-16 Q0,-38 -60,-16Z", color) + '<path d="M-36,-72 q14,-12 32,-12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.3"/>';
+    return fadeStrips(color, -66) + shape("M-60,-16 C-66,-66 -42,-94 0,-94 C42,-94 66,-66 60,-16 Q0,-38 -60,-16Z", color);
   },
   bigAfro: function (color) {
-    return shape("M-80,-4 C-96,-60 -60,-98 0,-98 C60,-98 96,-60 80,-4 Q0,-30 -80,-4Z", color) + '<path d="M-52,-72 q20,-16 44,-16" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.25"/>';
+    return shape("M-80,-4 C-96,-60 -60,-98 0,-98 C60,-98 96,-60 80,-4 Q0,-30 -80,-4Z", color);
   },
   curlyTop: function (color) {
     return fadeStrips(color) + circles(color, [[-40, -48, 14], [40, -48, 14], [-24, -64, 15], [24, -64, 15], [0, -72, 15], [0, -52, 13]]);
@@ -153,10 +153,10 @@ export const HAIR_PARTS = {
     return shape("M-62,-14 L-66,-52 L-52,-46 L-48,-72 L-32,-56 L-22,-82 L-8,-62 L6,-86 L18,-62 L34,-80 L40,-54 L56,-66 L58,-44 L66,-48 L62,-14 Q0,-34 -62,-14Z", color);
   },
   pompadour: function (color) {
-    return fadeStrips(color) + shape("M-60,-16 C-66,-56 -50,-76 -20,-86 C10,-96 50,-86 60,-50 C64,-34 62,-24 60,-16 Q0,-38 -60,-16Z", color) + '<path d="M-40,-66 q22,-14 50,-8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.3"/>';
+    return fadeStrips(color) + shape("M-60,-16 C-66,-56 -50,-76 -20,-86 C10,-96 50,-86 60,-50 C64,-34 62,-24 60,-16 Q0,-38 -60,-16Z", color);
   },
   undercut: function (color) {
-    return fadeStrips(color, -58) + shape("M-40,-30 C-52,-70 -20,-92 14,-84 C50,-76 52,-50 44,-30 Q0,-44 -40,-30Z", color) + '<path d="M-26,-70 q12,-12 30,-12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.3"/>';
+    return fadeStrips(color, -58) + shape("M-40,-30 C-52,-70 -20,-92 14,-84 C50,-76 52,-50 44,-30 Q0,-44 -40,-30Z", color);
   },
   fauxHawk: function (color) {
     return shape("M-62,-20 C-62,-58 -30,-67 0,-67 C30,-67 62,-58 62,-20 Q0,-32 -62,-20Z", color, 4).replace("<path", '<path opacity="0.45"') + shape("M-24,-22 C-30,-62 -16,-88 0,-90 C16,-88 30,-62 24,-22 Q0,-34 -24,-22Z", color);
@@ -179,7 +179,7 @@ export const HAIR_PARTS = {
       const p = topPoint(angle, 1.08);
       list.push([p[0], p[1], 15]);
     }
-    return circles(color, list) + shape(CAP, color, 4.5) + GLOSS;
+    return circles(color, list) + shape(CAP, color, 4.5);
   },
   longTwists: function (color) {
     return cap(color) + radialRods(color, [220, 245, 270, 295, 320], 10, 9);
@@ -202,7 +202,7 @@ export const HAIR_PARTS = {
       const p = topPoint(angle, 1);
       list.push([p[0], p[1], 13]);
     }
-    return circles(color, list) + shape(CAP, color, 4.5) + GLOSS;
+    return circles(color, list) + shape(CAP, color, 4.5);
   },
   shortLocs: function (color) {
     return cap(color) + radialRods(color, [195, 215, 235, 255, 275, 295, 315, 335, 355], 20, 10);
@@ -214,7 +214,7 @@ export const HAIR_PARTS = {
     return cap(color) + circles(color, [[0, -86, 20]]) + tie(tieColor, 0, -68, 34) + rods(color, [[-10, -90, -4, -78], [0, -92, 0, -78], [10, -90, 4, -78]], 5);
   },
   puffs: function (color) {
-    return circles(color, [[-38, -68, 19], [38, -68, 19]]) + shape(CAP, color) + GLOSS;
+    return circles(color, [[-38, -68, 19], [38, -68, 19]]) + shape(CAP, color);
   },
   manBun: function (color, tieColor) {
     return cap(color) + circles(color, [[0, -84, 16]]) + tie(tieColor, 0, -69, 28);

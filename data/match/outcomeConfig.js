@@ -18,18 +18,27 @@ export const shotPoints = { three: 3, mid: 2, rim: 2, post: 2 };
 // The chance to make a shot with a stat at the lowest rating (25) and the highest (99), with no defender
 // and no other effect. The chance moves in a straight line between them.
 export const shotChanceRange = {
-  three: { atMinRating: 0.25, atMaxRating: 0.54 },
-  mid: { atMinRating: 0.32, atMaxRating: 0.58 },
-  rim: { atMinRating: 0.42, atMaxRating: 0.8 },
-  post: { atMinRating: 0.4, atMaxRating: 0.68 },
+  // three: lowered 0.05 on 30 Dec (Ola, option A): measured against the NBA bands the engine was 5 points too high at 2-6 ft and 10 at 6+ ft (docs/planned/nba-check.md).
+  three: { atMinRating: 0.23, atMaxRating: 0.52 },
+  // mid: raised 0.04 on 30 Dec (Ola: raise the base of mid and three shots, to rebalance the mix after the rim change).
+  mid: { atMinRating: 0.37, atMaxRating: 0.63 },
+  // rim: raised 0.05 on 30 Dec (Ola; 0.10 gave 69% rim shots): rim shots went in 50% against about 62-66% in the NBA restricted area (docs/planned/rewrite-status.md).
+  rim: { atMinRating: 0.47, atMaxRating: 0.85 },
+  // post: raised 0.06 on 30 Dec (Ola).
+  post: { atMinRating: 0.46, atMaxRating: 0.74 },
 };
+
+// The three by where it is taken (30 Dec, Ola: corner, then wing, then top; NBA about 37.8 / 35.2 / 34.1% in one secondary shot-zone source). Offsets in chance, by the zone the shooter stands in;
+// they add to a three's chance, with the corner specialist card on top. Centred so the overall three-point % stays where it was: wings and tops are most threes.
+export const THREE_ZONE_OFFSET = { cornerLeft: 0, cornerRight: 0, wingLeft: -0.01, wingRight: -0.01, top: -0.01 };
 
 // How open the shooter is. The defender's distance in feet, from 0 (on him) to OPEN_DISTANCE_FEET (open).
 // A contested shot loses CONTEST_PENALTY, a fully open one gains OPEN_BONUS, in a straight line between.
 export const OPEN_DISTANCE_FEET = 6;
 // Ola: a contest costs a three more than any two-point shot, so a three is the shot a defender hurts most.
 export const CONTEST_PENALTY = { three: 0.11, mid: 0.06, rim: 0.1, post: 0.07 };
-export const OPEN_BONUS = { three: 0.04, mid: 0.03, rim: 0.03, post: 0.02 };
+// three: 0.04 -> 0.01 on 30 Dec (Ola, option A), see shotChanceRange.
+export const OPEN_BONUS = { three: 0.01, mid: 0.03, rim: 0.03, post: 0.02 };
 
 // The defender's quality. Each rating point above or below DEFENDER_REFERENCE_RATING changes the shooter's chance
 // by this much, scaled by how contested the shot is. Three and mid use perimeterDefense, rim uses rimProtection and post uses postDefense.
@@ -75,7 +84,7 @@ export const passiveBonuses = {
   // scaleBy "contest": the bonus counts in proportion to how contested the shot is (a contested shooter loses less to a defender).
   contestedShooter: { kinds: ["three", "mid"], bonus: 0.06, needs: [], scaleBy: "contest" },
   transitionRunner: { kinds: ["rim", "mid", "three"], bonus: 0.05, needs: ["transition"] },
-  cornerSpecialist: { kinds: ["three"], bonus: 0.04, needs: ["caught"], zones: ["cornerLeft", "cornerRight"] },
+  cornerSpecialist: { kinds: ["three"], bonus: 0.02, needs: ["caught"], zones: ["cornerLeft", "cornerRight"] },
   // The cards added in the thin places of the offence (Ola, 24 Dec). Foul magnet works through the contact roll (foulCalls.js), not as a shot bonus.
   midrangeAssassin: { kinds: ["mid"], bonus: 0.05, needs: [] },
   lobFinisher: { kinds: ["rim"], bonus: 0.07, needs: ["caught"] },
@@ -121,7 +130,8 @@ export const PULL_UP_PENALTY = { three: 0.06, mid: 0.02 };
 export const CONTEST_FOUL_MULTIPLIER = 1.6;
 
 // Free throw chance, from the shooter's average of threePoint and midRange.
-export const FREE_THROW_CHANCE = { atMinRating: 0.55, atMaxRating: 0.92 };
+// 30 Dec (Ola, option C): 0.55/0.92 -> 0.61/0.95; the engine's free throw % was 72.7 against about 78 in the NBA.
+export const FREE_THROW_CHANCE = { atMinRating: 0.61, atMaxRating: 0.95 };
 
 // Size in a rebound. A player's rebounding rating is his rebounding stat, with REBOUND_SIZE_SHARE of it replaced by his size:
 // the average of his height rating and his strength. A player without those values (old save) uses the stat alone.
@@ -292,6 +302,9 @@ export const OFF_SCREEN_SHOOTER = { maxFeet: 2, screenerFeet: 1.5 };
 export const WINGSPAN_REFERENCE_CM = 206;
 // A defender with long arms contests from further away: his distance to the shooter counts this many feet shorter per centimetre of wingspan above the reference (longer than the reference: shorter distance; shorter: further).
 export const WINGSPAN_CONTEST_FEET_PER_CM = 0.03;
+// The shooter's own reach in the contest (28 Dec, Ola: net reach, match3 only): his height plus this many cm, the average extra length of a wingspan (about 6 cm). The contest distance moves by
+// (defender's wingspan - shooter's reach) feet per cm above, so two players of average build give 0 and the effect is relative, not absolute.
+export const SHOOTER_REACH_EXTRA_CM = 6;
 // The share of a defender's steal rating that comes from his wingspan rating: on the dribble (hands) and in the passing lanes.
 export const STEAL_WINGSPAN_SHARE = { hands: 0.15, passingLanes: 0.25 };
 // A shooter's leap at the rim: his vertical mixed with his wingspan rating (the reach over the defender) with this share.

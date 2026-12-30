@@ -19,3 +19,12 @@ What is finished. The not-yet-built part of this topic is in docs/planned/techni
 - `waitForSaves()` resolves when everything saved so far is in the database (tests use it). If IndexedDB is not available the saves stay in localStorage as before. The old "save is too big, drop the oldest front pages" fallback is gone.
 - For tests: a test that fills or clears saves must go through the storage module (clearing localStorage alone no longer clears saves).
 - The number of save slots is `SLOT_COUNT` in `js/shared/storage.js` (10).
+
+## No scrolling (Ola, 24 Dec)
+- On a PC no page scrolls: every page fits the window (checked at 1366x768 and up), long content is split into tabs or pages, and everything is reached from the keyboard. Escape goes to the home page.
+- The toolkit is `js/shared/fit.js` with `css/fit.css` (imported last): `enableFit()` (the page fills the window; Esc = home), `bindKeys(map, id)`, `makeTabs(tabs, {nested, id, start, onOpen})` (Left/Right or [ and ], and 1-9; nested tabs use Up/Down), `makePager({count, renderPage, rowHeight, minRows, headerHeight})` (page size follows the window; PageUp/PageDown, Home/End).
+- Done: home (a letter on each link: S, P, T, B, O, G, D, X, H, L, E), settings (tabs), player database (paged table, "/" searches), boards (two tabs), team (Roster, Trophies, You run this team), player card (Stats, Season and training), season (calendar and "now" stay; Tournament, Standings, Report as three views, keys 1-3), the papers (Front pages one issue at a time with , and . and five tabs of tables), office (People, The blocks, Your players, Ask for a player, Promises, and Dialogue while an order is open), looks (paged grids, nested tabs for expressions), set shapes (paged), possession page (set and court left, Choose or What happened right), poster (scaled to the window).
+- A new page or a new long list follows the same rule: tabs for sections, a pager for lists.
+
+## Owner and GM watch their team's matches (24 Dec)
+- `getPlayedTeamIds` (js/season/seasonFlow.js) now gives an owner or GM his team too: "Play tournament" stops at the team's match and opens the game page in the Watch mode (the engine plays, live view). The toggle on the season page ("Your matches: watch them / simulate them") sends it to the engine instead.

@@ -7,6 +7,7 @@ import { makePreseasonRankings, settleRankings } from "../media/rankings.js";
 import { runTradeWindow } from "../league/trades.js";
 import { applyGrievances, getMinuteBoosts, settlePromises, runSeasonRelations } from "../league/command.js";
 import { runOffseason } from "../league/offseason.js";
+import { getActiveReferees, getCrewKey } from "../league/referees.js";
 import { runProgressionBreak } from "../progression/progression.js";
 import { runTournament, runCup, finishSeason, advanceStep, getStep, createSeason } from "./season.js";
 
@@ -14,7 +15,7 @@ import { runTournament, runCup, finishSeason, advanceStep, getStep, createSeason
 // every match is one turn of the loop, and onProgress(done, total) is called after each one.
 
 function getLeague(save) {
-  return { teams: save.teams, players: save.playerDatabase, coaches: save.coaches, referees: save.referees, minuteBoost: getAllMinuteBoosts(save), rules: save.rules };
+  return { save: save, teams: save.teams, players: save.playerDatabase, coaches: save.coaches, referees: getActiveReferees(save), minuteBoost: getAllMinuteBoosts(save), rules: save.rules };
 }
 
 // How many matches the current step plays (0 for steps without matches).
@@ -47,14 +48,14 @@ async function runSteps(run, total, onProgress) {
   return step.value;
 }
 
-// The teams whose matches the player plays himself: the coach's team, the team of the player he is, and the sandbox teams. A GM or owner leaves the games to the engine.
+// The teams whose matches the player plays himself: the coach's team, the team of the player he is, and the sandbox teams. An owner or GM watches his team's match (the engine plays it); the toggle on the season page can simulate it instead.
 export function getPlayedTeamIds(save) {
   const seat = save.seat;
   if (seat === undefined || save.livePlay === false) {
     return [];
   }
-  if (seat.kind === "coach" || seat.kind === "sandbox") {
-    return seat.teamIds;
+  if (seat.kind === "coach" || seat.kind === "sandbox" || seat.kind === "owner" || seat.kind === "gm") {
+    return seat.teamIds || [];
   }
   if (seat.kind === "player" && !seat.retired) {
     const player = save.playerDatabase.find(function (entry) { return entry.id === seat.playerId; });
@@ -81,7 +82,7 @@ function createLiveHook(save) {
       season.pending = null;
       return game;
     }
-    season.pending = { id: id, home: match.home, away: match.away, seed: seed, label: key };
+    season.pending = { id: id, home: match.home, away: match.away, seed: seed, label: key, crew: (season.crews || {})[getCrewKey(key, match)] };
     return "stop";
   };
 }

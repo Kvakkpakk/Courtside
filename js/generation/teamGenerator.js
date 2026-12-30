@@ -5,9 +5,9 @@ import { createCommentator } from "./commentatorGenerator.js";
 import { createReferee } from "./refereeGenerator.js";
 import { createTeamIdentities } from "./teamIdentity.js";
 import { assignStartContracts } from "../league/contracts.js";
-import { COMMENTATOR_COUNT, REFEREE_COUNT } from "../../data/player/coachLookConfig.js";
+import { COMMENTATOR_COUNT } from "../../data/player/coachLookConfig.js";
+import { REFEREE_POOL_SIZE, REFEREE_FREE_AGENT_MIN } from "../../data/league/refereeConfig.js";
 import { assignCoachability } from "./behavior.js";
-import { addPhysicalProfile } from "./physical.js";
 import {
   TEAM_COUNT,
   ROSTER_TEMPLATE,
@@ -90,9 +90,6 @@ export function generateLeague(
 
   // Ego follows a player's rank in the league, so coachability is set once everyone exists.
   assignCoachability(players);
-  for (const player of players) {
-    addPhysicalProfile(player);
-  }
 
   // One coach for each team, after the players so the players come out the same as without coaches. The id comes from the same counter.
   const coaches = [];
@@ -110,10 +107,10 @@ export function generateLeague(
     nextPlayerId++;
   }
 
-  // Three referees, made after the commentators for the same reason.
+  // The referee pool (js/league/referees.js), made after the commentators for the same reason: the working referees, then the free agents.
   const referees = [];
-  for (let index = 0; index < REFEREE_COUNT; index++) {
-    referees.push(createReferee(nextPlayerId));
+  for (let index = 0; index < REFEREE_POOL_SIZE + REFEREE_FREE_AGENT_MIN; index++) {
+    referees.push(createReferee(nextPlayerId, { freeAgent: index >= REFEREE_POOL_SIZE }));
     nextPlayerId++;
   }
 

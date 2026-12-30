@@ -2,6 +2,9 @@
 export const MIN_RATING = 25;
 export const MAX_RATING = 99;
 export const RATING_VARIATION = 15;
+// How closely a player's free throw ceiling follows his shooting (three-point and mid-range): 0 is independent, 1 the same. A first guess, 0.6 (a good shooter is usually good at the line,
+// and not always).
+export const FREE_THROW_SHOOTING_TIE = 0.6;
 
 export const MIN_AGE = 18;
 export const MAX_AGE = 40;
@@ -25,6 +28,8 @@ export const basketballAttributes = [
   { name: "dunk", label: "Dunk", abbreviation: "DNK", agingType: "athletic" },
   { name: "hook", label: "Hook", abbreviation: "HOK", agingType: "skill" },
   { name: "fadeaway", label: "Fadeaway", abbreviation: "FAD", agingType: "skill" },
+  // The free throw: its own stat (decided 25 Dec), so a good shooter can be bad at the line and the other way round. Ceilings follow the shooting by FREE_THROW_SHOOTING_TIE.
+  { name: "freeThrow", label: "Free throw", abbreviation: "FT", agingType: "skill" },
   { name: "ballHandling", label: "Ball handling", abbreviation: "BHL", agingType: "skill" },
   { name: "passing", label: "Passing", abbreviation: "PAS", agingType: "skill" },
   { name: "offensiveRebounding", label: "Offensive rebounding", abbreviation: "OREB", agingType: "skill" },
@@ -66,11 +71,11 @@ export const basketballAttributeNames = basketballAttributes.map(function (attri
 // Typical peak rating for each position, written with the highest base of most stats at 74 (the table below).
 // Players get these +/- some random variation.
 const rawBaseRatings = {
-  pg: { threePoint: 68, midRange: 70, offTheDribble: 74, layup: 74, dunk: 40, hook: 33, fadeaway: 57, ballHandling: 74, passing: 74, offensiveRebounding: 37, defensiveRebounding: 43, perimeterDefense: 74, postDefense: 35, rimProtection: 25, passIQ: 74, onBallIQ: 72, defensiveIQ: 67, stamina: 74, strength: 40, speed: 74, lateralQuickness: 74, vertical: 66, offBallIQ: 73, screenNavigation: 66, postControl: 35, hands: 74, passingLanes: 68, block: 24 },
-  sg: { threePoint: 74, midRange: 74, offTheDribble: 72, layup: 72, dunk: 48, hook: 33, fadeaway: 68, ballHandling: 65, passing: 57, offensiveRebounding: 39, defensiveRebounding: 45, perimeterDefense: 72, postDefense: 38, rimProtection: 28, passIQ: 60, onBallIQ: 74, defensiveIQ: 65, stamina: 74, strength: 46, speed: 72, lateralQuickness: 72, vertical: 74, offBallIQ: 67, screenNavigation: 66, postControl: 40, hands: 71, passingLanes: 74, block: 30 },
-  sf: { threePoint: 64, midRange: 68, offTheDribble: 61, layup: 74, dunk: 58, hook: 41, fadeaway: 71, ballHandling: 55, passing: 53, offensiveRebounding: 51, defensiveRebounding: 54, perimeterDefense: 67, postDefense: 50, rimProtection: 42, passIQ: 58, onBallIQ: 67, defensiveIQ: 67, stamina: 72, strength: 58, speed: 66, lateralQuickness: 66, vertical: 72, offBallIQ: 62, screenNavigation: 62, postControl: 50, hands: 62, passingLanes: 72, block: 46 },
-  pf: { threePoint: 51, midRange: 66, offTheDribble: 47, layup: 72, dunk: 66, hook: 61, fadeaway: 74, ballHandling: 40, passing: 47, offensiveRebounding: 66, defensiveRebounding: 65, perimeterDefense: 57, postDefense: 66, rimProtection: 62, passIQ: 53, onBallIQ: 65, defensiveIQ: 70, stamina: 68, strength: 70, speed: 56, lateralQuickness: 56, vertical: 66, offBallIQ: 59, screenNavigation: 52, postControl: 64, hands: 45, passingLanes: 55, block: 62 },
-   c: { threePoint: 39, midRange: 55, offTheDribble: 38, layup: 74, dunk: 74, hook: 74, fadeaway: 63, ballHandling: 34, passing: 44, offensiveRebounding: 74, defensiveRebounding: 74, perimeterDefense: 50, postDefense: 74, rimProtection: 74, passIQ: 51, onBallIQ: 60, defensiveIQ: 74, stamina: 63, strength: 74, speed: 48, lateralQuickness: 46, vertical: 58, offBallIQ: 56, screenNavigation: 44, postControl: 72, hands: 38, passingLanes: 46, block: 74 },
+  pg: { threePoint: 68, midRange: 70, offTheDribble: 74, layup: 74, dunk: 40, hook: 33, fadeaway: 57, freeThrow: 70, ballHandling: 74, passing: 74, offensiveRebounding: 37, defensiveRebounding: 43, perimeterDefense: 74, postDefense: 35, rimProtection: 25, passIQ: 74, onBallIQ: 72, defensiveIQ: 67, stamina: 74, strength: 40, speed: 74, lateralQuickness: 74, vertical: 66, offBallIQ: 73, screenNavigation: 66, postControl: 35, hands: 74, passingLanes: 68, block: 24 },
+  sg: { threePoint: 74, midRange: 74, offTheDribble: 72, layup: 72, dunk: 48, hook: 33, fadeaway: 68, freeThrow: 74, ballHandling: 65, passing: 57, offensiveRebounding: 39, defensiveRebounding: 45, perimeterDefense: 72, postDefense: 38, rimProtection: 28, passIQ: 60, onBallIQ: 74, defensiveIQ: 65, stamina: 74, strength: 46, speed: 72, lateralQuickness: 72, vertical: 74, offBallIQ: 67, screenNavigation: 66, postControl: 40, hands: 71, passingLanes: 74, block: 30 },
+  sf: { threePoint: 64, midRange: 68, offTheDribble: 61, layup: 74, dunk: 58, hook: 41, fadeaway: 71, freeThrow: 68, ballHandling: 55, passing: 53, offensiveRebounding: 51, defensiveRebounding: 54, perimeterDefense: 67, postDefense: 50, rimProtection: 42, passIQ: 58, onBallIQ: 67, defensiveIQ: 67, stamina: 72, strength: 58, speed: 66, lateralQuickness: 66, vertical: 72, offBallIQ: 62, screenNavigation: 62, postControl: 50, hands: 62, passingLanes: 72, block: 46 },
+  pf: { threePoint: 51, midRange: 66, offTheDribble: 47, layup: 72, dunk: 66, hook: 61, fadeaway: 74, freeThrow: 60, ballHandling: 40, passing: 47, offensiveRebounding: 66, defensiveRebounding: 65, perimeterDefense: 57, postDefense: 66, rimProtection: 62, passIQ: 53, onBallIQ: 65, defensiveIQ: 70, stamina: 68, strength: 70, speed: 56, lateralQuickness: 56, vertical: 66, offBallIQ: 59, screenNavigation: 52, postControl: 64, hands: 45, passingLanes: 55, block: 62 },
+   c: { threePoint: 39, midRange: 55, offTheDribble: 38, layup: 74, dunk: 74, hook: 74, fadeaway: 63, freeThrow: 50, ballHandling: 34, passing: 44, offensiveRebounding: 74, defensiveRebounding: 74, perimeterDefense: 50, postDefense: 74, rimProtection: 74, passIQ: 51, onBallIQ: 60, defensiveIQ: 74, stamina: 63, strength: 74, speed: 48, lateralQuickness: 46, vertical: 58, offBallIQ: 56, screenNavigation: 44, postControl: 72, hands: 38, passingLanes: 46, block: 74 },
 };
 
 // Every stat is scaled on its own so the highest base of that stat (over the five positions) is BASE_TOP_RATING. That is what sets how

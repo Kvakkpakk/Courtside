@@ -93,6 +93,7 @@ export function getTeamProfiles(teams, players) {
       shape: shape,
       strength: strength,
       label: age + ", " + shape + ", " + strength,
+      labelNamed: "Age: " + age + " · Roster: " + shape,
       measures: measure,
     };
   }

@@ -1,4 +1,4 @@
-// How a set is drawn as a half court (see js/match/setDiagram.js). All sizes are in feet.
+// How a set is drawn as a half court (see js/view/diagram.js). All sizes are in feet.
 // The picture uses the same x and y as zones.js: x sideways from the middle, y up from the baseline.
 
 // The picture is 52 feet wide and 34 feet deep. The baseline is 32 feet down, with a margin above the top of the arc.

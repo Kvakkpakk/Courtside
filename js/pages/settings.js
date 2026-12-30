@@ -1,3 +1,4 @@
+import { enableFit, makeTabs } from "../shared/fit.js";
 import { loadCurrentGame, saveGame, getCurrentSlot, listSaves } from "../shared/storage.js";
 import { loadControls, saveControls, setKey, resetKeys } from "../shared/controls.js";
 import { KEY_LABELS, KEY_SECTIONS } from "../../data/match/controlsConfig.js";
@@ -26,11 +27,12 @@ function make(tag, className, text) {
   return element;
 }
 
+let keysTab = 0;
 function drawKeys() {
   keysSections.replaceChildren();
+  const keyTabs = [];
   for (const section of KEY_SECTIONS) {
     const group = make("div", "settings__section");
-    group.append(make("h3", "", section.title));
     const grid = make("div", "settings__keys");
     for (const type of section.types) {
       const row = make("label", "settings__key");
@@ -49,8 +51,9 @@ function drawKeys() {
       grid.append(row);
     }
     group.append(grid);
-    keysSections.append(group);
+    keyTabs.push({ label: section.title, element: group });
   }
+  keysSections.append(makeTabs(keyTabs, { nested: true, id: "settings-keys", start: keysTab, onOpen: function (index) { keysTab = index; } }));
 }
 
 confirmCheck.checked = controls.confirm;
@@ -66,6 +69,30 @@ undoCheck.addEventListener("change", function () {
 });
 qualityCheck.addEventListener("change", function () {
   controls.showShotQuality = qualityCheck.checked;
+  saveControls(controls);
+});
+const courtView = document.getElementById("court-view");
+courtView.value = controls.courtView;
+courtView.addEventListener("change", function () {
+  controls.courtView = courtView.value;
+  saveControls(controls);
+});
+const dockCheck = document.getElementById("dock-check");
+dockCheck.checked = controls.dockPanels;
+dockCheck.addEventListener("change", function () {
+  controls.dockPanels = dockCheck.checked;
+  saveControls(controls);
+});
+const linesPlace = document.getElementById("lines-place");
+linesPlace.value = controls.linesPlace;
+linesPlace.addEventListener("change", function () {
+  controls.linesPlace = linesPlace.value;
+  saveControls(controls);
+});
+const hideColumnCheck = document.getElementById("hide-column-check");
+hideColumnCheck.checked = controls.hideSideColumn;
+hideColumnCheck.addEventListener("change", function () {
+  controls.hideSideColumn = hideColumnCheck.checked;
   saveControls(controls);
 });
 const courtNames = document.getElementById("court-names");
@@ -225,3 +252,10 @@ async function drawStorage() {
 }
 
 drawStorage();
+
+// No scrolling (Ola): the sections are tabs.
+enableFit();
+const sectionLabels = ["Playing a game", "This game", "Colors", "Shortcut keys", "Storage"];
+const sectionElements = Array.from(document.querySelectorAll("main > .settings__section"));
+sectionElements.forEach(function (element) { element.remove(); });
+document.querySelector("main").append(makeTabs(sectionElements.map(function (element, index) { return { label: sectionLabels[index] || "More", element: element }; })));

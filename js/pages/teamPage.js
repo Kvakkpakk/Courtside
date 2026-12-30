@@ -1,3 +1,4 @@
+import { enableFit, makeTabs } from "../shared/fit.js";
 import { getHonors, getWinYears, getMarks } from "../season/awards.js";
 import { makeCabinet } from "./trophyCabinet.js";
 import { getYearLabel } from "../shared/years.js";
@@ -102,6 +103,9 @@ function canTrade() {
   return kind === "window" || kind === "offseason";
 }
 
+let openTab = 0;
+enableFit();
+
 function draw() {
   root.replaceChildren();
   const kit = getKits(team).home;
@@ -125,8 +129,9 @@ function draw() {
   const coach = save.coaches.find(function (entry) { return entry.id === team.coachId; });
   const info = make("p", "pcard__line", "Looking for: " + mode + " · coach " + getShortName(coach) + " (" + COACH_STATS.map(function (stat) { return stat.abbreviation + " " + coach[stat.name]; }).join(", ") + ") · circuit points " + (save.season.points[team.id] || 0));
   root.append(info);
-  root.append(makeCabinet(save, team.id));
+  const cabinet = makeCabinet(save, team.id);
 
+  const rosterTab = make("div", "");
   const capBox = make("div", "cap");
   const capText = make("p", "cap__text", "Payroll " + payroll + " of " + SALARY_CAP + (payroll > SALARY_CAP ? " (over the cap)" : " (" + (SALARY_CAP - payroll) + " room)"));
   const capBar = make("div", "cap__bar");
@@ -134,7 +139,7 @@ function draw() {
   capFill.style.width = Math.min(100, (100 * payroll) / SALARY_CAP) + "%";
   capBar.append(capFill);
   capBox.append(capText, capBar);
-  root.append(capBox);
+  rosterTab.append(capBox);
 
   const table = make("table", "season-table");
   const header = make("tr");
@@ -174,12 +179,14 @@ function draw() {
     }
     table.append(row);
   });
-  root.append(table);
-  root.append(make("p", "pcard__note", "Roster " + roster.length + " of " + ROSTER_SIZE + ". The first five start, one for each position where possible."));
+  rosterTab.append(table);
+  rosterTab.append(make("p", "pcard__note", "Roster " + roster.length + " of " + ROSTER_SIZE + ". The first five start, one for each position where possible."));
 
+  const tabs = [{ label: "Roster", element: rosterTab }, { label: "Trophies", element: cabinet }];
   if (ownsTeam()) {
-    drawGmPanel(roster);
+    tabs.push({ label: "You run this team", element: drawGmPanel(roster) });
   }
+  root.append(makeTabs(tabs, { id: "team", start: openTab, onOpen: function (index) { openTab = index; } }));
 }
 
 function drawGmPanel(roster) {
@@ -259,7 +266,7 @@ function drawGmPanel(roster) {
   });
   form.append(teamSelect, mine, theirs, propose);
   panel.append(form, message);
-  root.append(panel);
+  return panel;
 }
 
 if (team === undefined) {

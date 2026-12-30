@@ -1,4 +1,5 @@
 import { loadCurrentGame } from "../shared/storage.js";
+import { enableFit, makePager, bindKeys } from "../shared/fit.js";
 import { playtypes } from "../../data/player/playtypes.js";
 import { BEHAVIOR_LEVELS, COACHABILITY_TYPES } from "../../data/player/behaviorConfig.js";
 import { formatHeight, formatWeight } from "../shared/units.js";
@@ -7,6 +8,8 @@ import {
   basketballAttributeNames,
   positions as positionOrder,
 } from "../../data/player/playerConfig.js";
+
+enableFit();
 
 // The save the player is currently playing (null if none exists).
 const gameSave = loadCurrentGame();
@@ -42,11 +45,12 @@ const levelColumns = [
 ];
 
 // Draws one table row per player in the given list.
-function renderTable(playerList) {
+function renderTable(playerList, from = 0, to = playerList.length) {
   tableBody.innerHTML = "";
 
-  for (const player of playerList) {
+  for (const player of playerList.slice(from, to)) {
     const row = document.createElement("tr");
+    row.dataset.row = "";
 
     const selectCell = document.createElement("td");
     const checkbox = document.createElement("input");
@@ -275,6 +279,22 @@ function startPage() {
     });
   }
 
+  // No scrolling (Ola): the table is shown in pages that fill the window (PageUp / PageDown, Home / End); "/" goes to the search.
+  let shown = [];
+  const wrapper = document.querySelector(".player-table-wrapper");
+  const pager = makePager({
+    count: function () { return shown.length; },
+    renderPage: function (body, from, to) {
+      if (wrapper.parentElement !== body) {
+        body.append(wrapper);
+      }
+      renderTable(shown, from, to);
+    },
+    headerHeight: function () { return wrapper.querySelector("thead").getBoundingClientRect().height; },
+  });
+  document.querySelector("main").append(pager);
+  bindKeys({ "/": function () { searchInput.focus(); } });
+
   // Redraws the table: filter by search and position, then sort.
   function applyFilters() {
     const searchText = simplify(searchInput.value.trim());
@@ -289,7 +309,8 @@ function startPage() {
       sortColumn,
       sortDirection,
     );
-    renderTable(sortedPlayers);
+    shown = sortedPlayers;
+    pager.refresh();
   }
 
   // Run applyFilters whenever the search text or a checkbox changes.

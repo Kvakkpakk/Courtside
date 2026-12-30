@@ -1,5 +1,5 @@
 import { POSES, LAYOUTS, STORY_PORTRAITS, CARD_MOODS } from "../../data/media/poseConfig.js";
-import { createAvatarSvg } from "../shared/avatar.js";
+import { createAvatarSvg, AVATAR_BOX_FULL, AVATAR_BOX_SEATED } from "../shared/avatar.js";
 import { createCoachSvg } from "../shared/coachAvatar.js";
 import { getLook, getCoachLook } from "../generation/look.js";
 import { getKits } from "../generation/kit.js";
@@ -9,15 +9,15 @@ import { hashText, createSeededRandom } from "../shared/seeded.js";
 // Portraits from the pose database (data/media/poseConfig.js): one pose for a player card, or several people in one picture for a front page
 // (the most impactful players and the coach of a team that is doing great).
 
-const FULL_BOX = [-92, -108, 184, 300];
-const BUST_BOX = [-92, -108, 184, 218];
+const FULL_BOX = AVATAR_BOX_FULL;
+const BUST_BOX = AVATAR_BOX_SEATED;
 
-function pickPose(random, mood, kind, framing) {
+function pickPose(random, mood, kind, framing, cardOnly) {
   let pool = POSES.filter(function (pose) {
-    return pose.moods.includes(mood) && (pose.who === "both" || pose.who === kind) && (framing === undefined || pose.framing === framing);
+    return pose.moods.includes(mood) && (pose.who === "both" || pose.who === kind) && (framing === undefined || pose.framing === framing) && (cardOnly !== true || pose.card === true);
   });
   if (pool.length === 0) {
-    pool = POSES.filter(function (pose) { return pose.moods.includes("neutral") && (pose.who === "both" || pose.who === kind) && pose.framing === "full"; });
+    pool = POSES.filter(function (pose) { return pose.moods.includes("neutral") && (pose.who === "both" || pose.who === kind) && pose.framing === "full" && (cardOnly !== true || pose.card === true); });
   }
   return pool[Math.floor(random() * pool.length)];
 }
@@ -47,9 +47,10 @@ export function getTeamStars(save, team, count) {
 
 
 // A single player in a pose of the database, as an svg string. mood: see MOODS; seed: any text (the same text gives the same pose).
-export function createPlayerPortrait(player, team, mood, seed, framing) {
+// cardOnly: only the poses that may be the default of a player card (pose.card); with a fixed seed each player keeps the same pose.
+export function createPlayerPortrait(player, team, mood, seed, framing, cardOnly) {
   const random = createSeededRandom(hashText("pose|" + seed + "|" + player.id));
-  const pose = pickPose(random, mood, "player", framing);
+  const pose = pickPose(random, mood, "player", framing, cardOnly);
   const kit = team ? getKits(team).home : undefined;
   const drawn = drawSubject({ kind: "player", entity: player, kit: kit }, pose);
   return { svg: drawn.svg, pose: pose };

@@ -100,6 +100,15 @@ export const DEFAULT_SHOW_SHOT_QUALITY = true;
 // The names on the court: only the ball handler ("ball", the default) or every player on offense ("offense"), and whether the position (PG, SG...) is written with the name.
 export const DEFAULT_COURT_NAMES = "ball";
 export const DEFAULT_COURT_POSITIONS = false;
+// Which view of the court the game page shows: "auto" (the engine's phases decide: half court in the offence, full court when play crosses the floor), "full" or "half".
+export const DEFAULT_COURT_VIEW = "auto";
+// Whether the game page keeps the menus (play by play, lineups, box score) open in a side panel next to the court (true) or opens them over the court from the buttons (false, the default).
+export const DEFAULT_DOCK_PANELS = false;
+
+// Where the latest play by play lines stand on the game page (30 Dec, Ola was torn): "under" the court (the default) or "side", in the left column (only while the left column is shown).
+export const DEFAULT_LINES_PLACE = "under";
+// Whether the left column of the game page (score, menus, replay controls) is hidden; the menu button then floats over the court's corner and its menu can show the column again.
+export const DEFAULT_HIDE_SIDE_COLUMN = false;
 
 // Off by default (Ola): a confirm step before a call counts, and an undo for the last call (for misclicks).
 export const DEFAULT_CONFIRM = false;

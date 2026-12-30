@@ -1,3 +1,4 @@
+import { enableFit } from "../shared/fit.js";
 import { loadCurrentGame } from "../shared/storage.js";
 import { drawCupPoster } from "../posters/cupPoster.js";
 import { drawEvergreenPoster } from "../posters/evergreenPoster.js";
@@ -7,6 +8,7 @@ import { drawLightPoster } from "../posters/lightPoster.js";
 
 // The poster of a tournament (docs/planned/cutscenes.md): poster.html?kind=cup | evergreen | frost | bloom | light
 const POSTERS = { cup: drawCupPoster, evergreen: drawEvergreenPoster, frost: drawFrostPoster, bloom: drawBloomPoster, light: drawLightPoster };
+enableFit();
 const save = loadCurrentGame();
 const root = document.getElementById("poster-page");
 const kind = new URLSearchParams(window.location.search).get("kind") || "cup";

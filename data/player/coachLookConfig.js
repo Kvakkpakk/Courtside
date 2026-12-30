@@ -26,7 +26,7 @@ export const COMMENTATORS = [
 // like the commentators (js/generation/refereeGenerator.js): a name, a region, an age and a gray shirt. Black trousers and shoes. REFEREES is only the
 // fallback for saves made before they existed.
 export const REFEREE_COUNT = 3;
-export const REFEREE_AGE = { average: 46, spread: 8, min: 28, max: 64 };
+export const REFEREE_AGE = { average: 44, spread: 8, min: 28, max: 57 };
 export const REFEREE_SHIRT_COLORS = ["#9aa0a6", "#aeb3b8", "#8b9298"];
 export const REFEREE_PANTS_COLOR = "#1d1d1d";
 export const REFEREE_TRIM_COLOR = "#1d1d1d";

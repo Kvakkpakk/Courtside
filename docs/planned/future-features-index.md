@@ -13,11 +13,14 @@ Things we have talked about and decided on, but not built yet. One file per part
 - [coaching.md](coaching.md): coach reputation, morale, loadout swaps, coach AI
 - [technical.md](technical.md): saves, tuning, packaging, UI work
 
+## The rewrite (match3 and court3), 25 Dec
+Read in this order: [redo-and-refactor.md](redo-and-refactor.md) (plan and steps), [rewrite-status.md](rewrite-status.md) (where it stands), [rewrite-scorecard.md](rewrite-scorecard.md) (the before numbers), [quality-review.md](quality-review.md), [rule-inventory.md](rule-inventory.md) and [rule-inventory-app.md](rule-inventory-app.md), [scope-intake.md](scope-intake.md), [engine-interface.md](engine-interface.md), [event-schema.md](event-schema.md), [engine-v3-design.md](engine-v3-design.md), [nba-check.md](nba-check.md), [court-model-v3.md](court-model-v3.md), [court-model-v3-schema.md](court-model-v3-schema.md), [court-model-v3-build-plan.md](court-model-v3-build-plan.md). Open design questions with defaults: [questions.md](questions.md).
+
 ## Conflicts between the gameplay notes and the card design
 - **Play call vs cards.** Decided: the card design wins. The ball handler chooses Shoot, Pass or Drive. Lines in match.md about picking a play that fills slots are the older model.
 - **3 slots vs 4 playtypes.** Decided: 3 shared slots.
 - **How a playtype is learned.** Decided: the swap (3 tournaments, 4 for older players, mentor cuts one). The training bar model in players.md is the older model.
-- **Defense.** Undecided. Notes: no per-possession defensive calls, only schemes at quarter breaks. Cards: a double team as a defensive option read through defensive IQ. It can end up as a scheme option or a recovery choice.
-- **Playtype list.** Open. Current: isolation, pick and roll (handler), low post, spot-up, cutter, screener, roller, popper, off-screen shooter, transition runner. Three-point in the notes means spot-up.
+- **Defense.** Decided 25 Dec (rewrite scope intake): defenders are movers with an assignment and a role derived at each decision; a pick-and-roll coverage is a choice per screen by the two defenders (ICE and the screener's level added), and the coach's scheme adds a bonus to its own coverages. See `engine-v3-design.md` section 5.
+- **Playtype list.** Decided 25 Dec: play types are never inputs. A classifier names each possession by its finishing action and the scorecard measures share and points per possession; a harness checks that a team built around any type can be good (`nba-check.md`, `event-schema.md`).
 
 Each line is either **Decided** (we agreed on it) or **Open** (a question we still have to answer).

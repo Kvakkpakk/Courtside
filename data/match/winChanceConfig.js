@@ -1,4 +1,4 @@
-// Winning, not points (Ola): late in a close game every decision is valued by what it does to the chance of winning (see js/match/winChance.js).
+// Winning, not points (Ola): late in a close game every decision is valued by what it does to the chance of winning (see js/match3/rules/winChance.js).
 // The time left is the possessions left in the game (every possession takes an equal share) and the actions left in the possession.
 // First guesses, to tune.
 

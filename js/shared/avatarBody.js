@@ -69,7 +69,6 @@ const ARM_POINTS = {
 // More arm poses for the portraits (data/media/poseConfig.js). Each side has its own three points (shoulder, bend, hand), and the hand sits at the last point.
 // A point on the outer side moves out with a wider build (dx times outer), a point across the body does not move.
 const SIDED_POSES = {
-  crossed: { left: [[-34, 64], [-46, 98], [22, 88]], right: [[34, 64], [46, 102], [-22, 98]], outer: 0.4 },
   hips: { left: [[-34, 64], [-66, 88], [-36, 106]], right: [[34, 64], [66, 88], [36, 106]], outer: 1 },
   cheer: { left: [[-34, 64], [-78, 52], [-82, 6]], right: [[34, 64], [78, 52], [82, 6]], outer: 0.5 },
   fist: { left: [[-34, 64], [-50, 80], [-48, 102]], right: [[34, 64], [80, 50], [80, 8]], outer: 0.5 },

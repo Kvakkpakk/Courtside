@@ -13,20 +13,12 @@ import { clamp } from "../shared/utils.js";
 import { getRecruitBonus, rosterOf, sign, settleContractMinutes, runOwnerMarket, runStaffMarket, runPlayerMarket } from "./market.js";
 import { isMaxed } from "../progression/progression.js";
 import { randomBellAround } from "../shared/utils.js";
+import { runRefereeMarket } from "./referees.js";
+import { nextId, reserveIds } from "./ids.js";
 
 // The offseason (Ola's order, docs/planned/league.md): the year ends (age, decline, retirements), contracts run out, teams re-sign, the draft, free agency, the pool is trimmed.
 // Everything is seeded from the year, so the same league gives the same offseason. runOffseason changes save.playerDatabase and returns a report for the season page.
 // Players who retire or leave are removed from the database and kept in save.retired (name, age, year).
-
-function nextId(save) {
-  let max = 0;
-  for (const list of [save.playerDatabase, save.coaches, save.commentators, save.referees, save.journalists || []]) {
-    for (const person of list) {
-      max = Math.max(max, person.id);
-    }
-  }
-  return max + 1;
-}
 
 // 1. The year ends: everyone is a year older, the decline is taken, the old retire.
 function endYear(save, report, seedText) {
@@ -93,6 +85,7 @@ function createDraftClass(save, startId, random) {
     prospect.draftYear = save.year;
     prospects.push(prospect);
   }
+  reserveIds(save, startId + count - 1);
   // A player created at the start (data/league/startConfig.js) who waits for the draft joins the class in place of generated prospects of the same academy (or the last ones).
   const waiting = save.playerDatabase.filter(function (player) { return player.prospect === true && player.teamId === null; });
   for (const player of waiting) {
@@ -264,6 +257,7 @@ export function runOffseason(save) {
   if (save.retired === undefined) {
     save.retired = [];
   }
+  report.referees = runRefereeMarket(save);
   endYear(save, report, seedText);
   const free = expireAndResign(save, report, random);
   const prospects = createDraftClass(save, nextId(save), random);

@@ -1,8 +1,10 @@
+import { enableFit, makePager } from "../shared/fit.js";
 import { sets, setIds } from "../../data/match/sets.js";
 import { zoneLabels } from "../../data/match/zoneLabels.js";
-import { getAllShapes, groupShapesByFamily, getDisplayShape, getShapeKey } from "../match/shapes.js";
-import { createSetDiagram } from "../match/setDiagram.js";
+import { getAllShapes, groupShapesByFamily, getDisplayShape, getShapeKey } from "../sets/shapes.js";
+import { createSetDiagram } from "../view/diagram.js";
 
+enableFit();
 const filters = document.getElementById("shape-filters");
 const families = document.getElementById("shape-families");
 
@@ -38,26 +40,29 @@ function createShapeCard(shape) {
   return card;
 }
 
+// The shapes in pages that fill the window (no scrolling, Ola): PageUp and PageDown; the family buttons filter, as before.
 function drawFamilies() {
   families.replaceChildren();
+  const shapes = [];
   for (const group of groups) {
-    if (selectedFamily !== ALL_FAMILIES && selectedFamily !== group.family) {
-      continue;
+    if (selectedFamily === ALL_FAMILIES || selectedFamily === group.family) {
+      shapes.push(...group.shapes);
     }
-    const section = document.createElement("section");
-    section.className = "shape-family";
-
-    const title = document.createElement("h2");
-    title.className = "shape-family__title";
-    title.textContent = group.family + " (" + group.shapes.length + " shapes)";
-
-    const grid = document.createElement("ul");
-    grid.className = "shape-grid";
-    grid.append(...group.shapes.map(createShapeCard));
-
-    section.append(title, grid);
-    families.append(section);
   }
+  const cols = Math.max(1, Math.floor((Math.min(window.innerWidth, 1800) - 32) / 124));
+  const rows = Math.ceil(shapes.length / cols);
+  families.append(makePager({
+    count: () => rows,
+    minRows: 1,
+    rowHeight: 150,
+    renderPage(body, from, to) {
+      const grid = document.createElement("ul");
+      grid.className = "shape-grid";
+      grid.style.gridTemplateColumns = "repeat(" + cols + ", 1fr)";
+      grid.append(...shapes.slice(from * cols, to * cols).map(createShapeCard));
+      body.append(grid);
+    },
+  }));
   for (const button of filters.children) {
     button.setAttribute("aria-pressed", String(button.dataset.family === selectedFamily));
   }

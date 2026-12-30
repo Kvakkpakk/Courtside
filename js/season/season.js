@@ -1,10 +1,9 @@
-import { addFoulStats } from "./foulBoards.js";
 import { addGrievances, getImportance } from "./grievances.js";
-import { simulateGame } from "../match/game.js";
+import { addRefereeCalls, assignCrews, getCrewKey, getCrewPeople } from "../league/referees.js";
 import { getPlayerStrength } from "../generation/teamProfile.js";
 import { createSeededRandom, hashText } from "../shared/seeded.js";
 import { getRosterPlayers } from "../league/rosters.js";
-import { addGameUnits } from "../progression/progression.js";
+import { playMatch3, summaryOfResult } from "./matchSummary.js";
 import { createTournament, startRound, setResult, finishRound, getCircuitPoints } from "./tournament.js";
 import { FIRST_PICK, PICK_NOISE, MATCH_SEED_BASE, CUP_TEAMS, TOURNAMENT_ROUNDS, SEASON_STEPS, SEEDED_TOURNAMENTS, CIRCUIT_POINTS_MULTIPLIER, CUP_WINS } from "../../data/league/seasonConfig.js";
 
@@ -85,30 +84,39 @@ function playMatch(season, league, key, match, winnersSide, seed, given) {
   const home = league.teams.find(function (team) { return team.id === match.home; });
   const away = league.teams.find(function (team) { return team.id === match.away; });
   const coachOf = function (team) { return league.coaches.find(function (coach) { return coach.id === team.coachId; }); };
-  // A game played live on the game page comes in ready (given); every other match is simulated here.
-  const game = given !== undefined ? given : simulateGame(
-    { home: { name: home.name, roster: getRoster(league, home.id), coach: coachOf(home), minuteBoost: league.minuteBoost }, away: { name: away.name, roster: getRoster(league, away.id), coach: coachOf(away), minuteBoost: league.minuteBoost } },
-    { seed: seed, referees: league.referees, minutesCap: getMinutesCap(key, league.rules), foulFloor: league.rules ? league.rules.foulFloor : 0 },
-  );
-  setResult(match, game.score.home, game.score.away);
+  // The referees of the match: the crew of three the round gave it (js/league/referees.js); a league without a save uses all its referees.
+  const crew = league.save === undefined ? undefined : getCrewPeople(league.save, getCrewKey(key, match));
+  // A game played live on the game page comes in ready (given, a match3 game filed without its frames); every other match is simulated here with match3 (the old engine went to
+  // archive/match-v2/ on 29 Dec).
+  let game;
+  let summary;
+  if (given !== undefined && given.log !== undefined) {
+    game = given;
+    summary = summaryOfResult(given, { home: getRoster(league, home.id).map(function (player) { return player.id; }), away: getRoster(league, away.id).map(function (player) { return player.id; }) });
+  } else {
+    const played = playMatch3({ home: getRoster(league, home.id), away: getRoster(league, away.id) }, { seed: seed, referees: crew === undefined ? league.referees : crew, minutesCap: getMinutesCap(key, league.rules), foulFloor: league.rules ? league.rules.foulFloor : 0, coaches: { home: coachOf(home), away: coachOf(away) } });
+    game = played.result;
+    summary = played.summary;
+  }
+  setResult(match, summary.score.home, summary.score.away);
   const playersById = {};
   for (const player of league.players) {
     playersById[player.id] = player;
   }
-  addGameUnits(game, playersById);
-  addFoulStats(season, game);
-  addGrievances(season, game, getImportance(key, match.round));
-  season.results.push({ key: key, number: match.number === undefined ? null : match.number, id: match.id, round: match.round, from: match.from, home: match.home, away: match.away, score: { home: game.score.home, away: game.score.away }, seed: seed });
+  summary.addUnits(playersById);
+  summary.addFouls(season);
+  if (crew !== undefined) {
+    addRefereeCalls(season, summary.getCalls(), crew.map(function (referee) { return referee.id; }));
+  }
+  addGrievances(season, { grievances: summary.grievances }, getImportance(key, match.round));
+  season.results.push({ key: key, number: match.number === undefined ? null : match.number, id: match.id, round: match.round, from: match.from, home: match.home, away: match.away, score: { home: summary.score.home, away: summary.score.away }, seed: seed });
   for (const side of ["home", "away"]) {
-    for (const playerId of Object.keys(game.box[side])) {
-      const line = game.box[side][playerId];
-      if (line.possessions === 0) {
-        continue;
-      }
+    for (const playerId of Object.keys(summary.lines[side])) {
+      const line = summary.lines[side][playerId];
       if (season.stats[playerId] === undefined) {
         season.stats[playerId] = { winners: emptyTotals(), consolation: emptyTotals() };
       }
-      const minutes = 48 * line.possessions / game.possessions;
+      const minutes = line.minutes;
       addTotals(season.stats[playerId][winnersSide ? "winners" : "consolation"], line, minutes);
       // The same for this tournament alone (its leaders and single-game highs make the news).
       if (season.tournamentStats[key] === undefined) {
@@ -188,6 +196,9 @@ export function* runTournament(season, league, number, options = {}) {
       tournament.open = true;
     }
     const matches = tournament.matches.filter(function (match) { return match.round === tournament.round && match.score === null; });
+    if (league.save !== undefined) {
+      assignCrews(league.save, matches, function (match) { return getCrewKey("t" + number, match); });
+    }
     for (const match of matches) {
       match.number = number;
       const seed = MATCH_SEED_BASE + season.year * 1000 + number * 100 + match.id;
@@ -234,6 +245,9 @@ export function* runCup(season, league, options = {}) {
     }
     // Every Cup match is a best of three (Ola, 24 Dec): the first to two wins. Each game is played as a match of its own (id = series id * 10 + game number); the second game has
     // the other team at home. match.games keeps the games and match.score the wins, so a series that stopped for a live game continues where it was.
+    if (league.save !== undefined) {
+      assignCrews(league.save, cup.current.filter(function (match) { return match.score === null; }), function (match) { return "cup:" + match.id; });
+    }
     for (const match of cup.current) {
       if (match.score !== null) {
         continue;

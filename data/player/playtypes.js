@@ -30,6 +30,14 @@ export const playtypes = {
     stats: { passing: 0.25, passIQ: 0.2, midRange: 0.2, strength: 0.15, height: 0.1, ballHandling: 0.1 },
     zones: ["highPost", "elbowLeft", "elbowRight"],
   },
+  // The step-back (Ola, 26 Dec): a creator's move that steps straight back from the defender for separation. Run from the top, the wings, the elbows, and the high post; from an elbow or the high post only when nobody on his team stands in the zone behind him (BEHIND_ZONE in data/match3/stepbackConfig.js).
+  stepback: {
+    label: "Step-back",
+    abbreviation: "STEP",
+    type: "onBall",
+    stats: { ballHandling: 0.3, offTheDribble: 0.3, lateralQuickness: 0.2, midRange: 0.1, threePoint: 0.1 },
+    zones: ["top", "wingLeft", "wingRight", "elbowLeft", "elbowRight", "highPost"],
+  },
   spotUp: {
     label: "Spot-up",
     abbreviation: "SPOT",
@@ -59,7 +67,7 @@ export const playtypes = {
     label: "Screener",
     abbreviation: "SCR",
     type: "passive",
-    stats: { strength: 0.3, offensiveRebounding: 0.3, passIQ: 0.2, onBallIQ: 0.2 },
+    stats: { strength: 0.45, height: 0.3, offBallIQ: 0.25 },
   },
   roller: {
     label: "Roller",

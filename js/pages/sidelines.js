@@ -1,7 +1,7 @@
 import { createCoachElement } from "../shared/coachAvatar.js";
 import { getCoachLook, getLook, createLook } from "../generation/look.js";
 
-// The commentators at their desk under the court (Ola). The benches and the coaches are on the court itself now, at the side line (js/pages/courtView.js, COURT_BENCH).
+// The commentators at their desk under the court (Ola). The benches and the coaches are on the court itself now, at the side line (js/court/courtRender.js, COURT_BENCH).
 // context: { commentatorExpression, commentators }.
 function figure(className, element, title) {
   const box = document.createElement("div");

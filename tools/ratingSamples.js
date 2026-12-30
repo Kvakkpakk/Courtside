@@ -3,7 +3,8 @@
 // Then fit the weights with: node tools/ratingFit.js <samples files...>
 import { writeFileSync } from "node:fs";
 import { generateLeague } from "../js/generation/teamGenerator.js";
-import { simulateGame } from "../js/match/game.js";
+import { runGame } from "../js/match3/flow/runGame.js";
+import { buildMatchSetup } from "../js/season/matchSummary.js";
 import { basketballAttributes, positions } from "../data/player/playerConfig.js";
 import { createSeededRandom } from "../js/shared/seeded.js";
 
@@ -36,11 +37,7 @@ for (let game = 0; game < games; game++) {
   const used = new Set();
   const home = pickTeam(league, used);
   const away = pickTeam(league, used);
-  const coachOf = function (index) { return league.coaches[index]; };
-  const result = simulateGame(
-    { home: { name: "A", roster: home, coach: coachOf(0) }, away: { name: "B", roster: away, coach: coachOf(1) } },
-    { seed: seed * 100000 + game },
-  );
+  const result = runGame(buildMatchSetup({ home, away }, { seed: seed * 100000 + game, coaches: { home: league.coaches[0], away: league.coaches[1] } }));
   const row = function (roster) {
     return roster.slice(0, 5).map(function (player) {
       return statNames.map(function (name) { return player[name]; });

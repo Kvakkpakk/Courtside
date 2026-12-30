@@ -1,7 +1,9 @@
-// Plays one game between two generated teams and prints the box score. Run it with: node tools/simulateGame.js --seed 3 [--log]
+// Plays one game of the match3 engine between two generated teams and prints the box score (ported from the old engine on 29 Dec). Run it with: node tools/simulateGame.js --seed 3 [--log]
 import { generateLeague } from "../js/generation/teamGenerator.js";
-import { simulateGame } from "../js/match/game.js";
-import { describeGame } from "../js/match/log.js";
+import { runGame } from "../js/match3/flow/runGame.js";
+import { buildMatchSetup } from "../js/season/matchSummary.js";
+import { describeLog } from "../js/log3/describeLog.js";
+import { getShortName } from "../js/shared/names.js";
 
 function getOption(name, fallback) {
   const index = process.argv.indexOf("--" + name);
@@ -28,32 +30,35 @@ function getRoster(teamId) {
   });
 }
 
-const result = simulateGame(
-  { home: { name: "Team 1", roster: getRoster(1) }, away: { name: "Team 2", roster: getRoster(2) } },
-  { seed: SEED },
-);
+const rosters = { home: getRoster(1), away: getRoster(2) };
+const names = { home: "Team 1", away: "Team 2" };
+const result = runGame(buildMatchSetup(rosters, { seed: SEED }));
 
 if (SHOW_LOG) {
-  for (const line of describeGame(result)) {
+  const sides = { home: { name: names.home, players: rosters.home }, away: { name: names.away, players: rosters.away } };
+  for (const line of describeLog(result, sides)) {
     console.log(line.period + "  " + String(line.score.home).padStart(3) + "-" + String(line.score.away).padEnd(3) + " " + line.text);
   }
   console.log("");
 }
 
-console.log(result.sides.home.name + " " + result.score.home + " - " + result.score.away + " " + result.sides.away.name + "   (" + result.periods.map(function (p) {
-  return p.label + " " + p.home + "-" + p.away;
-}).join(", ") + ")");
+let previous = { home: 0, away: 0 };
+const periods = result.periods.map(function (period) {
+  const row = period.name + " " + (period.score.home - previous.home) + "-" + (period.score.away - previous.away);
+  previous = period.score;
+  return row;
+});
+console.log(names.home + " " + result.score.home + " - " + result.score.away + " " + names.away + "   (" + periods.join(", ") + ")");
 for (const key of ["home", "away"]) {
-  const side = result.sides[key];
-  console.log("\n" + side.name + " (" + side.setId + ")");
-  console.log("player".padEnd(22) + "pos  MIN  PTS  FG     3P    FT    AST  REB  STL  BLK  TOV  ENERGY");
-  for (const player of side.roster) {
-    const line = result.box[key][player.id];
-    const minutes = (48 * line.possessions / result.possessions).toFixed(0);
+  console.log("\n" + names[key]);
+  console.log("player".padEnd(22) + "pos  MIN  PTS  FG     3P    FT    AST  REB  STL  BLK  TOV");
+  for (const player of rosters[key]) {
+    const line = result.box.players[player.id];
+    if (line === undefined) { continue; }
     console.log(
-      (player.firstName + " " + player.lastName).padEnd(22) + player.positions[0].padEnd(5) + minutes.padStart(3) + "  " + String(line.points).padStart(3) + "  " +
+      getShortName(player).padEnd(22) + player.positions[0].padEnd(5) + (line.units / 60).toFixed(0).padStart(3) + "  " + String(line.points).padStart(3) + "  " +
       (line.fgm + "/" + line.fga).padEnd(7) + (line.tpm + "/" + line.tpa).padEnd(6) + (line.ftm + "/" + line.fta).padEnd(6) +
-      String(line.assists).padStart(3) + "  " + String(line.oreb + line.dreb).padStart(3) + "  " + String(line.steals).padStart(3) + "  " + String(line.blocks).padStart(3) + "  " + String(line.turnovers).padStart(3) + "  " + side.energy[player.id].toFixed(0).padStart(5),
+      String(line.assists).padStart(3) + "  " + String(line.oreb + line.dreb).padStart(3) + "  " + String(line.steals).padStart(3) + "  " + String(line.blocks).padStart(3) + "  " + String(line.turnovers).padStart(3),
     );
   }
 }

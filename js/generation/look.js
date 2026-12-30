@@ -1,4 +1,5 @@
 import { SKIN_TONES, HAIR_COLORS, HEADWEAR_CHANCE, HEADWEAR_COLORS, HAIR_TIE_COLORED_CHANCE, HAIR_TIE_COLORS, WRISTBAND_CHANCE, WRISTBAND_COLORS, SHOE_UPPER_COLORS, SHOE_SOLE_COLORS, SHOE_ACCENT_COLORS, INTENSE_DEFAULT_CHANCE, MAX_JERSEY_NUMBER, DEFAULT_SKIN_WEIGHTS, REGION_SKIN_WEIGHTS, DEFAULT_HAIR_WEIGHTS, REGION_HAIR_WEIGHTS, FACIAL_HAIR_CHANCE, GREY_PREMATURE_CHANCE, BALDING_CHANCE, BALDING_SHAVES_CHANCE, MARK_CHANCES, EYEWEAR_CHANCE, EYEWEAR_FRAME_COLORS, EYEWEAR_TINTS, EARRING_CHANCE, EARRING_COLORS, MOUTHGUARD_CHANCE, MOUTHGUARD_CHEWS_CHANCE, MOUTHGUARD_COLORS, JERSEY_CUT_WEIGHTS, UNDERSHIRT_COLORS, SHOOTING_SLEEVE_CHANCE, ARM_SLEEVE_CHANCE, ELBOW_PAD_CHANCE, GEAR_COLORS, TOWEL_CHANCE, TOWEL_COLORS, ACCESSORY_REPEAT_FACTOR, BUILD_WEIGHTS } from "../../data/player/avatarConfig.js";
+import { pickBodyShape, getPersonBody } from "./bodyShape.js";
 import { OUTFIT_WEIGHTS, SUIT_COLORS, PANTS_COLORS, SHIRT_COLORS, CLIPBOARD_CHANCE, REFEREE_PANTS_COLOR } from "../../data/player/coachLookConfig.js";
 import { BROW_PARTS } from "../shared/avatarExpressions.js";
 import { EYE_PARTS, MOUTH_PARTS, SHOE_PARTS, HEADWEAR_PARTS, FACE_SHAPE_PARTS } from "../shared/avatarParts.js";
@@ -98,7 +99,14 @@ function addFaceExtras(look, random) {
 
 // The saved look of the player, or a new one for players made before looks existed.
 export function getLook(player) {
-  return player.look === undefined ? createLook(player) : player.look;
+  if (player.look === undefined) {
+    return createLook(player);
+  }
+  // A look saved before the body shapes (25 Dec) gets its shape and height from the player: both come from his identity, so they never change.
+  if (player.look.bodyShape === undefined && player.weight !== undefined) {
+    return Object.assign({}, player.look, { bodyShape: pickBodyShape(player), height: player.height });
+  }
+  return player.look;
 }
 
 // Jersey cut, arm gear, towel (shown on the card only) and build. Same rule: new random calls come last.
@@ -114,6 +122,9 @@ function addBodyExtras(look, random, player) {
   // The build follows the weight and height (BMI) when the player has a weight; the random pick is only for players without one.
   const randomBuild = pickWeighted(random, Object.keys(BUILD_WEIGHTS), Object.values(BUILD_WEIGHTS));
   look.build = getBuildOf(player) || randomBuild;
+  // The body shape and the height (for the figure scale) come from the player's identity, not from the random stream.
+  look.bodyShape = pickBodyShape(player);
+  look.height = player.height;
 }
 
 // Personal traits for aging (see js/shared/aging.js): when the hair goes grey, whether the hair recedes and when, and whether he shaves it off.
@@ -129,7 +140,8 @@ function addAgeTraits(look, random) {
 // The look of a coach: a player's kind of look (the head), without the sports extras, and an outfit (see coachLookConfig.js).
 export function getCoachLook(coach) {
   if (coach.look !== undefined) {
-    return coach.look;
+    // A look saved before the body shapes (25 Dec) gets a shape and a height from the person's identity.
+    return coach.look.bodyShape === undefined || coach.look.height === undefined ? Object.assign({}, coach.look, getPersonBody(coach, coach.look.build)) : coach.look;
   }
   const look = createLook({ ...coach, height: undefined, wingspan: undefined });
   const random = createSeededRandom(hashText([coach.id, coach.firstName, coach.lastName, "coach"].join("|")));
@@ -142,5 +154,6 @@ export function getCoachLook(coach) {
   look.pants = coach.pants !== undefined ? coach.pants : coach.outfit === "referee" ? REFEREE_PANTS_COLOR : pick(random, PANTS_COLORS);
   look.shirt = coach.shirt !== undefined ? coach.shirt : pick(random, SHIRT_COLORS);
   look.clipboard = coach.outfit === "referee" ? false : random() < CLIPBOARD_CHANCE;
+  Object.assign(look, getPersonBody(coach, look.build));
   return look;
 }

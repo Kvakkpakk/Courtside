@@ -16,22 +16,19 @@ Things I added or propose adding that you did not ask for. Each is easy to remov
 - A "hall of nicknames" page: every nickname given in the save, by whom and when, with the stat behind it. The data is in `save.media.nicknames`.
 - Journalists' reputation could decide which paper's expected-finish table is shown to the player (the aggregate already weights by reputation).
 
-## Tournament and Cup names, and gimmicks for tournaments 3 and 4 (24 Dec, suggestions; trophies follow the names)
-The league is the Grand Circuit. Each tournament gets a name per save (picked from a pool, so no two saves share them), a trophy named after it later.
-- Tournament 1 (decided gimmick: the top seed picks its opponent first, so the names reward the top): Pole Position / The Pecking Order / The Seeded Open / Top Seed Classic / The Pick of the Litter
-- Tournament 2 (decided gimmick: the bottom team picks first, March Madness, "you never know"): The Underdog Open / Last Gets First / Mad November / The Longshot Classic / Anything Goes
-- Tournament 3 (after the trade deadline, rosters lock): The Lockdown / The Deadline Cup / Sealed Roster Open. Gimmick ideas: (a) short clock, a 14-second shot clock (fewer actions per possession), so a faster, three-heavy tournament; (b) a "draw" gimmick where the bottom team of tournament 2 picks the opponent in round 1.
-- Tournament 4 (last before the Cup, circuit points decide who is in): The Gauntlet / The Last Call / Cup Qualifier Open. Gimmick ideas: (a) circuit points x1.5; (b) a bounty, the top scorer of each game earns his team +5 circuit points; (c) no timeouts, so the coach's stamina management decides.
-- The Cup (top 8, single elimination): The Grand Cup / The Founders' Cup / The Circuit Crown / The Gilded Cup.
+## Tournament and Cup names, and gimmicks (24 Dec suggestions, rounds 1 to 3 merged 25 Dec)
+The league is the Grand Circuit. The decided names and slogans are in `docs/built/league.md` ("Tournament names", `seasonConfig.js`, `seasonNames.js`); the names are decided (Ola, 25 Dec: the poster names are the right ones; `questions.md`, finding 22 of `rule-inventory-app.md`). What follows is only what was suggested and not taken, kept as options.
+- **Decided gimmicks:** T1 the top seed picks first; T2 the bottom team picks first; T3 The Rotation Test (nobody plays more than 28 minutes); T4 regular seeding, circuit points x1.5, Eight Will Enter; the Cup top 8 in best of three, default name The Coronation (the crown goes to the Cup MVP).
+- **T1 names:** Pole Position, The Pecking Order, The Seeded Open, Top Seed Classic, The Pick of the Litter, First Dibs, Head of the Table, Cherry Pick Classic.
+- **T2 names:** The Underdog Open, Last Gets First, Mad November, The Longshot Classic, Anything Goes.
+- **T3 names:** The Lockdown, The Deadline Cup, Sealed Roster Open, The Bloomline, Blossom Rush. Other gimmick ideas: a 14-second shot clock (faster, three-heavy), a draw where the bottom team of T2 picks first in round 1, The Short Clock (6 actions per possession; under the time model a shorter shot clock), No Timeouts, Four-Foul Limit.
+- **T4 names:** The Gauntlet, The Last Call, Cup Qualifier Open, The June Run, High Stakes Open, Double Down, The Final Stretch, Last Chance Open, Win or Watch, Make or Break, All In, The Cutline, Last Call, The Highsun, The Zenithfire, The Emberlight, Sunset Stakes, The Closing Bell, The Burnout. Dropped: Solstice Showdown (real events or not liked). Other gimmick ideas: a bounty (the top scorer of each game earns +5 circuit points), no timeouts so stamina management decides.
+- **Cup names and slogans:** The Grand Cup, The Founders' Cup, The Circuit Crown, The Gilded Cup, The Crown, The Solstice Crown, The Summit, The Crowning, The Last Throne; slogans The Crowning, All Eyes on the Crown, Long Live the Champion.
+- **Stars:** a star per Cup won is on the team page only; the crest does not exist yet. Open: a different star for the penta, and a gold star for a dynasty.
+- Note (25 Dec): timeouts and shot-clock gimmicks now read the rules record (`engine-v3-design.md`), so a gimmick is a set of overrides on it.
 
-## Names, 24 Dec (second round)
-- T1 (top seed picks first): First Dibs, Head of the Table, Cherry Pick Classic, The Pecking Order, Pole Position.
-- T3 (late winter/spring after the deadline), gimmick ideas: The Rotation Test (nobody plays more than 28 minutes), The Short Clock (6 actions per possession), No Timeouts, Four-Foul Limit.
-- T4 (regular seeding, points x1.5): The June Run, High Stakes Open, Double Down, The Final Stretch, Last Chance Open.
-- Cup (top 8, best of three): The Crown, The Solstice Crown, The Summit, The Gilded Cup.
+## Fans around the court (Ola, 25 Dec; reworked 25 Dec after the crowd decision)
+First idea: fans behind the benches and the far side lines wearing the accessories stripped from the players (glasses and so on, at most one extra accessory each), turning with the court like the benches. The old court turns 180 degrees with the bench on every change of possession (`benchMirrored`); match3 writes fixed court coordinates and teams do not switch ends, so fans placed in world coordinates need no mirroring. The court3 camera turns 180 degrees each possession (decided 25 Dec), so the fans turn with the camera. The crowd is now decided as an arena band whose density follows attendance and whose motion follows `crowdLevel`; individual fans with accessories are option C of that question (figures near the court), which breaks the 29-figure render budget, so they would be a small group near the benches only, if ever. Not built.
 
-## Names, second round (24 Dec; decided ones are in docs/built/league.md)
-- Decided: T1 by the reign, T3 The Rotation Test, T4 Eight Will Enter (earlier Win or Watch). Cup default The Coronation (the crown goes to the Cup MVP); other options: The Crowning, The Summit, The Last Throne, The Gilded Cup. T4 other options: Win or Watch, Make or Break, All In, The Cutline, Last Call.
-- Stars: a star per Cup won is on the team page only; the crest does not exist yet. Open: a different star for the penta, and a gold star for a dynasty.
-- T4 names that were tried and dropped as real events or not liked: Solstice Showdown. Alternatives for T4 if The Longlight does not fit: The Highsun, The Zenithfire, The Emberlight.
-- Alternatives, 24 Dec: T3 The Bloomline, Blossom Rush; T4 Sunset Stakes, The Closing Bell, The Burnout; Cup slogans: The Crowning, All Eyes on the Crown, Long Live the Champion.
+## Pop-out windows for the game page (Ola, 29 Dec; a possible future thing, not planned)
+For people on a PC with several screens: Play by play, Lineups and Box score could open in a second window (`window.open` of a panel page, fed by a `BroadcastChannel` with the court clock, the log and the box from the main window). The call panel and the controls stay in the main window. Notes: browsers block pop-ups that are not opened by a click; the window's screen cannot be remembered, so the player drags it once; one more page to keep in step. Not built; the hub (menus over the court) and the dock setting (menus beside it) are built (`rewrite-status.md`, 29 Dec).

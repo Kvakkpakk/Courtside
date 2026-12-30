@@ -1,4 +1,4 @@
-import { getAllShapes, getShapeKey } from "../../js/match/shapes.js";
+import { getAllShapes, getShapeKey } from "../../js/sets/shapes.js";
 
 // Sets are formations: they define where each of the 5 players starts a possession.
 // Plays such as the flop are actions run out of a set, and are not sets.

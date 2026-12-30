@@ -1,3 +1,4 @@
+import { enableFit, makeTabs, makePager } from "../shared/fit.js";
 import { loadCurrentGame, saveGame, getCurrentSlot } from "../shared/storage.js";
 import { getShortName, getFullName } from "../shared/names.js";
 import { getPlayerValue } from "../league/value.js";
@@ -13,6 +14,8 @@ import { fillSlots } from "../media/text.js";
 const save = loadCurrentGame();
 const root = document.getElementById("office-page");
 const seat = save ? save.seat : undefined;
+
+enableFit();
 
 function make(tag, className, text) {
   const element = document.createElement(tag);
@@ -44,13 +47,22 @@ if (!save || !seat || (seat.kind !== "owner" && seat.kind !== "sandbox")) {
     return list[n % list.length];
   }
 
+  let target = root;
+  let openTab = 0;
   function draw() {
     root.replaceChildren();
-    const chain = getChain(save, team.id);
-    root.append(make("h1", "", team.name + ": the office"));
-    if (state.message) {
-      root.append(make("p", "pcard__line", state.message));
+    const tabs = [];
+    function section(label) {
+      target = make("div", "office-section");
+      tabs.push({ label: label, element: target });
     }
+    target = root;
+    const chain = getChain(save, team.id);
+    target.append(make("h1", "", team.name + ": the office"));
+    if (state.message) {
+      target.append(make("p", "pcard__line", state.message));
+    }
+    section("People");
 
     const people = make("table", "season-table");
     const head = make("tr");
@@ -67,23 +79,26 @@ if (!save || !seat || (seat.kind !== "owner" && seat.kind !== "sandbox")) {
       }
       people.append(row);
     }
-    root.append(people);
+    target.append(people);
     const tag = save.season.modes === undefined ? undefined : save.season.modes[team.id];
     if (tag !== undefined) {
       const likes = getCoachLikes(chain.coach).slice(0, 3).map(function (entry) { return MODES.find(function (mode) { return mode.id === entry.mode; }).label; });
-      root.append(make("p", "pcard__line", "Season tag: " + MODES.find(function (mode) { return mode.id === tag.mode; }).label + (tag.current !== undefined && tag.current !== tag.mode ? ", now playing as " + MODES.find(function (mode) { return mode.id === tag.current; }).label.toLowerCase() : "") + (tag.hopeful === true ? ", in the final push for the Cup" : "") + " (expected finish " + tag.rank + "). The coach likes: " + likes.join(", then ") + "."));
+      target.append(make("p", "pcard__line", "Season tag: " + MODES.find(function (mode) { return mode.id === tag.mode; }).label + (tag.current !== undefined && tag.current !== tag.mode ? ", now playing as " + MODES.find(function (mode) { return mode.id === tag.current; }).label.toLowerCase() : "") + (tag.hopeful === true ? ", in the final push for the Cup" : "") + " (expected finish " + tag.rank + "). The coach likes: " + likes.join(", then ") + "."));
     }
 
     if (state.order !== null) {
+      section("Dialogue");
+      openTab = tabs.length - 1;
       drawDialogue(chain);
     }
 
-    root.append(make("h2", "", "Trade block"));
+    section("The blocks");
+    target.append(make("h2", "", "Trade block"));
     drawBlock("tradeBlock", "Nobody is on the block.");
-    root.append(make("h2", "", "Wanted block"));
+    target.append(make("h2", "", "Wanted block"));
     drawBlock("wantedBlock", "Nobody is wanted.");
 
-    root.append(make("h2", "", "Your players"));
+    section("Your players");
     const table = make("table", "season-table");
     const header = make("tr");
     for (const label of ["Player", "Value", "GM would trade him", "Morale", "Going around", ""]) {
@@ -104,9 +119,10 @@ if (!save || !seat || (seat.kind !== "owner" && seat.kind !== "sandbox")) {
       row.append(cell);
       table.append(row);
     }
-    root.append(table);
+    target.append(table);
 
-    root.append(make("h2", "", "Wanted player"));
+    section("Ask for a player");
+    target.append(make("h2", "", "Wanted player"));
     const form = make("div", "trade-form");
     const teamSelect = make("select");
     for (const other of save.teams.filter(function (entry) { return entry.id !== team.id; })) {
@@ -129,9 +145,11 @@ if (!save || !seat || (seat.kind !== "owner" && seat.kind !== "sandbox")) {
     const want = make("button", "season-button season-button--small", "Tell the GM to go for him");
     want.addEventListener("click", function () { startDialogue(Number(playerSelect.value), "want"); });
     form.append(teamSelect, playerSelect, want);
-    root.append(form);
+    target.append(form);
 
+    section("Promises");
     drawPromises(chain, roster);
+    root.append(makeTabs(tabs, { id: "office", start: Math.min(openTab, tabs.length - 1), onOpen: function (index) { openTab = index; } }));
   }
 
   function startDialogue(playerId, kind) {
@@ -174,13 +192,13 @@ if (!save || !seat || (seat.kind !== "owner" && seat.kind !== "sandbox")) {
       draw();
     });
     box.append(insist, back);
-    root.append(box);
+    target.append(box);
   }
 
   function drawBlock(list, empty) {
     const ids = team[list] || [];
     if (ids.length === 0) {
-      root.append(make("p", "pcard__line", empty));
+      target.append(make("p", "pcard__line", empty));
       return;
     }
     for (const id of ids) {
@@ -196,12 +214,12 @@ if (!save || !seat || (seat.kind !== "owner" && seat.kind !== "sandbox")) {
         draw();
       });
       row.append(button);
-      root.append(row);
+      target.append(row);
     }
   }
 
   function drawPromises(chain, roster) {
-    root.append(make("h2", "", "Promises"));
+    target.append(make("h2", "", "Promises"));
     const form = make("div", "trade-form");
     const to = make("select");
     for (const player of roster) {
@@ -231,16 +249,29 @@ if (!save || !seat || (seat.kind !== "owner" && seat.kind !== "sandbox")) {
       draw();
     });
     form.append(to, kind, minutes, terms, button);
-    root.append(form);
+    target.append(form);
+    const lines = [];
     for (const entry of save.promiseReport || []) {
       const player = save.playerDatabase.find(function (item) { return item.id === entry.promise.toId; });
-      root.append(make("p", "pcard__line", "Last season: " + (player ? getShortName(player) : "?") + ", " + entry.promise.terms + ": " + entry.result + (entry.text ? ", " + entry.text : "")));
+      lines.push("Last season: " + (player ? getShortName(player) : "?") + ", " + entry.promise.terms + ": " + entry.result + (entry.text ? ", " + entry.text : ""));
     }
     const mine = save.promises.filter(function (entry) { return entry.fromId === chain.owner.id; });
     for (const promise of mine) {
       const player = save.playerDatabase.find(function (entry) { return entry.id === promise.toId; });
-      root.append(make("p", "pcard__line", "Year " + promise.year + ": " + (player ? getShortName(player) : "?") + ", " + promise.kind + ": " + promise.terms + " (" + promise.state + ")"));
+      lines.push("Year " + promise.year + ": " + (player ? getShortName(player) : "?") + ", " + promise.kind + ": " + promise.terms + " (" + promise.state + ")");
     }
+    // Long lists are in pages (no scrolling): PageUp and PageDown.
+    target.append(makePager({
+      count: function () { return lines.length; },
+      rowHeight: 28,
+      renderPage: function (body, from, to) {
+        for (let index = from; index < to; index++) {
+          const line = make("p", "pcard__line", lines[index]);
+          line.dataset.row = "1";
+          body.append(line);
+        }
+      }
+    }));
   }
 
   draw();

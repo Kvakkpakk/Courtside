@@ -8,21 +8,14 @@ import { createName } from "../generation/nameGenerator.js";
 import { createCoach } from "../generation/coachGenerator.js";
 import { clamp } from "../shared/utils.js";
 import { createSeededRandom, hashText } from "../shared/seeded.js";
+import { nextId } from "./ids.js";
+
+export { nextId };
 
 // The chain of command (Ola, 24 Dec; docs/planned/league.md): owner → GM → coach → players. Every level is in charge of the one below.
 // Everyone has the same traits (personality.js), a morale (0 to 100), and a relationship to everyone else (-100 to 100, made when it first changes).
 // An owner can direct his GM (the trade block and the wanted block); an order against the GM's own level costs the GM morale and the relationship, unless he is
 // persuaded to carry it out anyway or the owner backs down. Promises can be made by anyone to anyone and are kept or broken by loyalty.
-
-export function nextId(save) {
-  let max = 0;
-  for (const list of [save.playerDatabase, save.coaches, save.commentators || [], save.referees || [], save.journalists || [], save.staff || [], save.ownerPool || []]) {
-    for (const person of list) {
-      max = Math.max(max, person.id);
-    }
-  }
-  return max + 1;
-}
 
 // The GM and the owner of every team: people made the first time they are needed (ids from the shared counter).
 export function ensureStaff(save) {

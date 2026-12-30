@@ -284,15 +284,14 @@
 }
 
 .game-playing .top-bar {
-  width: 100%;
-  padding-block: var(--space-xs);
+  display: none;
 }
 
 .game-playing main {
   flex: 1;
   min-height: 0;
   width: 100%;
-  max-width: 100rem;
+  max-width: none;
   padding-block: var(--space-sm);
   display: flex;
   flex-direction: column;
@@ -314,25 +313,21 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: var(--space-sm) var(--space-md);
 }
 
 .game-screen .game-scoreboard {
   grid-column: 1 / -1;
-  grid-template-columns: 1fr auto 1fr auto;
+  grid-template-columns: auto 1fr auto 1fr auto;
   padding: var(--space-xs) var(--space-md);
   margin-bottom: 0;
 }
 
-.game-scoreboard__buttons {
-  display: flex;
-  gap: var(--space-sm);
-}
 
-.game-screen__left,
-.game-screen__right {
+.game-screen__hub {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
@@ -475,18 +470,19 @@
   height: auto;
 }
 
+/* The court is the main attraction (Ola): it takes the whole right side, as big as the height allows; the half court fills it, the full court stands in it as tall as it. */
 .game-court {
+  position: relative;
   width: 100%;
-  max-width: 600px;
+  flex: 1;
+  min-height: 0;
 }
 
-.game-court--full {
-  max-width: 380px;
-}
-
-.court {
+.game-court .court {
   display: block;
   width: 100%;
+  max-width: none;
+  height: 100%;
 }
 
 .court .set-diagram__lines {
@@ -510,12 +506,13 @@
   stroke-linejoin: round;
 }
 
-.court__token {
-  transition: transform 0.35s ease-in-out;
+/* The figures and the ball move with animations (glide in js/pages/courtAnimation.js), not with a transition: a transition is cancelled every time the figures are sorted for depth. */
+.court__fade {
+  transition: opacity 0.3s;
 }
 
-.court__ball {
-  transition: transform 0.35s ease-in-out;
+.court--turning .court__fade {
+  opacity: 0;
 }
 
 .court__ring {
@@ -527,8 +524,10 @@
   overflow: visible;
 }
 
-.court__token--actor .court__body {
-  stroke-width: 0.9;
+/* The actor is marked on the floor under his feet (a thick outline on the small jersey hid its color). */
+.court__token--actor .court__shadow {
+  fill: #ffd24a;
+  opacity: 0.85;
 }
 
 .court__ball circle {
@@ -560,7 +559,7 @@
 .game-coach__figure .avatar { width: 52px; height: auto; display: block; }
 
 /* The sidelines under the court: the benches and the commentators' desk. */
-.sidelines { display: flex; flex-direction: column; gap: 4px; max-width: 600px; margin-top: 6px; }
+.sidelines { display: flex; flex-direction: column; gap: 4px; max-width: 600px; margin-top: 6px; flex: none; }
 .sidelines__desk { position: relative; display: flex; justify-content: center; gap: 14px; padding: 4px 0 8px; border-bottom: 8px solid #3a3226; }
 .sidelines__commentator { flex: 0 0 40px; }
 .sidelines__commentator .avatar { width: 40px; height: auto; display: block; }
@@ -575,11 +574,312 @@
 .looks__name { margin: 2px 0 0; font-size: 13px; }
 .looks__note { margin: 0; font-size: 11px; opacity: 0.7; }
 .looks__more { margin: 12px 0; }
-.looks__court { max-width: 470px; }
-.looks__court .court { display: block; width: 100%; }
+.looks__court { max-width: 640px; position: relative; width: 100%; }
+.looks__court--small { max-width: 320px; }
 .court__token--bench .court__ring { display: none; }
 
 .court__shadow { fill: #1f1b3a; opacity: 0.22; }
 
 .looks__grid--courts { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-.looks__court--small { max-width: 320px; }
+
+/* Which team attacks (above the court). */
+.attack-line { margin: 0 0 0.25rem; padding: 0.15rem 0.6rem; border-left: 0.5rem solid var(--color-custom-accent); font-weight: 700; min-height: 1.4em; flex: none; }
+
+/* The debug overlay for the court (Shift+D, js/pages/courtDebug.js). */
+.court-debug { position: absolute; left: 6px; top: 6px; z-index: 5; max-width: 70%; padding: 4px 6px; font: 11px/1.3 monospace; white-space: pre-wrap; color: #ffe14d; background: rgba(0, 0, 0, 0.72); border-radius: 4px; pointer-events: none; }
+
+/* The banner over the court at a timeout or a substitution. */
+.court__banner {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  min-width: 180px;
+  padding: 8px 18px;
+  border-radius: 10px;
+  background: rgba(20, 22, 30, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff6e8;
+  text-align: center;
+  pointer-events: none;
+}
+.court__banner-title { font-weight: 700; font-size: 1.05rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.court__banner-line { font-size: 0.95rem; }
+
+/* The court drawn in layers (COURT_LAYERS, js/court/courtRender.js): the frame clips, the world layer holds the floor, the figures and the top picture at one fixed scale, and the camera is its transform. */
+.court--frame { position: relative; overflow: hidden; box-sizing: border-box; }
+.court__worldlayer { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.court__floorlayer, .court__toplayer { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
+.court__toplayer { pointer-events: none; }
+.court__figures { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.court__figure { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.court__figuresvg { position: absolute; left: 0; top: 0; overflow: visible; }
+
+/* The engine-3 game page: the court with a banner over it (timeouts, substitutions, period changes). */
+.game-court-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.court-banner {
+  margin: 0;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--border-radius-sm);
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* The strip under the court (29 Dec, Ola): the banner and the latest lines. A fixed height, so the court does not jump when a line comes. */
+.court-strip {
+  flex: 0 0 auto;
+  min-height: 5.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.court-lines .game-log__line {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+/* The menus open over the court from its right side; a call that is due takes the place of the menu. */
+.game-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  width: min(34rem, 70%);
+  padding: var(--space-sm);
+  overflow-y: auto;
+  background: var(--color-custom-surface);
+  border-left: 2px solid var(--color-custom-accent);
+}
+
+.game-drawer .game-pane {
+  height: 100%;
+}
+
+
+/* The setting "keep the menus open next to the court": the panel stands beside the court instead of over it. */
+.game-screen__hub--docked .game-court-wrap {
+  flex-direction: row;
+  gap: var(--space-sm);
+}
+
+.game-screen__hub--docked .game-court {
+  flex: 1;
+  min-width: 0;
+}
+
+.game-screen__hub--docked .game-drawer {
+  position: static;
+  flex: 0 0 auto;
+  width: min(30rem, 38%);
+}
+
+/* A game (30 Dec, Ola): the page header is gone, and Settings, New game, Home and Main menu are in a menu that the menu button (or Esc) opens. */
+.game-scoreboard__menu {
+  position: relative;
+  justify-self: end;
+}
+
+.game-menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-xs) var(--space-sm);
+  color: inherit;
+  background: transparent;
+  border: 2px solid var(--color-custom-accent);
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+}
+
+.game-main-menu {
+  position: absolute;
+  top: calc(100% + var(--space-xs));
+  right: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 11rem;
+  padding: var(--space-sm);
+  background: var(--color-custom-surface);
+  border: 2px solid var(--color-custom-accent);
+  border-radius: var(--border-radius-sm);
+}
+
+.game-main-menu[hidden] {
+  display: none;
+}
+
+/* The replay controls (30 Dec, Ola: slimmer): round-cornered icon buttons in one row, the speed as a small select, the slider under them. */
+.game-controls {
+  gap: var(--space-xs);
+}
+
+.game-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+}
+
+.game-speed {
+  height: 2.4rem;
+  padding: 0 var(--space-xs);
+  color: inherit;
+  background: var(--color-custom-surface);
+  border: 2px solid var(--color-custom-accent);
+  border-radius: var(--border-radius-sm);
+  font: inherit;
+}
+
+.game-controls__slider {
+  flex: 1 1 100%;
+}
+
+/* The side layout (30 Dec, Ola: "everything in the scoreboard to a side"): on a window wide and high enough (gameView3.js applyLayout, COURT3_SIDE_LAYOUT) the scoreboard, the menu buttons, the other
+   buttons and the replay controls stand in a column at the left, and the court takes the whole height at its right. Else the scoreboard is a row on top and the controls are under the court. */
+.game-screen--side:not([hidden]) {
+  grid-template-columns: var(--side-column) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.game-screen--side .game-scoreboard {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-sm);
+  text-align: center;
+}
+
+.game-screen--side .game-scoreboard__menu {
+  order: 5;
+  justify-self: stretch;
+}
+
+.game-screen--side .game-menu-button {
+  width: 100%;
+}
+
+.game-screen--side .game-main-menu {
+  left: 0;
+  right: auto;
+  width: 100%;
+}
+
+.game-screen--side .game-scoreboard__team--away {
+  text-align: center;
+}
+
+.game-screen--side .game-scoreboard__score {
+  justify-content: center;
+}
+
+.game-screen--side .game-tabs {
+  order: 4;
+  flex-direction: column;
+}
+
+.game-screen--side .game-screen__hub {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.game-screen--side .game-controls {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+  margin: 0;
+}
+
+/* The latest play by play lines in the left column (31 Dec, setting "latest lines in the left column"): under the controls, the column clips what does not fit. The banner stays under the court. */
+.game-screen--lines-side:not([hidden]) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.game-screen--lines-side .game-screen__hub {
+  grid-row: 1 / span 3;
+}
+
+.game-screen--lines-side .court-strip {
+  min-height: 1.6rem;
+}
+
+.side-lines {
+  grid-column: 1;
+  grid-row: 3;
+  min-height: 0;
+  overflow: hidden;
+  margin-top: var(--space-sm);
+}
+
+.side-lines .court-lines .game-log__line {
+  font-size: 0.8rem;
+  margin-bottom: var(--space-xs);
+}
+
+/* The left column hidden (31 Dec): one column, the score and the menu button float in the court's top-left corner, the controls are under the court. */
+.game-screen--bare:not([hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.game-screen--bare .game-screen__hub {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.game-screen--bare .game-controls {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.game-screen--bare .game-scoreboard {
+  position: absolute;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: auto;
+  padding: var(--space-xs) var(--space-sm);
+  opacity: 0.92;
+}
+
+.game-screen--bare .game-tabs,
+.game-screen--bare .game-scoreboard__team { display: none; }
+
+.game-screen--bare .game-scoreboard__menu { order: 2; }
+.game-screen--bare .game-main-menu { left: 0; right: auto; min-width: 12rem; }
+
+/* The figures on the court (31 Dec, Ola): hover shows the name, a click opens the player card (player3.js). */
+.court3__figure { cursor: pointer; }
+.court3__figure:hover { z-index: 20; }
+.court3__figure:hover::after {
+  content: attr(data-name);
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.82);
+  border-radius: 4px;
+  pointer-events: none;
+}

@@ -1,4 +1,4 @@
-// How hard a foul is, who fouls, and what the referee misses (Ola, 24 Dec). First guesses, to tune. The code is js/match/foulCalls.js.
+// How hard a foul is, who fouls, and what the referee misses (Ola, 24 Dec). First guesses, to tune. The code is js/match3/rules/foulCalls.js.
 //
 // Two stats on a player (not part of his value): foulProneness (how often he fouls: 50 is the league's usual rate) and roughness (how often his fouls are hard).
 // A player can foul often and softly, or rarely and hard. They are generated a little against each other (physical.js), so both extremes exist.
@@ -25,6 +25,8 @@ export const CAUSE_SKILLS = {
   post: { postDefense: 0.4, defensiveIQ: 0.6 },
   reach: { hands: 0.4, defensiveIQ: 0.6 },
   lane: { passingLanes: 0.3, defensiveIQ: 0.7 },
+  // 30 Dec (Ola: B): a defender chasing a cutter holds or bumps him when his feet are slow.
+  hold: { lateralQuickness: 0.5, defensiveIQ: 0.5 },
   boards: { defensiveRebounding: 0.4, defensiveIQ: 0.6 },
   screen: { strength: 0.3, offBallIQ: 0.7 },
   charge: { onBallIQ: 0.5, ballHandling: 0.5 },

@@ -1,4 +1,4 @@
-import { createAvatarSvg } from "../shared/avatar.js";
+import { createAvatarSvg, AVATAR_BOX_FULL, AVATAR_BOX_SEATED } from "../shared/avatar.js";
 import { getLook } from "../generation/look.js";
 import { getKits } from "../generation/kit.js";
 import { getShortName } from "../shared/names.js";
@@ -9,8 +9,8 @@ import { getCoachLook } from "../generation/look.js";
 
 // What the tournament posters share (docs/planned/cutscenes.md): the avatar boxes, a figure placed in the scene with its name, the banner and the plaque.
 
-export const FULL_BOX = [-92, -108, 184, 300];
-export const SEATED_BOX = [-92, -108, 184, 218];
+export const FULL_BOX = AVATAR_BOX_FULL;
+export const SEATED_BOX = AVATAR_BOX_SEATED;
 
 export function esc(text) {
   return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;");

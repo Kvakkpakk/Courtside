@@ -1,0 +1,135 @@
+{
+ "files": 138,
+ "totalLines": 24036,
+ "functionsOver100Lines": 12,
+ "functionsOver200Lines": 4,
+ "filesInImportCircles": 2,
+ "circularFiles": [
+  "js/league/command.js",
+  "js/league/seasonMode.js"
+ ],
+ "byFolder": {
+  "js/court": 2397,
+  "js/generation": 1481,
+  "js/league": 2770,
+  "js/match": 6257,
+  "js/media": 1213,
+  "js/pages": 5528,
+  "js/posters": 704,
+  "js/progression": 235,
+  "js/season": 947,
+  "js/shared": 2504
+ },
+ "largestFiles": [
+  {
+   "file": "js/match/possession.js",
+   "lines": 2118
+  },
+  {
+   "file": "js/pages/gameView.js",
+   "lines": 1363
+  },
+  {
+   "file": "js/pages/newLeague.js",
+   "lines": 961
+  },
+  {
+   "file": "js/match/game.js",
+   "lines": 748
+  },
+  {
+   "file": "js/league/command.js",
+   "lines": 730
+  },
+  {
+   "file": "js/court/courtTimeline.js",
+   "lines": 609
+  },
+  {
+   "file": "js/court/courtRender.js",
+   "lines": 505
+  },
+  {
+   "file": "js/league/market.js",
+   "lines": 485
+  },
+  {
+   "file": "js/pages/match.js",
+   "lines": 453
+  },
+  {
+   "file": "js/court/courtMotion.js",
+   "lines": 404
+  },
+  {
+   "file": "js/pages/seasonPage.js",
+   "lines": 369
+  },
+  {
+   "file": "js/media/fans.js",
+   "lines": 366
+  }
+ ],
+ "longestFunctions": [
+  {
+   "file": "js/court/courtTimeline.js",
+   "name": "addScene",
+   "lines": 424
+  },
+  {
+   "file": "js/court/courtMotion.js",
+   "name": "playEvent",
+   "lines": 350
+  },
+  {
+   "file": "js/match/possession.js",
+   "name": "runPossession",
+   "lines": 345
+  },
+  {
+   "file": "js/match/game.js",
+   "name": "playGame",
+   "lines": 309
+  },
+  {
+   "file": "js/match/possession.js",
+   "name": "takeShot",
+   "lines": 150
+  },
+  {
+   "file": "js/match/log.js",
+   "name": "describeEvent",
+   "lines": 130
+  },
+  {
+   "file": "js/match/possession.js",
+   "name": "getTransitionSetup",
+   "lines": 122
+  },
+  {
+   "file": "js/league/market.js",
+   "name": "runStaffMarket",
+   "lines": 121
+  },
+  {
+   "file": "js/court/courtPlayer.js",
+   "name": "createCourtPlayer",
+   "lines": 119
+  },
+  {
+   "file": "js/media/events.js",
+   "name": "getTournamentEvents",
+   "lines": 113
+  },
+  {
+   "file": "js/pages/playerPage.js",
+   "name": "draw",
+   "lines": 111
+  },
+  {
+   "file": "js/match/possession.js",
+   "name": "getPickAndRollWith",
+   "lines": 105
+  }
+ ]
+}

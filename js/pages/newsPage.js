@@ -1,3 +1,4 @@
+import { enableFit, makeTabs, bindKeys } from "../shared/fit.js";
 import { loadCurrentGame } from "../shared/storage.js";
 import { getFullName } from "../shared/names.js";
 import { PAPER_TYPES } from "../../data/media/paperConfig.js";
@@ -12,6 +13,8 @@ const PORTRAIT_STORIES = 2;
 
 const save = loadCurrentGame();
 const root = document.getElementById("news-page");
+
+enableFit();
 
 function make(tag, className, text) {
   const element = document.createElement(tag);
@@ -32,7 +35,7 @@ if (!save || !save.papers || !save.media || save.media.issues.length === 0) {
   const picker = make("div", "news-issues");
   const pagesBox = make("div", "news-pages");
   const side = make("div", "news-side");
-  root.append(picker, pagesBox, side);
+  
 
   function typeLabel(paper) {
     return PAPER_TYPES.find(function (type) { return type.id === paper.type; }).label;
@@ -81,22 +84,40 @@ if (!save || !save.papers || !save.media || save.media.issues.length === 0) {
     }
   }
 
+  // The issues one at a time (no scrolling, Ola): previous and next, with the keys , and . as well.
+  function goIssue(index) {
+    if (index < 0 || index >= issues.length) {
+      return;
+    }
+    state.issue = index;
+    drawPicker();
+    drawIssue();
+  }
+
   function drawPicker() {
     picker.replaceChildren();
-    issues.forEach(function (issue, index) {
-      const button = make("button", "season-chip" + (index === state.issue ? " season-chip--on" : ""), issue.label);
-      button.type = "button";
-      button.addEventListener("click", function () {
-        state.issue = index;
-        drawPicker();
-        drawIssue();
-      });
-      picker.append(button);
-    });
+    const previous = make("button", "season-chip", "\u25C0 ,");
+    previous.type = "button";
+    previous.disabled = state.issue === 0;
+    previous.addEventListener("click", function () { goIssue(state.issue - 1); });
+    const next = make("button", "season-chip", ". \u25B6");
+    next.type = "button";
+    next.disabled = state.issue === issues.length - 1;
+    next.addEventListener("click", function () { goIssue(state.issue + 1); });
+    picker.append(previous, make("strong", "news-issues__label", issues[state.issue].label + " (" + (state.issue + 1) + " of " + issues.length + ")"), next);
+  }
+  bindKeys({ ",": function () { goIssue(state.issue - 1); }, ".": function () { goIssue(state.issue + 1); } }, "news-issues");
+
+  const sections = [];
+  let target = side;
+  function startSection(label) {
+    target = make("div", "news-grid");
+    sections.push({ label: label, element: target });
   }
 
   function addTable(heading, labels, rows) {
-    side.append(make("h2", "", heading));
+    const block = make("div", "news-block");
+    block.append(make("h2", "", heading));
     const table = make("table", "season-table");
     const header = make("tr");
     labels.forEach(function (label, index) {
@@ -110,13 +131,15 @@ if (!save || !save.papers || !save.media || save.media.issues.length === 0) {
       });
       table.append(row);
     }
-    side.append(table);
+    block.append(table);
+    target.append(block);
   }
 
   // The readers and the fans (js/media/fans.js): the papers ranked by what the fans of this save read, and the fans themselves.
   function drawFans() {
     const fans = ensureFans(save);
     const format = function (number) { return number.toLocaleString("en-US"); };
+    startSection("Readers");
     const ranked = save.papers.slice().sort(function (a, b) { return fans.paperShare[b.id] - fans.paperShare[a.id]; });
     addTable("The papers by readers", ["Paper", "Share of fans", "Readers, last issue", "Most read article"], ranked.map(function (paper) {
       const entry = fans.papers[paper.id];
@@ -129,15 +152,16 @@ if (!save || !save.papers || !save.media || save.media.issues.length === 0) {
       }
     }
     if (top !== null) {
-      side.append(make("p", "", "Most read article so far: " + top.headline + ", " + format(top.readers) + " readers (" + top.label + ")."));
+      target.append(make("p", "", "Most read article so far: " + top.headline + ", " + format(top.readers) + " readers (" + top.label + ")."));
     }
-    side.append(make("h2", "", "The fans"));
-    side.append(make("p", "", "The fan pool of this league is " + format(fans.size) + ". It stands for the fans as a whole: a value of 80 means about 80% of them care about that."));
+    startSection("Fans");
+    target.append(make("h2", "", "The fans"));
+    target.append(make("p", "", "The fan pool of this league is " + format(fans.size) + ". It stands for the fans as a whole: a value of 80 means about 80% of them care about that."));
     if (fans.history && fans.history.length > 0) {
-      side.append(make("p", "", "The pool by season: " + fans.history.map(function (entry) { return "year " + entry.year + ": " + format(entry.size); }).join(", ") + "."));
+      target.append(make("p", "", "The pool by season: " + fans.history.map(function (entry) { return "year " + entry.year + ": " + format(entry.size); }).join(", ") + "."));
     }
     if (save.leagueCrisis) {
-      side.append(make("p", "", "The league is in a fan crisis. The fans who care most about " + save.leagueCrisis.worst.join(" and ") + " got the least."));
+      target.append(make("p", "", "The league is in a fan crisis. The fans who care most about " + save.leagueCrisis.worst.join(" and ") + " got the least."));
     }
     const bars = make("div", "wizard-bars");
     for (const value of FAN_VALUES.slice().sort(function (a, b) { return fans.values[b.id] - fans.values[a.id]; })) {
@@ -149,9 +173,10 @@ if (!save || !save.papers || !save.media || save.media.issues.length === 0) {
       row.querySelector(".fan-bar__track").append(fill);
       bars.append(row);
     }
-    side.append(bars);
+    target.append(bars);
     const teams = save.teams.slice().sort(function (a, b) { return getTeamFans(save, b.id) - getTeamFans(save, a.id); });
     addTable("Biggest fan bases", ["Team", "Fans"], teams.slice(0, 5).map(function (team) { return [team.name, format(getTeamFans(save, team.id))]; }));
+    startSection("Followers and jerseys");
     const shares = getAttentionShares(save);
     const players = save.playerDatabase.filter(function (player) { return !player.prospect; }).map(function (player) { return { player: player, followers: getFollowers(save, player, shares) }; }).sort(function (a, b) { return b.followers - a.followers; });
     const sellers = save.playerDatabase.filter(function (player) { return fans.players && fans.players[player.id] && fans.players[player.id].jerseyTotal > 0; });
@@ -165,9 +190,10 @@ if (!save || !save.papers || !save.media || save.media.issues.length === 0) {
   }
 
   function drawSide() {
-    side.replaceChildren();
+    sections.length = 0;
     drawFans();
-    side.append(make("h2", "", "The journalists"));
+    startSection("Journalists");
+    target.append(make("h2", "", "The journalists"));
     const table = make("table", "season-table");
     const header = make("tr");
     for (const label of ["Journalist", "Paper", "Reputation", "Front-page leads"]) {
@@ -180,10 +206,11 @@ if (!save || !save.papers || !save.media || save.media.issues.length === 0) {
       row.append(make("td", "", getFullName(journalist)), make("td", "", paper.name), make("td", "num", journalist.reputation.toFixed(0)), make("td", "num", String(journalist.leads)));
       table.append(row);
     }
-    side.append(table);
+    target.append(table);
 
     const season = save.season;
-    side.append(make("h2", "", "The preseason predictions"));
+    startSection("Predictions");
+    target.append(make("h2", "", "The preseason predictions"));
     if (season.expected) {
       const table2 = make("table", "season-table");
       const head2 = make("tr");
@@ -202,11 +229,14 @@ if (!save || !save.papers || !save.media || save.media.issues.length === 0) {
         row.append(name, make("td", "num", String(season.expected[id])), make("td", "num", season.accuracy ? String(season.accuracy.teams[id].actual) : ""));
         table2.append(row);
       }
-      side.append(table2);
+      target.append(table2);
     }
   }
 
   drawPicker();
   drawIssue();
   drawSide();
+  const front = make("div", "");
+  front.append(picker, pagesBox);
+  root.replaceChildren(makeTabs([{ label: "Front pages", element: front }].concat(sections), { id: "news" }));
 }

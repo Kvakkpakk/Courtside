@@ -1,0 +1,63 @@
+{
+ "date": "2026-12-25",
+ "saveKilobytes": 1262,
+ "results": [
+  {
+   "engine": "chromium",
+   "slowdown": 1,
+   "loadCurrentGameMs": 9,
+   "pages": {
+    "home.html": 29,
+    "season.html": 75,
+    "team.html": 73,
+    "news.html": 39,
+    "office.html": 49,
+    "boards.html": 31,
+    "playerDatabase.html": 28,
+    "looks.html": 30,
+    "settings.html": 30,
+    "game.html": 54,
+    "match.html": 40
+   },
+   "errors": []
+  },
+  {
+   "engine": "chromium",
+   "slowdown": 4,
+   "loadCurrentGameMs": 43,
+   "pages": {
+    "home.html": 95,
+    "season.html": 141,
+    "team.html": 207,
+    "news.html": 92,
+    "office.html": 128,
+    "boards.html": 93,
+    "playerDatabase.html": 87,
+    "looks.html": 134,
+    "settings.html": 100,
+    "game.html": 144,
+    "match.html": 118
+   },
+   "errors": []
+  },
+  {
+   "engine": "webkit",
+   "slowdown": 1,
+   "loadCurrentGameMs": 15,
+   "pages": {
+    "home.html": 41,
+    "season.html": 104,
+    "team.html": 73,
+    "news.html": 54,
+    "office.html": 100,
+    "boards.html": 44,
+    "playerDatabase.html": 37,
+    "looks.html": 55,
+    "settings.html": 41,
+    "game.html": 95,
+    "match.html": 44
+   },
+   "errors": []
+  }
+ ]
+}

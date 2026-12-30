@@ -1,6 +1,6 @@
 import { clamp } from "../shared/utils.js";
 
-// The foul and resilience stats (Ola, 24 Dec; data/match/foulHardnessConfig.js), made after everything else so the rest of the league is unchanged.
+// The foul and resilience stats (Ola, 24 Dec; data/match/foulHardnessConfig.js). Made in createPlayer before the loadout (26 Dec, Ola: fix at the source), because the foul magnet card is picked by foulDrawing.
 // foulProneness and roughness lean against each other a little: a player who fouls a lot tends to foul softly, one who fouls rarely tends to foul hard.
 function normal() {
   return Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());

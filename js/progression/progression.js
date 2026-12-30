@@ -41,7 +41,7 @@ export function isMaxed(player, stat) {
   return player[stat] >= getReachableCeiling(player, stat);
 }
 
-function addUse(units, use, amount) {
+export function addUse(units, use, amount) {
   for (const stat of Object.keys(use)) {
     units[stat] = (units[stat] || 0) + use[stat] * amount;
   }
@@ -78,6 +78,9 @@ export function addGameUnits(game, playersById) {
           addUse(units(event.blockerId), config.BLOCK_USE, 1);
         }
         break;
+      case "freeThrows":
+        addUse(units(event.playerId), config.FREE_THROW_USE, event.attempts);
+        break;
       case "pass":
         addUse(units(event.playerId), config.PASS_USE, 1);
         break;
@@ -111,6 +114,11 @@ export function addGameUnits(game, playersById) {
         break;
     }
   }
+  applyGameUse(gained, playersById);
+}
+
+// Files the units a game earned ({ playerId: { stat: units } }) on the progress bars of those players. Shared by the readers of both result shapes.
+export function applyGameUse(gained, playersById) {
   for (const id of Object.keys(gained)) {
     const player = playersById[id];
     if (player === undefined) {

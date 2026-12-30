@@ -1,12 +1,13 @@
 import { createName } from "./nameGenerator.js"
 import { createLoadout } from "./loadoutGenerator.js";
 import { createDefLoadout } from "./defLoadoutGenerator.js";
+import { addPhysicalProfile } from "./physical.js";
 import { createHeight, createWingspan, createWeight } from "./size.js"
 import { addBehaviorLevels } from "./behavior.js"
 import { createLook } from "./look.js"
 import { getRatingAtAge, applyCeilingShift } from "./development.js"
 import { getRandomItem, clamp, randomBell, randomBellAround } from "../shared/utils.js"
-import { MIN_RATING, MAX_RATING, positions, baseRatings, basketballAttributes, MIN_AGE, MAX_AGE, AGE_AVERAGE, AGE_SPREAD, RATING_VARIATION } from "../../data/player/playerConfig.js"
+import { MIN_RATING, MAX_RATING, positions, baseRatings, basketballAttributes, MIN_AGE, MAX_AGE, AGE_AVERAGE, AGE_SPREAD, RATING_VARIATION, FREE_THROW_SHOOTING_TIE } from "../../data/player/playerConfig.js"
 import {
   PEAK_AGE_AVERAGE,
   PEAK_AGE_SPREAD,
@@ -20,13 +21,22 @@ import {
   OUTLIER_FROM_TOP_STATS,
 } from "../../data/player/developmentConfig.js"
 
+// The free throw's own variation: FREE_THROW_SHOOTING_TIE of it is what the player's shooting (three-point and mid-range) got, the rest is his own. The mean of two is scaled up by
+// root 2 so the variation keeps its size.
+function getFreeThrowNoise(noise) {
+  const shooting = ((noise.threePoint + noise.midRange) / 2) * Math.SQRT2;
+  return FREE_THROW_SHOOTING_TIE * shooting + Math.sqrt(1 - FREE_THROW_SHOOTING_TIE * FREE_THROW_SHOOTING_TIE) * randomBell(-RATING_VARIATION, RATING_VARIATION);
+}
+
 // The hidden ceiling of every stat: the rating the player can reach at his peak.
 // ceilingShift moves all ceilings up or down (used to make free agents weaker).
 function createCeilings(position, ceilingShift) {
   const ceilings = {};
+  const noise = {};
   for (const attribute of basketballAttributes) {
     const base = baseRatings[position][attribute.name];
-    const ceiling = clamp(base + randomBell(-RATING_VARIATION, RATING_VARIATION), MIN_RATING, MAX_RATING);
+    noise[attribute.name] = attribute.name === "freeThrow" ? getFreeThrowNoise(noise) : randomBell(-RATING_VARIATION, RATING_VARIATION);
+    const ceiling = clamp(base + noise[attribute.name], MIN_RATING, MAX_RATING);
     ceilings[attribute.name] = applyCeilingShift(ceiling, ceilingShift);
   }
   return ceilings;
@@ -91,6 +101,8 @@ export function createPlayer(id, slot, options = {}) {
   player.weight = createWeight(player);
 
   addBehaviorLevels(player);
+  // The foul stats come before the loadout: the foul magnet card is picked by his foulDrawing (it was made after the loadout, so the card's fit was NaN and the pick fell through to the last cards).
+  addPhysicalProfile(player);
   player.loadout = createLoadout(player);
   player.defLoadout = createDefLoadout(player);
   player.look = createLook(player);

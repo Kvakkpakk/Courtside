@@ -3,6 +3,7 @@ import { SEASON_STEPS } from "../../data/league/seasonConfig.js";
 import { getStandings } from "../season/season.js";
 import { getJobOffers, takeJob } from "../league/market.js";
 import { getStepSlogan } from "../season/seasonNames.js";
+import { enableFit, bindKeys } from "../shared/fit.js";
 import { playCurrentStep, getStepMatchCount } from "../season/seasonFlow.js";
 import { getKits } from "../generation/kit.js";
 import { getShortName } from "../shared/names.js";
@@ -53,7 +54,7 @@ function drawSteps() {
   SEASON_STEPS.forEach(function (step, index) {
     const state = index < save.season.step ? "done" : index === save.season.step ? "now" : "next";
     const item = make("li", "season-steps__item season-steps__item--" + state);
-    item.append(make("span", "", step.name === undefined ? step.label : step.label + " · " + step.name + ": " + getStepSlogan(save, step)));
+    item.append(make("span", "", step.name === undefined ? step.label : (step.kind === "cup" ? step.name : step.label + " · " + step.name) + ": " + getStepSlogan(save, step)));
     let note = "";
     if (step.kind === "tournament" && save.season.tournaments[step.number - 1] && save.season.tournaments[step.number - 1].finished) {
       const placements = save.season.tournaments[step.number - 1].placements;
@@ -93,13 +94,13 @@ function drawLiveLine(step) {
   }
   line.replaceChildren();
   const seat = save.seat;
-  const playsGames = seat !== undefined && (seat.kind === "coach" || seat.kind === "player" || seat.kind === "sandbox");
+  const playsGames = seat !== undefined && (seat.kind === "coach" || seat.kind === "player" || seat.kind === "sandbox" || seat.kind === "owner" || seat.kind === "gm");
   const match = step.kind === "tournament" || step.kind === "cup" ? save.season.pending : null;
   if (!playsGames || (step.kind !== "tournament" && step.kind !== "cup")) {
     return;
   }
   const on = save.livePlay !== false;
-  const toggle = make("button", "season-chip" + (on ? " season-chip--on" : ""), on ? "Your matches: play them" : "Your matches: simulate them");
+  const toggle = make("button", "season-chip" + (on ? " season-chip--on" : ""), on ? (seat.kind === "owner" || seat.kind === "gm" ? "Your matches: watch them" : "Your matches: play them") : "Your matches: simulate them");
   toggle.type = "button";
   toggle.addEventListener("click", function () {
     save.livePlay = !on;
@@ -121,7 +122,7 @@ function drawBracket() {
   let tournament = season.tournaments[season.tournaments.length - 1];
   const title = document.getElementById("bracket-title");
   if (cup && cup.rounds.length > 0 && SEASON_STEPS[season.step].kind !== "tournament") {
-    title.textContent = "The Cup";
+    title.textContent = SEASON_STEPS.find(function (step) { return step.kind === "cup"; }).name || "The Cup";
     cup.rounds.forEach(function (round, index) {
       const group = make("div", "bracket__group");
       group.append(make("p", "bracket__title", index === cup.rounds.length - 1 ? "Final" : index === cup.rounds.length - 2 ? "Semifinals" : "Quarterfinals"));
@@ -331,4 +332,37 @@ playButton.addEventListener("click", async function () {
 
 if (save && save.season) {
   drawAll();
+}
+
+
+// No scrolling (Ola, 24 Dec): the calendar and the "now" panel stay; the tournament, the standings and the report are three views (keys 1, 2, 3).
+enableFit();
+{
+  const views = document.querySelector(".season-views");
+  const buttons = [...views.querySelectorAll("button[data-view]")];
+  const reportPanel = document.getElementById("report-panel");
+  const reportTab = document.getElementById("report-tab");
+  const show = function (view) {
+    if (view === "report" && reportPanel.hidden) {
+      return;
+    }
+    views.dataset.view = view;
+    for (const button of buttons) {
+      button.classList.toggle("fit-tabs__tab--on", button.dataset.view === view);
+    }
+  };
+  const sync = function () {
+    reportTab.hidden = reportPanel.hidden;
+    if (!reportPanel.hidden) {
+      show("report");
+    } else if (views.dataset.view === "report") {
+      show("tournament");
+    }
+  };
+  new MutationObserver(sync).observe(reportPanel, { attributes: true, attributeFilter: ["hidden"] });
+  for (const button of buttons) {
+    button.addEventListener("click", function () { show(button.dataset.view); });
+  }
+  bindKeys({ "1": function () { show("tournament"); }, "2": function () { show("standings"); }, "3": function () { show("report"); } }, "season");
+  sync();
 }

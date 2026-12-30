@@ -1,0 +1,33 @@
+{
+ "meta": {
+  "date": "2026-12-30",
+  "games": 24,
+  "node": "v22.23.5"
+ },
+ "stats": {
+  "games": 24,
+  "pointsPerTeamGame": 111.67,
+  "pointsSd": 19.3,
+  "possessionsPerGame": 230.2,
+  "meanMargin": 22,
+  "overtimesPerGame": 0,
+  "fgaPerTeamGame": 91.21,
+  "fgPct": 0.4269,
+  "threeAttemptShare": 0.6729,
+  "threePct": 0.3873,
+  "ftaPerTeamGame": 14.27,
+  "ftPct": 0.7022,
+  "assistsPerTeamGame": 23.15,
+  "orebPerTeamGame": 11.75,
+  "drebPerTeamGame": 37.73,
+  "stealsPerTeamGame": 13.27,
+  "turnoversPerTeamGame": 21.46,
+  "foulsPerTeamGame": 14.19,
+  "minutesByRank": {
+   "topPlayer": 48,
+   "p25": 28,
+   "median": 20.2,
+   "p75": 13.1
+  }
+ }
+}

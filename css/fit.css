@@ -1,0 +1,104 @@
+/* No page scrolls (Ola, 24 Dec): enableFit() in js/shared/fit.js puts "fit" on the page. The window is the page; sections are tabs and long lists are in pages. */
+html.fit, body.fit { height: 100dvh; overflow: hidden; }
+body.fit { display: flex; flex-direction: column; }
+body.fit .top-bar { width: 100%; padding-block: var(--space-xs); flex: none; }
+body.fit main { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding-block: var(--space-xs); overflow: hidden; }
+body.fit main > * { min-height: 0; }
+body.fit footer { flex: none; width: 100%; padding-block: var(--space-xs); font-size: 0.75rem; opacity: 0.7; }
+body.fit .settings { max-width: none; }
+body.fit h1 { font-size: var(--text-xl, 1.6rem); margin: 0 0 var(--space-xs); }
+
+.fit-tabs { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.fit-tabs__bar { display: flex; gap: var(--space-xs); flex-wrap: wrap; margin-bottom: var(--space-sm); flex: none; }
+.fit-tabs__tab { font: inherit; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, var(--color-custom-text) 30%, transparent); border-radius: 0.5rem; padding: 0.25rem 0.75rem; cursor: pointer; }
+.fit-tabs__tab--on { border-color: var(--color-custom-accent); color: var(--color-custom-accent); outline: 1px solid var(--color-custom-accent); }
+.fit-tabs__panel { flex: 1; min-height: 0; overflow: hidden; }
+
+.fit-pager { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.fit-pager__body { flex: 1; min-height: 0; overflow: hidden; }
+.fit-pager__footer { flex: none; padding-top: var(--space-xs); font-size: 0.8rem; opacity: 0.8; }
+body.fit .settings { max-width: none; }
+body.fit h1 { font-size: 1.5rem; line-height: 1.2; }
+
+/* The player table in pages: compact rows and cells so the columns fit the width and many rows fit the height. */
+body.fit .player-database__controls { margin-bottom: var(--space-xs); gap: var(--space-sm); flex-wrap: nowrap; }
+body.fit .player-database__search { flex: 1 1 auto; padding: 0.2rem 0.5rem; }
+body.fit .position-filter label { padding: 0.1rem 0.6rem; }
+body.fit .player-table-wrapper { overflow: hidden; }
+body.fit .player-table { font-size: 0.78rem; }
+body.fit .player-table th, body.fit .player-table td { padding: 0.12rem 0.2rem; white-space: nowrap; }
+body.fit .player-table th:nth-child(2), body.fit .player-table td:nth-child(2) { max-width: 7rem; overflow: hidden; text-overflow: ellipsis; }
+
+/* The boards: cards in a grid that fills the space. */
+.boards-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: var(--space-sm); height: 100%; }
+.boards-card { overflow: hidden; margin: 0; }
+.boards-card__head { font-weight: 700; font-size: 0.8rem; opacity: 0.8; margin-top: var(--space-xs); }
+body.fit #boards-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* The home page: the links in a grid, with the key of each on it. */
+body.fit .main-menu { max-width: none; width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-sm); align-content: start; }
+body.fit .main-menu a[data-key]::after { content: "  [" attr(data-key) "]"; opacity: 0.6; font-size: 0.8em; text-transform: uppercase; }
+
+/* The player card: six stat groups side by side, a smaller portrait. */
+body.fit .pcard__groups { grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); }
+body.fit .pcard__avatar { width: 6rem; }
+body.fit .pcard__head { margin-bottom: var(--space-sm); }
+
+/* The poster fills what is left of the window, keeping its shape. */
+body.fit #poster-page { display: flex; justify-content: center; min-height: 0; flex: 1; }
+body.fit #poster-page svg { max-height: 100%; max-width: 100%; height: auto; width: auto; }
+
+/* The possession page: the set and court on the left, the choice or the log on the right. */
+body.fit #match-content:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-md); min-height: 0; flex: 1; align-content: start; }
+body.fit .match-board { flex-wrap: nowrap; gap: var(--space-sm); }
+body.fit .match-board .court { flex: 0 0 55%; width: 55%; max-height: 46vh; }
+body.fit .match-board .slot-list { font-size: 0.85rem; min-width: 0; }
+body.fit .match-setup__controls { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+body.fit .match-side[data-view="choose"] .match-log-section { display: none; }
+body.fit .match-side[data-view="log"] > form, body.fit .match-side[data-view="log"] .pass-section { display: none; }
+
+/* The season page: the calendar on the left, the panel of now above three views. */
+body.fit .season-layout { flex: 1; min-height: 0; align-items: start; }
+body.fit .season-steps { font-size: 0.85rem; }
+body.fit .season-views[data-view="tournament"] > #report-panel, body.fit .season-views[data-view="tournament"] > #standings-panel,
+body.fit .season-views[data-view="standings"] > #report-panel, body.fit .season-views[data-view="standings"] > #tournament-panel,
+body.fit .season-views[data-view="report"] > #tournament-panel, body.fit .season-views[data-view="report"] > #standings-panel { display: none; }
+body.fit .season-panel { padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; }
+body.fit .season-panel h2 { font-size: 1.05rem; margin: 0 0 0.25rem; }
+body.fit .season-panel[aria-label="Now"] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; }
+body.fit .season-panel[aria-label="Now"] h2 { margin: 0; }
+body.fit .season-panel[aria-label="Now"] p { margin: 0; }
+body.fit .season-panel[aria-label="Now"] .season-progress { flex-basis: 100%; height: 0.35rem; }
+body.fit .season-views .season-table th, body.fit .season-views .season-table td { padding-top: 0.1rem; padding-bottom: 0.1rem; }
+body.fit .bracket { font-size: 0.8rem; gap: 0.35rem; }
+body.fit .bracket * { line-height: 1.15; }
+body.fit .bracket { font-size: 0.72rem; }
+body.fit .season-panel[aria-label="Now"] .season-button, body.fit .season-panel[aria-label="Now"] .season-chip { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+body.fit .season-views .season-table { font-size: 0.85rem; }
+body.fit .bracket__match { font-size: 0.74rem; padding: 0; }
+body.fit .bracket__range { margin: 0.3rem 0 0; font-size: 0.62rem; }
+body.fit .bracket__group { padding: 0.25rem 0.5rem; }
+
+/* The papers: tables side by side in a tab. */
+body.fit .news-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 0 var(--space-lg); align-items: start; }
+body.fit .news-grid h2 { font-size: 1.05rem; margin: 0.5rem 0 0.25rem; }
+body.fit .news-grid .season-table th, body.fit .news-grid .season-table td { padding-top: 0.1rem; padding-bottom: 0.1rem; }
+body.fit .news-issues { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+body.fit .news-pages { gap: var(--space-sm); }
+body.fit .news-paper { padding: 0.5rem 0.75rem; }
+body.fit .news-paper__name { font-size: 1.05rem; }
+body.fit .news-story__blurb { margin: 0; font-size: 0.82rem; }
+body.fit .news-story { padding: 0.25rem 0; }
+body.fit .news-story h3, body.fit .news-story__title { font-size: 0.95rem; margin: 0; }
+body.fit .news-story:not(:first-of-type) .news-story__blurb { display: none; }
+body.fit .news-story:first-of-type svg { max-height: 8.5rem; width: auto; }
+
+/* Looks: the tabs and the controls stay, the cards are in pages. */
+body.fit .looks__body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+body.fit .looks__body > .fit-pager { flex: 1; min-height: 0; }
+body.fit main > .start-page__message { display: none; }
+
+/* Set shapes: the filters stay, the shapes are in pages. */
+body.fit #shape-families { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+body.fit #shape-families > .fit-pager { flex: 1; min-height: 0; }
+body.fit main > p:not(.start-page__message) { display: none; }
