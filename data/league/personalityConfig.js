@@ -1,4 +1,4 @@
-// Personality traits (Ola, 24 Dec): one set of traits for every kind of person (player, coach, GM, owner, journalist), 0 to 100, on the same scale.
+// Personality traits: one set of traits for every kind of person (player, coach, GM, owner, journalist), 0 to 100, on the same scale.
 // First guesses; everything here can move to settings. The code is js/league/personality.js.
 export const TRAITS = [
   { id: "coachability", label: "Coachability", text: "How far a person can be pushed or directed by the one in charge of him, and how much it costs him." },
@@ -24,7 +24,7 @@ export const TRAIT_SPREAD = 18;
 // A player's coachability type (data/player/behaviorConfig.js) sets his coachability trait; the rest of the range is the noise around it.
 export const COACHABILITY_BY_TYPE = { immovable: 10, stubborn: 30, normal: 55, coachable: 80 };
 
-// What a person cares about shifts with his stage (Ola, 24 Dec): the trait is the base, these multiply it for a player, so a hit to morale lands on what he cares about at that
+// What a person cares about shifts with his stage: the trait is the base, these multiply it for a player, so a hit to morale lands on what he cares about at that
 // moment. Young: before peak age minus YOUNG_YEARS; past prime: after peak age plus PAST_YEARS; top: value rank in the top TOP_SHARE of the league's players.
 export const STAGE = { YOUNG_YEARS: 2, PAST_YEARS: 3, TOP_SHARE: 0.1 };
 export const STAGE_MULTIPLIER = {

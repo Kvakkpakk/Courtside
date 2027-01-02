@@ -1,4 +1,5 @@
-// The press on the inbound (27 Dec; docs/planned/flow-plan.md "The inbound", rule-inventory INB-02, INB-03, POS-40). The levels come from the old `INBOUND_PRESS` (data/match/inboundConfig.js):
+import { HEX_WIDTH_FEET } from "./hexConfig.js";
+// The press on the inbound. The levels:
 // retreat (nobody presses), ball (the first receiver's man), deny (the two receivers' men), full (both receivers' men, the inbounder's man, and the rest play deny). The levels are
 // stances of the defenders (flow/press.js); what they do to the pass comes from where the defenders stand (drive/passing.js). First guesses, not tuned.
 
@@ -20,10 +21,9 @@ export const PRESS_POINTS_PER_FOUL = 1.5;
 export const PRESS_SCHEME_BONUS = 0.08;
 export const PRESS_NOISE_SD = 0.01;
 
-// Where the pressers stand (feet): the first receiver's man toward the inbounder (ball), the receivers' men toward him (deny), the inbounder's man in front of him toward the floor (full).
-export const PRESS_BALL_FEET = 2.5;
-export const PRESS_DENY_FEET = 3.5;
-export const PRESS_INBOUNDER_FEET = 3;
+// Where the pressers stand (two hexes from the man, as a guard stands: moverConfig.js GUARD_FEET): the first receiver's man toward the inbounder (ball), the receivers' men as a denier stands (deny: data/match3/denyConfig.js, movers/denySpot.js), the inbounder's man in front of him toward the floor (full).
+export const PRESS_BALL_FEET = 2 * HEX_WIDTH_FEET;
+export const PRESS_INBOUNDER_FEET = 2 * HEX_WIDTH_FEET;
 
 // The second receiver is a worse choice than the first (the bring-up man): the inbounder takes the better of the two by pass completion, the second's counted at this share.
 export const SECOND_RECEIVER_WEIGHT = 0.85;

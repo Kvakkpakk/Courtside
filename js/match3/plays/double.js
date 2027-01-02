@@ -1,4 +1,6 @@
 import { roll } from "../core/rolls.js";
+import { getContestFeet } from "../movers/contestFeet.js";
+import { placeOnHex } from "../hex/hexPlace.js";
 import { ROLL_NAMES } from "../core/rollNames.js";
 import { getRating } from "../core/ratings.js";
 import { schemes, defaultSchemeId } from "../../../data/match/schemes.js";
@@ -7,7 +9,8 @@ import { distanceBetween, stepToward, keepInBounds } from "../movers/geometry.js
 import { getReachInSeconds } from "../movers/moverSpeed.js";
 import { COURT_KEEP_IN_FEET } from "../../../data/match3/courtGeometryConfig.js";
 import { MIN_PATH_FEET } from "../../../data/match3/moverConfig.js";
-import { getShotOdds, getShotKindAt, SHOT_POINTS } from "./shotOdds.js";
+import { getShotKindAt } from "./shotOdds.js";
+import { getShotValue } from "./shotWorth.js";
 import { getDefendersNow } from "../movers/defendersNow.js";
 import { pass } from "./pass.js";
 import { askOrDefault } from "../core/decideDoor.js";
@@ -15,7 +18,7 @@ import { askOrDefault } from "../core/decideDoor.js";
 // The double team on the post (docs/planned/engine-v3-design.md "Double team", POS-23): one defensive decision from positions. The back-down is the moment: the defender who leaves the least for the
 // offence leaves his man and stands beside the post man (as far as his speed takes him in the back-down's time); his man stays where he is, open unless someone rotates. The call is the scheme's
 // `postDouble` (never, always, or read: a value test with the noise of the defenders' defensiveIQ). The offence's reaction is not written here: the post man picks again on the floor the double
-// leaves (pickPlay.js), where the freed man shows as an open pass and the doubler's reach as a lane and a contest on his own shot (`getContestedOpen`).
+// leaves (pickPlay.js), where the freed man shows as an open pass and the doubler's reach as a lane and a second man on his own shot (shotOdds.js).
 
 function getPostDouble(context) {
   const scheme = schemes[context.defense.scheme === undefined ? defaultSchemeId : context.defense.scheme];
@@ -23,7 +26,7 @@ function getPostDouble(context) {
 }
 
 // Where the doubler stands: DOUBLE_FEET from the post man, on the side he comes from, turned round the post man until it is clear of the post man's own defender.
-function getDoublePoint(context, handlerMover, defenderMover, doublerMover) {
+function getDoublePoint(handlerMover, defenderMover, doublerMover) {
   const base = Math.atan2(doublerMover.y - handlerMover.y, doublerMover.x - handlerMover.x);
   for (let turn = 0; turn < 360 / config.DOUBLE_ANGLE_STEP; turn++) {
     const angle = base + ((turn % 2 === 0 ? 1 : -1) * Math.ceil(turn / 2) * config.DOUBLE_ANGLE_STEP * Math.PI) / 180;
@@ -38,7 +41,7 @@ function getDoublePoint(context, handlerMover, defenderMover, doublerMover) {
 // Where a candidate ends if he goes: his place after the back-down's seconds.
 function getDoubleEnd(context, doublerId, handlerId, defenderId, seconds) {
   const floor = context.floor;
-  const point = getDoublePoint(context, floor.byId[handlerId], floor.byId[defenderId], floor.byId[doublerId]);
+  const point = getDoublePoint(floor.byId[handlerId], floor.byId[defenderId], floor.byId[doublerId]);
   const reach = getReachInSeconds(context.defense.byId[doublerId], seconds, false, context.ratingContext);
   return stepToward(floor.byId[doublerId], point, reach);
 }
@@ -47,12 +50,10 @@ function getDoubleEnd(context, doublerId, handlerId, defenderId, seconds) {
 function getDoubledValue(context, handler, defender, kind, open, doublerId, end) {
   const mover = context.floor.byId[doublerId];
   const was = { x: mover.x, y: mover.y };
-  mover.x = end.x;
-  mover.y = end.y;
+  placeOnHex(context.floor, mover, end);
   try {
-    const near = distanceBetween(end, context.floor.byId[handler.id]) <= config.DOUBLE_ACTIVE_FEET;
-    const feet = Math.max(config.DOUBLE_MIN_OPEN_FEET, open - (near ? config.DOUBLE_CONTEST_FEET : 0));
-    const shot = getShotOdds(handler, kind, { defenderDistance: feet, defender, defenders: getDefendersNow(context), caught: false }, context.ratingContext) * SHOT_POINTS[kind];
+    // The doubler counts as any second man near the shooter (shotOdds.js): he is on the floor at `end`.
+    const shot = getShotValue(handler, kind, { defenderDistance: open, defender, defenders: getDefendersNow(context), caught: false, place: context.floor.byId[handler.id] }, context);
     return Math.max(shot, ...pass.options(context).map(function (option) { return option.value; }));
   } finally {
     mover.x = was.x;
@@ -69,7 +70,7 @@ export function getDoubleCall(context, handler, defender, without, seconds) {
   const floor = context.floor;
   const handlerMover = floor.byId[handler.id];
   const kind = getShotKindAt(handlerMover);
-  const open = distanceBetween(floor.byId[defender.id], handlerMover);
+  const open = getContestFeet(floor.byId[defender.id], handlerMover);
   const candidates = floor.movers.filter(function (m) { return m.side === "defense" && m.id !== defender.id; })
     .sort(function (a, b) { return distanceBetween(a, handlerMover) - distanceBetween(b, handlerMover); }).slice(0, config.DOUBLE_CANDIDATES);
   let best = null;
@@ -99,17 +100,4 @@ export function getDoubleCall(context, handler, defender, without, seconds) {
   const answer = askOrDefault(context.door, [{ id: "double:stay", detail: { gain: best.gain } }, { id: "double:go", detail: { gain: best.gain } }],
     { rollName: ROLL_NAMES.DOUBLE_CALL, actorId: best.doublerId, possession: context.possession, step: context.step }, engineCall ? "double:go" : "double:stay");
   return answer === "double:go" ? best : null;
-}
-
-// How open the doubled man's shot is: the doubler close enough takes DOUBLE_CONTEST_FEET off (context.doubledBy is set by the post-up).
-export function getContestedOpen(context, shooterId, open) {
-  if (context.doubledBy === undefined) {
-    return open;
-  }
-  const doubler = context.floor.byId[context.doubledBy];
-  const shooter = context.floor.byId[shooterId];
-  if (doubler === undefined || distanceBetween(doubler, shooter) > config.DOUBLE_ACTIVE_FEET) {
-    return open;
-  }
-  return Math.max(config.DOUBLE_MIN_OPEN_FEET, open - config.DOUBLE_CONTEST_FEET);
 }

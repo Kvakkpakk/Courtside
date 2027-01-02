@@ -1,4 +1,6 @@
 // Checks of layer 5, the season layer's readers of a match3 result. Run with: node tools/seasonReadersCheck.mjs
+// One run per batch of changes: more than one run needs Ola's approval first.
+console.log("One run per batch of changes: more than one run needs Ola's approval first.");
 import { generateLeague } from "../js/generation/teamGenerator.js";
 import { createMatchTeam } from "../js/match3/team/matchTeam.js";
 import { runGame } from "../js/match3/flow/runGame.js";
@@ -9,6 +11,7 @@ import { addResultUnits } from "../js/progression/resultUnits.js";
 import { addFoulRecords } from "../js/season/foulBoards.js";
 import { addRefereeCalls } from "../js/league/referees.js";
 import { getProgress } from "../js/progression/progression.js";
+import { UNITS_PER_MINUTE } from "../data/match3/readersConfig.js";
 
 let failures = 0;
 function check(name, pass) {
@@ -29,7 +32,7 @@ for (let i = 0; i < 3; i++) {
   const lines = getPlayerLines(result, sides);
   const all = Object.values(lines.home).concat(Object.values(lines.away));
   const minutes = all.reduce(function (sum, line) { return sum + line.minutes; }, 0);
-  const expected = 10 * result.clock.played / 60;
+  const expected = 10 * result.clock.played / UNITS_PER_MINUTE;
   check("game " + i + ": minutes of everyone add up to ten men for every minute played (" + minutes.toFixed(1) + " of " + expected.toFixed(1) + ")", Math.abs(minutes - expected) < 1);
   check("game " + i + ": every line has every season field as a number", all.every(function (line) { return ["points", "fgm", "fga", "tpm", "tpa", "ftm", "fta", "assists", "oreb", "dreb", "steals", "blocks", "turnovers", "fouls", "plusMinus", "minutes"].every(function (f) { return Number.isFinite(line[f]); }); }));
   const points = Object.values(lines.home).reduce(function (sum, line) { return sum + line.points; }, 0);

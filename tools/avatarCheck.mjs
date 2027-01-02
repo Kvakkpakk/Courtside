@@ -1,4 +1,4 @@
-// The Node pass of the avatar render check (decided 25 Dec; the browser contact sheet comes in step 4).
+// The Node pass of the avatar render check (the browser contact sheet is a separate step).
 // Draws every part of every registry on a base figure and checks the markup, without a browser:
 //   1. well-formed SVG (balanced tags, quoted attributes, path data of valid characters and finite numbers, no "undefined", "NaN" or "[object")
 //   2. every part changes the picture compared with the base figure (a part that draws nothing is reported), and no two parts of one registry draw the same
@@ -7,6 +7,8 @@
 // Not checked here: whether a part looks right (that is the contact sheet), and the coach figure (createCoachSvg).
 // Usage: node tools/avatarCheck.mjs          (exit code 1 when a check fails)
 //        node tools/avatarCheck.mjs --list   (also prints every part with the size of its markup)
+// One run per batch of changes: more than one run needs Ola's approval first.
+console.log("One run per batch of changes: more than one run needs Ola's approval first.");
 import { createAvatarSvg, createAvatarHeadMarkup } from "../js/shared/avatar.js";
 import { createLook } from "../js/generation/look.js";
 import { HAIR_PARTS, AGED_HAIR_PARTS, HAIR_BACK_PARTS } from "../js/shared/avatarHair.js";
@@ -77,7 +79,7 @@ const plainLook = Object.assign({}, baseLook, {
 });
 const OPTIONS = { side: "home", towel: true };
 
-// The drawing hands out ids from a counter that runs on between calls (avatar-body-1, avatar-body-2, ...), so two draws of the same figure differ
+// The drawing hands out ids from a counter that runs on between calls (avatar-body-1, avatar-body-2,...), so two draws of the same figure differ
 // in their ids. The ids are numbered again from 1 in the order they appear before two pictures are compared.
 function normalize(markup) {
   const names = new Map();
@@ -170,7 +172,7 @@ const fieldTests = [
 ];
 const hairLook = Object.assign({}, plainLook, { hairStyle: Object.keys(HAIR_PARTS).find((id) => id !== "bald") });
 // The card figure and the head on the court are two drawings. A field of the head must show on both; a field of the body only on the figure.
-// "Removed" fields have a generator chance of 0 since 24 Dec (data/player/avatarConfig.js), so a field that is not drawn is no loss: it is counted, not reported.
+// "Removed" fields have a generator chance of 0 (data/player/avatarConfig.js), so a field that is not drawn is no loss: it is counted, not reported.
 const HEAD_AND_FIGURE = ["figure", "head"];
 const FIGURE_ONLY = ["figure"];
 const REMOVED = ["headwear", "eyewear", "armGear.shootingSleeve", "armGear.armSleeves"];

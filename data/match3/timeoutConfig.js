@@ -1,4 +1,4 @@
-// The coach's timeouts (27 Dec; GAME-11, carried from data/match/gameConfig.js; the counts per period are the rules record's `timeoutsPerQuarter`, `timeoutsLastQuarter` and `timeoutsPerOvertime`).
+// The coach's timeouts.
 // A coach with a timeout left calls one when it is worth more than what he gives up, valued in points per possession over the next TIMEOUT_LOOKAHEAD_POSSESSIONS: what the rest is worth
 // (both fives get TIMEOUT_ENERGY_RECOVERY, so the more tired team gains more: the difference of what each five gets back in strength, times TIMEOUT_REST_POINTS_PER_STRENGTH) and, when the
 // start is a live ball (a timeout is then the stop that opens the window for changes), what the changes he would make are worth. Against it stands the timeout he could use later:

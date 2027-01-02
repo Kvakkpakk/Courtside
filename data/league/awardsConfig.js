@@ -1,4 +1,4 @@
-// The MVP of every tournament and the Cup (Ola, 24 Dec). Each has a title, a thing the MVP carries in his portrait until the next edition of that tournament is done (drawn in
+// The MVP of every tournament and the Cup. Each has a title, a thing the MVP carries in his portrait until the next edition of that tournament is done (drawn in
 // js/shared/avatar.js: crown on the head, blossom on the head, garland, sun medal, frost staff) and an emblem for the team that won it (honors below).
 export const AWARDS = [
   { id: "t1", number: 1, title: "Garlanded", item: "an autumn garland", emblem: "\u2767", emblemName: "leaf", season: "autumn" },
@@ -15,7 +15,7 @@ export const SCORE_WEIGHTS = { points: 1, rebounds: 1.2, assists: 1.5, steals: 2
 // tournament and the Cup count more), averaged over the tournaments he played.
 export const SEASON_WEIGHTS = { t1: 1, t2: 1, t3: 1, t4: 1.2, cup: 1.5 };
 
-// Honors of a team (Ola, 24 Dec): every tournament won gives its emblem. HONOR_MERGE of one tier become one of the next (5 yellow become 1 purple).
+// Honors of a team: every tournament won gives its emblem. HONOR_MERGE of one tier become one of the next (5 yellow become 1 purple).
 export const HONOR_TIERS = [
   { id: "yellow", label: "yellow", color: "#f2c230" },
   { id: "purple", label: "purple", color: "#8a4fd0" },
@@ -24,7 +24,7 @@ export const HONOR_TIERS = [
 ];
 export const HONOR_MERGE = 5;
 
-// The trophy cabinet of a team (Ola, 24 Dec): a trophy for every win, with the year on it; the colors of the trophies by tournament. The longer since the last trophy, the more dust and
+// The trophy cabinet of a team: a trophy for every win, with the year on it; the colors of the trophies by tournament. The longer since the last trophy, the more dust and
 // cobwebs: dust from DUST_FROM years, cobwebs from WEBS_FROM, thick webs and heavy dust from HEAVY_FROM. A team that never won counts the seasons played.
 // Green for T1, blue T2, yellow T3, red T4, purple for the Cup. The rows of the cabinet go from the Cup at the top to T1 at the bottom.
 export const TROPHY_COLORS = { t1: "#6f9a3a", t2: "#5aa7d6", t3: "#f2c230", t4: "#d84a4a", cup: "#b07cf0" };

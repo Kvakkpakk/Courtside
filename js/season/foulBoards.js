@@ -1,4 +1,4 @@
-// The foul boards (Ola, 24 Dec): from the events of every game of the season, per player. Read by boards.html; they live in a folder system (Defensive > foul boards).
+// The foul boards: from the events of every game of the season, per player. Read by boards.html; they live in a folder system (Defensive > foul boards).
 // season.foulStats[playerId] = { committed, ordinary, hard, flagrant, ejected, drawn, flops, gotAway, shaved }
 //   committed: fouls called on him; ordinary/hard/flagrant/ejected: by the level he really committed (the referee may call it lighter); drawn: fouls he drew;
 //   flops: fouls he drew that were not fouls (a fooled referee); gotAway: contact the referee missed; shaved: fouls the referee called one level lighter than they were.
@@ -80,7 +80,7 @@ export function getBoard(season, board, limit) {
   return rows.sort(function (a, b) { return b.score - a.score; }).slice(0, limit);
 }
 
-// The favorites (Ola, 24 Dec): who is likely to lead a board, from what the players are made of (the stats that drive it) and how much they play (the eight best of a team count in full,
+// The favorites: who is likely to lead a board, from what the players are made of (the stats that drive it) and how much they play (the eight best of a team count in full,
 // the rest a quarter). Returns [{ id, score }], the best first.
 export function getFavorites(players, board, limit) {
   const byTeam = new Map();

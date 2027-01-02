@@ -1,4 +1,4 @@
-// Game morale in match3 (27 Dec; GAME-16, MOR-02, MOR-03, MOR-04, GAME-22 annoyed starter; the numbers are the old data/match/moraleConfig.js, the one table `docs/planned/event-schema.md` "One event table"
+// Game morale in match3 (GAME-16, MOR-02, MOR-03, MOR-04, GAME-22 annoyed starter; the numbers are the old data/match/moraleConfig.js, the one table `docs/planned/event-schema.md` "One event table"
 // asks for). The temporary layer inside one game, -GAME_MORALE_LIMIT to +GAME_MORALE_LIMIT (the limit is the rating stack's, ratingModifierConfig.js). An event moves the morale of the men in it by `self`
 // and of his teammates on the floor by `team`; a bad move is made smaller by mental resilience and larger by low. First guesses.
 export const MORALE_EVENTS = {

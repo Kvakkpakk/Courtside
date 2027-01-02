@@ -13,7 +13,7 @@ import { drawSidelines } from "./sidelines.js";
 import { COURT3_LENGTH_FEET, COURT3_HALF_WIDTH_FEET, COURT3_VIEW } from "../../data/match3/court3ViewConfig.js";
 import { COMMENTATORS, REFEREES, COMMENTATOR_OUTFIT_WEIGHTS, OUTFIT_LABELS } from "../../data/player/coachLookConfig.js";
 
-// The overview of the looks (Ola): the players and coaches of the current save (filter by team), the commentators, and the expressions and outfits shown on one person.
+// The overview of the looks: the players and coaches of the current save (filter by team), the commentators, and the expressions and outfits shown on one person.
 const save = loadCurrentGame();
 const tabs = document.getElementById("looks-tabs");
 const body = document.getElementById("looks-body");
@@ -88,7 +88,7 @@ function matches(person) {
   return state.name === "" || (person.firstName + " " + person.lastName).toLowerCase().includes(state.name.toLowerCase());
 }
 
-// A grid of cards (or functions that make a card): a short one is shown whole; a long one is in pages that fill the window (no scrolling, Ola): PageUp and PageDown.
+// A grid of cards (or functions that make a card): a short one is shown whole; a long one is in pages that fill the window (no scrolling): PageUp and PageDown.
 function grid(cards, total, more, size = { width: 124, height: 204 }) {
   if (cards.length <= 12) {
     const box = make("div", "looks__grid");

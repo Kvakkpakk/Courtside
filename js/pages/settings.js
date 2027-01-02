@@ -83,6 +83,12 @@ dockCheck.addEventListener("change", function () {
   controls.dockPanels = dockCheck.checked;
   saveControls(controls);
 });
+const spaceCheck = document.getElementById("space-check");
+spaceCheck.checked = controls.showSpaceControl;
+spaceCheck.addEventListener("change", function () {
+  controls.showSpaceControl = spaceCheck.checked;
+  saveControls(controls);
+});
 const linesPlace = document.getElementById("lines-place");
 linesPlace.value = controls.linesPlace;
 linesPlace.addEventListener("change", function () {
@@ -253,7 +259,7 @@ async function drawStorage() {
 
 drawStorage();
 
-// No scrolling (Ola): the sections are tabs.
+// No scrolling: the sections are tabs.
 enableFit();
 const sectionLabels = ["Playing a game", "This game", "Colors", "Shortcut keys", "Storage"];
 const sectionElements = Array.from(document.querySelectorAll("main > .settings__section"));

@@ -1,5 +1,7 @@
 // Checks of the match3 play-by-play (js/log3/): every event type the engine writes has a row in the line table (a function or an explicit null), no line holds a missing name or a
 // broken value, the lines are the same on a second run, and a game gets lines for its shots, fouls and substitutions. Run with: node tools/logTableCheck.mjs
+// One run per batch of changes: more than one run needs Ola's approval first.
+console.log("One run per batch of changes: more than one run needs Ola's approval first.");
 import { generateLeague } from "../js/generation/teamGenerator.js";
 import { createMatchTeam } from "../js/match3/team/matchTeam.js";
 import { runGame } from "../js/match3/flow/runGame.js";

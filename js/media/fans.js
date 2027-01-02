@@ -139,10 +139,6 @@ export function getReadersFromReach(fans, reach) {
   return Math.max(config.ARTICLE_MIN, Math.round(config.ARTICLE_TYPICAL * getPoolScale(fans) * Math.pow(relative, config.ARTICLE_SPREAD)));
 }
 
-export function getStoryReaders(save, paper, event, shares) {
-  return getReadersFromReach(ensureFans(save), getStoryReach(save, paper, event, shares));
-}
-
 // The size of the pool against an average pool: the readers of a bigger league are more.
 function getPoolScale(fans) {
   return fans.size / config.POOL_AVERAGE;

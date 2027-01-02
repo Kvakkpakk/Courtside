@@ -1,31 +1,21 @@
 import { getCloseoutReach } from "../movers/closeoutTime.js";
-import { zoneOf, distanceBetween } from "../movers/geometry.js";
-import { planChoreography, getClearEnd } from "../movers/choreography.js";
+import { getContestFeet } from "../movers/contestFeet.js";
+import { zoneOf } from "../movers/geometry.js";
+import { getTileToward } from "../movers/tileToward.js";
 import { getShotOdds, getShotKindAt, getAfterScreenBonus, getLobBonus, getZoneCardBonus, SHOT_POINTS } from "../plays/shotOdds.js";
 import * as pickConfig from "../../../data/match/outcomeConfig.js";
-import * as config from "../../../data/match3/driveAndKickConfig.js";
-import * as timeConfig from "../../../data/match3/timeConfig.js";
-import { stepToward } from "../movers/geometry.js";
 import { getFullyOpenThreatOfKind } from "./matchupTable.js";
 import { getPassChances, canLob } from "./passing.js";
+import { getZoneCardValue } from "../plays/zoneValue.js";
+import { getShotWorth } from "../plays/shotWorth.js";
 
 // Rules (rule-inventory): POS-14.
 // What a drive plan is worth (slice 2): the finish, or the best kick-out if that is worth more. Reads the plan's own moves (drive/drivePlan.js), so the value is of what
 // is drawn. No rolls, no changes to the floor.
 
-function clamp(value, low, high) {
-  return Math.min(high, Math.max(low, value));
-}
 
 function getPlayers(context) {
   return { handler: context.offense.byId[context.handlerId], defender: context.defense.byId[context.matchup[context.handlerId]] };
-}
-
-function getOpenFeetAtFinish(plan) {
-  if (plan.stopped) {
-    return plan.separation;
-  }
-  return plan.helper !== null && plan.helper.gap <= config.HELP_CONTEST_FEET ? Math.min(plan.separation, plan.helper.gap) : plan.separation;
 }
 
 // Everyone stands where the drive left him: the on-ball defender, the helper and the screener's defender at the ends of their moves, the rest where they are.
@@ -41,15 +31,17 @@ export function floorDefendersAfter(context, plan) {
 export function getFinishValue(context, plan, caught) {
   const { handler, defender } = getPlayers(context);
   const kind = getShotKindAt(plan.end);
-  const open = getOpenFeetAtFinish(plan);
-  const chance = getShotOdds(handler, kind, { defenderDistance: open, defender, defenders: floorDefendersAfter(context, plan), caught }, context.ratingContext);
-  return { kind, open, chance, value: chance * SHOT_POINTS[kind] };
+  // The man who chased him is the contest; the helper, where the drive left him, is a second man near the shot (shotOdds.js).
+  const open = plan.separation;
+  const situation = { defenderDistance: open, defender, defenders: floorDefendersAfter(context, plan), caught, place: plan.end };
+  const chance = getShotOdds(handler, kind, situation, context.ratingContext);
+  return { kind, open, chance, value: getShotWorth(chance, handler, kind, situation, context) };
 }
 
 // The receiver's defender closes out on his man as far as his speed takes him in the time of the pass, not into the handler's finish or into anyone else. Made by the
 // mover layer, so the end and the seconds are the ones that are drawn.
 // Where the receiver's defender ends his closeout: as far toward his man as his speed takes him in the time of the pass, not into the handler's finish or into anyone else.
-// Only the end is worked out (the same end the mover layer gives him, getClearEnd), not the way to it. The ends of one drive's evaluation are kept on the plan
+// Only the end is worked out (the tile he will stand on, tileToward.js), not the way to it. The ends of one drive's evaluation are kept on the plan
 // (`plan.closeouts`, shared by the plans of one tree of the help chain): they read the floor as it is now and the handler's end, which no link of the chain changes, so the
 // same defender from the same place to the same man gives the same end whichever links the plan has.
 export function getCloseoutEnd(context, plan, defenderId, place, defenderPlace) {
@@ -59,16 +51,9 @@ export function getCloseoutEnd(context, plan, defenderId, place, defenderPlace) 
     return known;
   }
   const reach = getCloseoutReach(context.defense.byId[defenderId], plan.end, place, context.ratingContext);
-  const end = getClearEnd(context, defenderId, stepToward(defenderPlace, place, reach), [context.handlerId], [{ id: context.handlerId, x: plan.end.x, y: plan.end.y }]);
+  const end = getTileToward(context, { id: defenderId, x: defenderPlace.x, y: defenderPlace.y }, place, reach, [], { ignore: [context.handlerId], bodies: [{ x: plan.end.x, y: plan.end.y }] });
   plan.closeouts.set(key, end);
   return end;
-}
-
-// The closeout as a move, for the one that is played (the floor then is where the drive left everyone).
-export function getCloseout(context, plan, defenderId, place, defenderPlace) {
-  const to = getCloseoutEnd(context, plan, defenderId, place, defenderPlace);
-  const moved = planChoreography({ ...context, floor: context.floor }, [{ id: defenderId, kind: "closeout", to, minSeconds: timeConfig.PASS_UNITS }], [], { ignore: [context.handlerId], bodies: [{ id: context.handlerId, x: plan.end.x, y: plan.end.y }] });
-  return moved.moves[0];
 }
 
 // The best pass from the end of the drive to a teammate: the closeout is a race against the pass, and the lane is checked for a defender who can reach it. Only the kicks that
@@ -93,8 +78,8 @@ export function getKickOptions(context, plan, beat) {
     const closers = covering === own ? [own] : [covering, own];
     // The roller and popper cards add to the screener's catch (not in the matchup table, so they are added to the ceiling here).
     const lobs = canLob(context, mover.id, place);
-    const screenBonus = (plan.screen !== undefined && plan.screen.screenerId === mover.id ? getAfterScreenBonus(context.offense.byId[mover.id], kind, { caught: true, afterPickAndRoll: true }, rc) : 0) * SHOT_POINTS[kind]
-      + (lobs ? getLobBonus(context.offense.byId[mover.id], kind, { caught: true, lob: true }, rc) * SHOT_POINTS[kind] : 0)
+    const screenBonus = (plan.screen !== undefined && plan.screen.screenerId === mover.id ? getAfterScreenBonus(context.offense.byId[mover.id], kind, { caught: true, afterPickAndRoll: true }) : 0) * SHOT_POINTS[kind]
+      + (lobs ? getLobBonus(context.offense.byId[mover.id], kind, { caught: true, lob: true }) * SHOT_POINTS[kind] : 0)
       + getZoneCardBonus(context.offense.byId[mover.id], kind, zoneOf(place)) * SHOT_POINTS[kind];
     let worst = -Infinity;
     for (const id of closers) {
@@ -116,7 +101,7 @@ export function getKickOptions(context, plan, beat) {
     }
     const receiver = context.offense.byId[mover.id];
     const afterScreen = plan.screen !== undefined && plan.screen.screenerId === mover.id;
-    // The driver throws the better of the regular pass and, to a man at the rim with the lob finisher card, a lob (27 Dec, Ola: the passer has the option).
+    // The driver throws the better of the regular pass and, to a man at the rim with the lob finisher card, a lob.
     let kick = null;
     for (const asLob of lobs ? BOTH : PLAIN) {
       // The defence takes the closeout that leaves him the worse shot (by the shot's own value; the first of the two on a tie).
@@ -130,8 +115,8 @@ export function getKickOptions(context, plan, beat) {
             break;
           }
         }
-        const open = distanceBetween(getCloseoutEnd(context, plan, id, place, defenderNow), place);
-        const chance = getShotOdds(receiver, kind, { defenderDistance: open, defender, defenders: defendersNow, caught: true, zone: zoneOf(place), afterPickAndRoll: afterScreen, lob: asLob }, rc);
+        const open = getContestFeet(getCloseoutEnd(context, plan, id, place, defenderNow), place);
+        const chance = getShotOdds(receiver, kind, { defenderDistance: open, defender, defenders: defendersNow, caught: true, place, zone: zoneOf(place), afterPickAndRoll: afterScreen, lob: asLob, passer: handler }, rc);
         if (chosen === null || chance < chosen.chance) {
           chosen = { defenderId: id, open, chance };
         }
@@ -154,5 +139,8 @@ export function getPlanValue(context, plan) {
   const finish = getFinishValue(context, plan, false);
   const kicks = plan.stopped ? [] : getKickOptions(context, plan, finish.value);
   const bestKick = kicks.reduce(function (best, kick) { return best === null || kick.value > best.value ? kick : best; }, null);
-  return { finish, bestKick, value: bestKick !== null && bestKick.value > finish.value ? bestKick.value : finish.value };
+  // He picks again at the end of the drive (plays/dribbleAction.js followUp), with his card's plays from that zone (the zone table, plays/zoneValue.js): the post-up on a block, the face-up, the iso.
+  const card = plan.stopped ? null : getZoneCardValue(context, context.handlerId, plan.end);
+  const best = Math.max(finish.value, bestKick === null ? 0 : bestKick.value, card === null ? 0 : card.value);
+  return { finish, bestKick, value: best };
 }

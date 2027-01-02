@@ -1,4 +1,4 @@
-// The reasons the engine can write on an event (`event.because`, an array of { cause, ...fields }), so the play by play can say why something happened and who did well (Ola, 29 Dec).
+// The reasons the engine can write on an event (`event.because`, an array of { cause,...fields }), so the play by play can say why something happened and who did well.
 // One row per cause: where it is written and the fields it carries. Adding one: a row here, the engine writes it where it decides (js/match3/events/because.js `makeBecause`), a wording row
 // in js/log3/causeWords.js. tools/logTableCheck.mjs fails when a cause has no wording row or a wording row has no cause.
 export const CAUSES = Object.freeze({

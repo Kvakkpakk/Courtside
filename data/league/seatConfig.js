@@ -1,4 +1,4 @@
-// The ways to play (Ola's design, docs/planned/league.md, staff seats). A save carries seat = { kind, teamIds, playerId }.
+// The ways to play (docs/planned/league.md, staff seats). A save carries seat = { kind, teamIds, playerId }.
 // teams says how many teams the seat controls ("one" or "many"), games says how the player's games are played by default.
 export const SEATS = [
   { id: "coach", label: "Coach", teams: "one", games: "play", text: "You coach one team. You play its games (coach only, lock to a player or the whole team), set the lineup and the levers, and live with the GM and owner above you." },
@@ -9,8 +9,3 @@ export const SEATS = [
   { id: "sandbox", label: "Sandbox (control all)", teams: "many", games: "play", text: "You control any set of teams and every seat on them. Everything you do not pick is run by the AI." },
 ];
 
-// How a game is played when it comes up for the player (the full sim has speeds, see docs/planned/match.md).
-export const SIM_SPEEDS = [
-  { id: "watch", label: "Watch it progress" },
-  { id: "fast", label: "As fast as possible" },
-];

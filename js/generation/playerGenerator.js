@@ -110,10 +110,3 @@ export function createPlayer(id, slot, options = {}) {
   return player;
 }
 
-export function generatePlayers(count) {
-  const players = [];
-  for (let i = 1; i <= count; i++) {
-    players.push(createPlayer(i));
-  }
-  return players;
-}

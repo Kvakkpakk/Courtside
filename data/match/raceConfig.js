@@ -1,5 +1,5 @@
 // How far a player gets in a short race, used by the transition (a run to the basket) and by the drive (a step toward the rim).
-// Quickness matters in the first feet and in changing direction, speed matters after a certain distance (Ola). First guesses.
+// Quickness matters in the first feet and in changing direction, speed matters after a certain distance. First guesses.
 //   - The first RACE_ACCEL_FEET are the acceleration: RACE_ACCEL_SECONDS for the whole distance, less for a quicker player
 //     (RACE_ACCEL_SECONDS_PER_QUICKNESS per lateralQuickness point above the reference, never below RACE_ACCEL_MIN_SECONDS).
 //     A shorter distance takes less of it (time grows with the square root of the distance).

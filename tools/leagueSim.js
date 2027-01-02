@@ -1,4 +1,4 @@
-// Multi-season harness (Ola, 24 Dec): plays N seasons of a league with nobody in a seat and writes what forms: the season tags of the teams (and how they move from season to
+// Multi-season harness: plays N seasons of a league with nobody in a seat and writes what forms: the season tags of the teams (and how they move from season to
 // season), and the relationships (which degrees of relation, loyalty and grudge, and between whom: owner-GM, owner-coach, GM-coach, coach-player).
 // Usage: node tools/leagueSim.js [seasons] [out.json]
 import { generateLeague } from "../js/generation/teamGenerator.js";

@@ -1,3 +1,4 @@
+// Rules (rule-inventory): POS-08, GAME-04 (the half-court matchup: the coach's assignment by position on position, held until someone subs; `matchDefenders`), MAT-04.
 import { setIds } from "../../../data/match/sets.js";
 import { rankSetsByFit, getPlayerZones } from "./setAssignment.js";
 

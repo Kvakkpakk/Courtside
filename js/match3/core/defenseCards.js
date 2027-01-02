@@ -1,7 +1,7 @@
 import { defensiveCards } from "../../../data/player/defensiveCards.js";
 
 // Rules (rule-inventory): DCD-01.
-// The defensive cards in a match (data/player/defensiveCards.js; DCD-01). A card is on or off: a man has it in his `defLoadout` or he does not, and it brings its table amount (Ola, 27 Dec:
+// The defensive cards in a match (data/player/defensiveCards.js; DCD-01). A card is on or off: a man has it in his `defLoadout` or he does not, and it brings its table amount (
 // passive cards are flat, not scaled by how well his stats fit; provisional for the defensive cards too, see questions.md). The fit only says how good he is at it.
 export function getDefenseCardOn(player, cardId) {
   return player !== undefined && player.defLoadout !== undefined && player.defLoadout.includes(cardId) ? 1 : 0;

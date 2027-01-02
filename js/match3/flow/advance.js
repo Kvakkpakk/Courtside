@@ -1,9 +1,9 @@
 import * as quickConfig from "../../../data/match3/inboundOptionsConfig.js";
-import { getDefenderStance, needsTurn, snapshotFloor } from "../movers/moverModel.js";
+import { getDefenderStance, getRunStart, snapshotFloor } from "../movers/moverModel.js";
 import { planChoreography, applyChoreography, writeChoreography } from "../movers/choreography.js";
 import { getReachInSeconds, getSecondsToRun } from "../movers/moverSpeed.js";
-import { distanceBetween, stepToward, nearestOnSegment } from "../movers/geometry.js";
-import { spend } from "../core/clock.js";
+import { distanceBetween, nearestOnSegment } from "../movers/geometry.js";
+import { spend, toSeconds, toUnits } from "../core/clock.js";
 import { rollChance } from "../core/rolls.js";
 import { ROLL_NAMES } from "../core/rollNames.js";
 import { getDefendersNow, getStanceShell } from "./floorReaders.js";
@@ -39,14 +39,14 @@ function getDefendersAt(context, targetOf, onBallId) {
 
 
 // The seconds the step lasts on the floor: the longest run of the offence (each man runs to his zone at his own speed, however many units the clock is charged: the picture is
-// stretched to the slowest runner), at least `units`. The defenders get the same seconds (Ola, 27 Dec 22:14, option A: the offence was set after up to 6 s of running while the
+// stretched to the slowest runner), at least `units`. The defenders get the same seconds (the offence was set after up to 6 s of running while the
 // defence had only the clock's 2).
 export function getCarrySeconds(context, setup, roles, targetOf, carryTo, units) {
   const floor = context.floor;
   let seconds = units;
   for (const id of setup.offense.assignment) {
     const to = id === roles.bringUpId ? carryTo : targetOf[id];
-    seconds = Math.max(seconds, getSecondsToRun(context.offense.byId[id], distanceBetween(floor.byId[id], to), false, context.ratingContext));
+    seconds = Math.max(seconds, getSecondsToRun(context.offense.byId[id], distanceBetween(floor.byId[id], to), false, context.ratingContext, getRunStart(floor.byId[id], to), id === roles.bringUpId));
   }
   return seconds;
 }
@@ -55,7 +55,6 @@ export function getCarrySeconds(context, setup, roles, targetOf, carryTo, units)
 function planCarry(context, setup, roles, targetOf, carryTo, units) {
   const seconds = getCarrySeconds(context, setup, roles, targetOf, carryTo, units);
   const floor = context.floor;
-  const rc = context.ratingContext;
   const intentions = [{ id: roles.bringUpId, kind: "relocate", to: carryTo, minSeconds: units }];
   for (const id of setup.offense.assignment) {
     if (id !== roles.bringUpId) {
@@ -64,10 +63,14 @@ function planCarry(context, setup, roles, targetOf, carryTo, units) {
   }
   for (const id of setup.offense.assignment) {
     const defenderId = context.matchup[id];
-    const stance = getDefenderStance(targetOf[id], id === roles.starterId, getStanceShell(context, id));
-    intentions.push({ id: defenderId, kind: "relocate", to: stepToward(floor.byId[defenderId], stance, getReachInSeconds(context.defense.byId[defenderId], Math.max(0, seconds - (context.surprised.includes(defenderId) ? breakConfig.STEAL_REACTION_SECONDS : 0)), needsTurn(floor.byId[defenderId], stance), rc)) });
+    // He does not know where his man is going: he stands between his man and the rim (getDefenderStance) and aims again at that place as his man moves (hex/hexPaths.js, `follow`). The man
+    // with the ball ends where he carries it (carryTo), the others at their zones; a defender who lost the ball on a steal is late in setting off.
+    const shell = getStanceShell(context, id);
+    const aim = function (point) { return getDefenderStance(point, id === roles.bringUpId, shell); };
+    const surprised = context.surprised.includes(defenderId);
+    intentions.push({ id: defenderId, kind: "relocate", to: aim(floor.byId[id]), delay: surprised ? breakConfig.STEAL_REACTION_SECONDS : 0, minSeconds: seconds, follow: { manId: id, manTo: id === roles.bringUpId ? carryTo : targetOf[id], aim } });
   }
-  return planChoreography(context, intentions, []);
+  return planChoreography(context, intentions);
 }
 
 // The carry lost: his defender takes the ball if he can reach it, else it goes loose where the carry ended.
@@ -76,11 +79,11 @@ function loseCarry(context, roles) {
   const carrier = floor.byId[roles.bringUpId];
   const thiefId = context.matchup[roles.bringUpId];
   const thief = floor.byId[thiefId];
-  const reach = getReachInSeconds(context.defense.byId[thiefId], timeConfig.PASS_UNITS, false, context.ratingContext);
+  const reach = getReachInSeconds(context.defense.byId[thiefId], toSeconds(timeConfig.LOST_CARRY_UNITS), false, context.ratingContext);
   const reached = reach >= distanceBetween(thief, carrier);
   const lost = pushEvent(context.log, "turnover", roles.bringUpId, { cause: "carryLost", stealerId: reached ? thiefId : null });
   if (reached) {
-    const run = planChoreography(context, [{ id: thiefId, kind: "intercept", to: nearestOnSegment(thief, carrier, carrier), minSeconds: timeConfig.PASS_UNITS }], []);
+    const run = planChoreography(context, [{ id: thiefId, kind: "intercept", to: nearestOnSegment(thief, carrier, carrier), minSeconds: toSeconds(timeConfig.LOST_CARRY_UNITS) }]);
     lost.moves = writeChoreography(context.log, run);
     applyChoreography(floor, run);
     floor.ball.holder = thiefId;
@@ -93,7 +96,7 @@ function loseCarry(context, roles) {
 }
 
 function walkToSlot(context, roles, targetOf) {
-  const plan = planChoreography(context, [{ id: roles.bringUpId, kind: "relocate", to: targetOf[roles.bringUpId] }], []);
+  const plan = planChoreography(context, [{ id: roles.bringUpId, kind: "relocate", to: targetOf[roles.bringUpId] }]);
   applyChoreography(context.floor, plan);
   const event = pushEvent(context.log, "advance", roles.bringUpId, { how: "settle", units: 0 });
   event.moves = writeChoreography(context.log, plan);
@@ -112,7 +115,9 @@ export function runBringUp(context, setup) {
   if (setup.how === "steal") {
     floor.byId[context.handlerId].headStart = breakConfig.STEAL_HEAD_START;
   }
-  const early = runTransition(context, helpers);
+  // Only a live ball breaks (a defensive rebound or a steal): after a jump ball the ten stand round the circle, and after a dead ball (a made basket, a turnover nobody took, a stop) the defence
+  // has all the time it needs to get back, so the offence goes straight for its places in the set.
+  const early = setup.how === "defensiveRebound" || setup.how === "steal" ? runTransition(context, helpers) : undefined;
   if (setup.how === "steal") {
     delete floor.byId[context.handlerId].headStart;
   }
@@ -130,7 +135,7 @@ export function runBringUp(context, setup) {
     const chances = getPassChances(context, context.offense.byId[context.handlerId], from, to, getDefendersNow(context));
     const outlet = resolvePass(context, helpers, { passerId: context.handlerId, receiverId: bringUpId, from, to, chances });
     if (!outlet.completed) {
-      return outlet.end === undefined ? { end: "turnover", points: 0 } : outlet.end;
+      return { end: "turnover", points: 0 };
     }
     floor.ball.holder = bringUpId;
   }
@@ -140,9 +145,9 @@ export function runBringUp(context, setup) {
   const carryTo = getEntryPoint(position);
   // The quick advance (flow/inbound.js): he caught it on the move, so the carry takes less clock.
   const saved = setup.quick === true ? quickConfig.QUICK_SAVED_UNITS : 0;
-  const units = Math.max(timeConfig.MIN_ACTION_UNITS, Math.ceil(getSecondsToRun(context.offense.byId[bringUpId], distanceBetween(floor.byId[bringUpId], carryTo), false, rc)) - saved);
-  const plan = planCarry(context, setup, roles, targetOf, carryTo, units);
-  const because = getLateCauses(context, setup, targetOf, getCarrySeconds(context, setup, roles, targetOf, carryTo, units));
+  const units = Math.max(timeConfig.MIN_ACTION_UNITS, toUnits(getSecondsToRun(context.offense.byId[bringUpId], distanceBetween(floor.byId[bringUpId], carryTo), false, rc, getRunStart(floor.byId[bringUpId], carryTo), true)) - saved);
+  const plan = planCarry(context, setup, roles, targetOf, carryTo, toSeconds(units));
+  const because = getLateCauses(context, setup, targetOf, getCarrySeconds(context, setup, roles, targetOf, carryTo, toSeconds(units)));
   applyChoreography(floor, plan);
   spend(context.clock, units);
   const carry = pushEvent(context.log, "advance", bringUpId, { how: "bringUp", units, starterId: roles.starterId });
@@ -160,7 +165,7 @@ export function runBringUp(context, setup) {
     const chances = getPassChances(context, context.offense.byId[bringUpId], from, to, getDefendersNow(context));
     const entry = resolvePass(context, helpers, { passerId: bringUpId, receiverId: roles.starterId, from, to, chances });
     if (!entry.completed) {
-      return entry.end === undefined ? { end: "turnover", points: 0 } : entry.end;
+      return { end: "turnover", points: 0 };
     }
     walkToSlot(context, roles, targetOf);
   }

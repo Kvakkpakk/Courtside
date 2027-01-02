@@ -1,7 +1,7 @@
 import { getFeetBelowFeet } from "./benchSeats3.js";
 import { createFloor3, createHoops3, createBenches3, make } from "./floor3.js";
 import { createFigure3 } from "./player3.js";
-import { createCourtPeople3, applyCrew, getPersonSpot } from "./people3.js";
+import { createCourtPeople3, applyCrew, applySignal, getPersonSpot } from "./people3.js";
 import { COURT3_VIEW, COURT3_LENGTH_FEET, COURT3_HALF_WIDTH_FEET, COURT3_BALL, COURT3_COACH_FRONT_FEET } from "../../data/match3/court3ViewConfig.js";
 import { spreadFigures } from "./spacing.js";
 import { SIDE_KITS } from "../../data/player/avatarConfig.js";
@@ -9,13 +9,13 @@ import { SIDE_KITS } from "../../data/player/avatarConfig.js";
 // The court3 renderer: draws one sample of the game record (js/court3/gameRecord.js `sample(ms)`) on a court: the floor, the ten figures (the round avatar), the substitutes walking on
 // and off, the ball and the hoops. It reads the sample and nothing else: the figures' places are the engine's, and no engine rule is in here.
 //
-// Drawn in layers (docs/built/court-model.md "Layered drawing", the design measured on 25 Dec): the floor is one svg that does not change while the figures move, every figure is an
+// Drawn in layers (docs/built/court-model.md "Layered drawing", the design measured on): the floor is one svg that does not change while the figures move, every figure is an
 // element of its own moved by a transform, the ball likewise, and the hoops are a svg over them. The world is fixed; the turn of the camera (`angle`, 0 or 180 degrees, eased by the
 // clock) rotates the floor's own group and the figures' places, never the figures, so heads, numbers and faces stay upright.
 //
 //   const court = createCourt3(container, { players: { home: [...], away: [...] }, kits: { home, away }, style });
 //   court.draw(record.sample(ms), angle);
-//   court.destroy();
+//   court.destroy;
 // `players`: the player objects of both teams on the roster (starters and bench), made into figures when they are first drawn. `kits`: the colours of each side (default the side kits).
 
 const VIEW = {
@@ -109,6 +109,7 @@ export function createCourt3(container, setup) {
     const turn = angle === undefined ? 0 : angle;
     last = { sample, angle: turn };
     if (sample.crew !== undefined) { applyCrew(people, sample.crew); }
+    applySignal(people, sample.signal);
     const turnTransform = "rotate(" + turn.toFixed(2) + " " + CENTER.x + " " + CENTER.y + ")";
     world.setAttribute("transform", turnTransform);
     hoopWorld.setAttribute("transform", turnTransform);
@@ -132,7 +133,7 @@ export function createCourt3(container, setup) {
     })).concat(people.map(function (entry) {
       const at = getPersonSpot(entry, "full");
       const spot = toScreen(at.x, at.y, turn);
-      // A coach is drawn in front of the bench men (his place down the picture counts COURT3_COACH_FRONT_FEET further, and his feet stand on the bench men's line, 30 Dec Ola).
+      // A coach is drawn in front of the bench men (his place down the picture counts COURT3_COACH_FRONT_FEET further, and his feet stand on the bench men's line).
       const coachBelow = entry.front === true ? getFeetBelowFeet() : 0;
       entry.person.place(spot.x, spot.y + coachBelow * frame.scale, spot.courtY + coachBelow + (entry.front === true ? COURT3_COACH_FRONT_FEET : 0), true);
       return entry.person;

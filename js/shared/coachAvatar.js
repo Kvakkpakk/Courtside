@@ -11,7 +11,7 @@ import { SHOE_PARTS } from "./avatarParts.js";
 import { drawRoundOutfitBody, drawRoundShoes, drawRoundHand, drawRoundPoseHands, drawRoundTowel, scaleFigure, getHandSpread } from "./avatarRound.js";
 import { ROUND_POSES } from "../../data/player/roundPoseConfig.js";
 
-// The coach's avatar (Ola): the same big head as a player's, in one of the outfits of coachLookConfig.js, standing, same viewBox as the card avatar.
+// The coach's avatar: the same big head as a player's, in one of the outfits of coachLookConfig.js, standing, same viewBox as the card avatar.
 // look: from getCoachLook (js/generation/look.js). options: age, expression, tieColor (the team's jersey color), clipboard (false hides it), headset (a commentator),
 // seated (only head to waist, for the bench and the desk), towel ({ color } over the shoulder).
 const OUTFITS = {
@@ -67,7 +67,7 @@ function getRoundOutfitDetails(outfit, colors) {
   };
 }
 
-// The round figure of a coach, referee or commentator (Ola, 25 Dec): the same body shapes, hands and shoes as a player, in the outfit's colours.
+// The round figure of a coach, referee or commentator: the same body shapes, hands and shoes as a player, in the outfit's colours.
 function createRoundCoachSvg(look, options, skin, expression, outfit, colors, trousers) {
   const shapeName = getBodyShapeOfLook(look);
   const spread = getHandSpread(shapeName);

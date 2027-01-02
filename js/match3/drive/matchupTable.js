@@ -1,7 +1,7 @@
 import { getShotOdds, getShotKindAt, SHOT_POINTS } from "../plays/shotOdds.js";
 import { SHOOT_OWN_OPEN_FEET } from "../../../data/match3/driveAndKickConfig.js";
 
-// The matchup table (Ola, 26 Dec; docs/planned/basketball-logic.md section 9): what an offensive player's shot of a kind is worth against a defender, for any pair of the two
+// The matchup table: what an offensive player's shot of a kind is worth against a defender, for any pair of the two
 // squads, not only the pair on the floor now (a switch, a rotation or a cross-match asks about the others). It holds the rating part only: the shot with nobody near him, at
 // SHOOT_OWN_OPEN_FEET, and no help behind the defender, so distance and help come from the situation. A pair is worked out the first time it is asked and kept for as long
 // as the rating context object lives (a new object whenever morale, cold, fatigue or an injury moves a rating, as for the player profile), so a change in one player's
@@ -30,7 +30,7 @@ export function getThreatOfKind(shooter, defender, kind, ratingContext) {
 }
 
 // The most that shot can be worth against that defender at any distance: nobody within reach of it, so the openness is full whatever the defender's reach and the cards bring him
-// nearer (SHOOT_OWN_OPEN_FEET is the rating part of the table, and a man left alone further off than that plus his reach can get more, 28 Dec). The ceiling of a kick-out.
+// nearer (SHOOT_OWN_OPEN_FEET is the rating part of the table, and a man left alone further off than that plus his reach can get more). The ceiling of a kick-out.
 const FULLY_OPEN_FEET = 99;
 export function getFullyOpenThreatOfKind(shooter, defender, kind, ratingContext) {
   const pairs = getPairs(ratingContext);

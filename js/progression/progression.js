@@ -236,7 +236,3 @@ export function chooseFocus(player) {
   return best;
 }
 
-// A mentor can teach a stat when his highest rating in it is above the learner's current one and his potential grade there matches or beats the learner's.
-export function canMentor(mentor, learner, stat) {
-  return getProgress(mentor).hhs[stat] > learner[stat] && mentor.ceilings[stat] >= learner.ceilings[stat];
-}

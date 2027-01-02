@@ -3,10 +3,10 @@ import { COURT3_TURN_MS, COURT3_TURN_WITH_POSSESSION } from "../../data/match3/c
 // The clock of the court3 view: plays a game record (js/court3/gameRecord.js) in real time on a court (js/court3/render3.js). Play, pause, jump, speed; no engine logic.
 //
 //   const clock = createClock3({ court, record, onTime(ms) {}, now, request, cancel });
-//   clock.play(); clock.pause(); clock.seek(ms); clock.setSpeed(2); clock.skipTo(ms)   // skipTo plays on to ms and pauses there
+//   clock.play; clock.pause; clock.seek(ms); clock.setSpeed(2); clock.skipTo(ms)   // skipTo plays on to ms and pauses there
 // `now`, `request` and `cancel` default to performance.now and requestAnimationFrame / cancelAnimationFrame (a test gives its own).
 //
-// The turn of the camera (Ola, 25 Dec; questions.md "court3 view", option C): when the ball changes team the court turns 180 degrees, right after the change and before the first pass. The
+// The turn of the camera: when the ball changes team the court turns 180 degrees, right after the change and before the first pass. The
 // attack runs to the right on the screen, so the court is turned while the away team has the ball (home attacks right in the engine). The turn takes COURT3_TURN_MS; the court clock stands
 // still for it, except for the dead time the change already has (the time between the end of the possession and the start of the next, like a made basket), which the turn uses first.
 // `clock.ms` is the time of this clock (the record's time plus the held turns); getClockMs(recordMs) gives the time of a mark.

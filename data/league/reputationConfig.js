@@ -1,4 +1,4 @@
-// Team reputations (Ola, 24 Dec): labels read from the history of the tournaments and the Cup (js/league/reputation.js). Each rule needs at least MIN_SEASONS seasons of history.
+// Team reputations: labels read from the history of the tournaments and the Cup (js/league/reputation.js). Each rule needs at least MIN_SEASONS seasons of history.
 // A label comes with the criteria that were met (shown on hover). weight orders the labels (the highest first, MAX_LABELS shown). fanGrowth: added to the team's yearly fan growth.
 export const MIN_SEASONS = 3;
 export const MAX_LABELS = 3;

@@ -1,4 +1,4 @@
-// The season (Ola's design, see docs/planned/league.md). Tuning numbers live here.
+// The season (see docs/planned/league.md). Tuning numbers live here.
 
 // The steps of a season in order. "tournament" steps play a placement tree, "window" steps are the trade windows
 // (before tournaments 1, 2 and 3, not before 4 or the Cup), "break" steps are Progression Breaks (after tournaments 2 and 4).
@@ -22,7 +22,7 @@ export const CIRCUIT_POINTS_STEP = 10;
 
 // How many teams reach the Cup (top of the circuit points), single elimination, seeded by circuit points.
 export const CUP_TEAMS = 8;
-// Every Cup match is a best of three (Ola, 24 Dec): the first to CUP_WINS wins.
+// Every Cup match is a best of three: the first to CUP_WINS wins.
 export const CUP_WINS = 2;
 
 // Tournament rounds. A placement tree of 16 teams has 4 rounds: each group splits into winners and losers every round.
@@ -31,7 +31,7 @@ export const TOURNAMENT_ROUNDS = 4;
 // Who picks first in a round (see js/season/tournament.js): in tournament 1 the top seed, later the bottom team of the previous tournament.
 export const FIRST_PICK = { 1: "top", 2: "bottom", 3: "bottom", 4: "top" };
 
-// Tournaments with regular seeding (Ola, 24 Dec): nobody picks, the best seed plays the worst remaining seed in every group (1 against 16, 2 against 15 and so on).
+// Tournaments with regular seeding: nobody picks, the best seed plays the worst remaining seed in every group (1 against 16, 2 against 15 and so on).
 export const SEEDED_TOURNAMENTS = [4];
 // The circuit points of a tournament are multiplied (rounded): tournament 4 counts one and a half times.
 export const CIRCUIT_POINTS_MULTIPLIER = { 4: 1.5 };
@@ -42,7 +42,7 @@ export const PICK_NOISE = 2;
 // The seed of a match is its tournament and game number, so the same league and the same answers always give the same season.
 export const MATCH_SEED_BASE = 1000;
 
-// Every step has a seasonal name (name) and a slogan (slogan, Ola 24 Dec). Tournament 1's slogan is the reign: it is named after how long the Cup winner has held the throne (Ola, 24 Dec): by the number of Cup wins in a row by the same team. A first-time champion that finished
+// Every step has a seasonal name (name) and a slogan (slogan). Tournament 1's slogan is the reign: it is named after how long the Cup winner has held the throne: by the number of Cup wins in a row by the same team. A first-time champion that finished
 // outside the top PRETENDER_RANK of the circuit points is "the pretender". From REIGN_DYNASTY_FROM wins in a row it is "The {team} Dynasty" ({team} is the nickname).
 // Before any Cup there is no throne.
 export const REIGN_NAMES = {

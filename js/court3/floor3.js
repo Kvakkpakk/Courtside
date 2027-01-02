@@ -33,7 +33,7 @@ function createEnd(style, flip) {
 export function createFloor3(style) {
   const colors = style === undefined ? DEFAULT_COURT : style;
   const group = make("g", { class: "court3__floor" });
-  // The surround is as far out on both sides (30 Dec): the half court turns by 180 degrees from one end to the other, and a surround that is farther out on one side would move the picture's edge when it does
+  // The surround is as far out on both sides: the half court turns by 180 degrees from one end to the other, and a surround that is farther out on one side would move the picture's edge when it does
   // (the lines under the court are aligned to that edge).
   const left = -COURT3_VIEW.marginX;
   const top = -COURT3_HALF_WIDTH_FEET - COURT3_VIEW.marginTop;
@@ -56,7 +56,7 @@ export function createFloor3(style) {
 }
 
 // The hoops: a board and a rim at each end, drawn over the players.
-// The two benches: a bench strip and a row of seats outside the bench sideline, each at the x of its team's substitutions' walks. They take the home team's court colours (30 Dec, Ola): the slats
+// The two benches: a bench strip and a row of seats outside the bench sideline, each at the x of its team's substitutions' walks. They take the home team's court colours: the slats
 // the wood, the supports and the edges the paint; the default court's colours when no style is given.
 export function createBenches3(style) {
   const colors = style === undefined ? DEFAULT_COURT : style;
@@ -66,7 +66,7 @@ export function createBenches3(style) {
   for (const x of Object.values(COURT3_BENCH_X)) {
     const left = x - COURT3_BENCH.length / 2;
     const top = COURT3_BENCH.y - COURT3_BENCH.depth / 2;
-    // From above (Ola's picture): two dark supports across the ends, the slats along the length on them.
+    // From above: two dark supports across the ends, the slats along the length on them.
     for (const end of [left + COURT3_BENCH.length * 0.06, left + COURT3_BENCH.length * 0.94 - 0.7]) {
       group.append(make("rect", { x: end, y: top - 0.1, width: 0.7, height: COURT3_BENCH.depth + 0.2, fill: colors.key }));
     }

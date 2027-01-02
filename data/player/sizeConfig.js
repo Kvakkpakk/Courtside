@@ -18,14 +18,14 @@ export const HEIGHT_MAX_CM = 226;
 export const HEIGHT_RATING_LOW_CM = 175;
 export const HEIGHT_RATING_HIGH_CM = 225;
 
-// Wingspan (Ola): a size in centimetres like height, drawn from the player's height plus a length that is usually a bit more than his
+// Wingspan: a size in centimetres like height, drawn from the player's height plus a length that is usually a bit more than his
 // height (real players average about 6 cm more, from a little under to about 18 cm more). It is a size, not a stat: it does not change.
 export const WINGSPAN_OVER_HEIGHT_AVERAGE_CM = 6;
 export const WINGSPAN_OVER_HEIGHT_SPREAD_CM = 4;
 export const WINGSPAN_OVER_HEIGHT_MIN_CM = -4;
 export const WINGSPAN_OVER_HEIGHT_MAX_CM = 18;
 
-// Weight (Ola): a size in kilograms like height and wingspan, made when the player is generated and then fixed. It comes from his height and a
+// Weight: a size in kilograms like height and wingspan, made when the player is generated and then fixed. It comes from his height and a
 // body mass index (BMI = kilograms per square metre of height): about 24.4 on average with a spread, a little higher for stronger players.
 // A big body is not the same as a strong one, so strength is a stat and weight is mass: it counts in contact (see data/match/weightConfig.js).
 export const WEIGHT_BMI_AVERAGE = 24.4;

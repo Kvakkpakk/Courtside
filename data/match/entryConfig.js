@@ -4,7 +4,7 @@
 export const HALF_COURT_POINT = { x: 0, y: 47 };
 
 // Where the bring-up man passes from, for each entry zone (the zone of the player who gets the first touch). The same for every set.
-// A zone id, or "halfCourt" (the top cannot be passed to from itself). Open (Ola to edit): the rim has no entry of its own, it uses the top.
+// A zone id, or "halfCourt" (the top cannot be passed to from itself). Open: the rim has no entry of its own, it uses the top.
 export const ENTRY_PASS_POSITIONS = {
   cornerLeft: "wingLeft",
   cornerRight: "wingRight",
@@ -29,11 +29,3 @@ export const CARRY_INSIDE_ZONES = ["elbowLeft", "elbowRight", "highPost", "block
 // defender's hands, the defensive scheme).
 export const CARRY_TURNOVER_PER_DIFFICULTY = 0.004;
 
-// The clock: feet per action for the carry and for the bring-up man's walk from the entry pass position to his own slot
-// (the same as a defender's step, DEFENDER_SPEED_FEET). The possession keeps at least this many actions after the entry.
-export const CARRY_SPEED_FEET = 12;
-export const ENTRY_TRAVEL_SPEED_FEET = 12;
-export const ENTRY_MIN_ACTIONS_LEFT = 1;
-
-// How far the bring-up man's defender stands from him on the entry pass (ball pressure, as in the pass difficulty).
-export const ENTRY_DEFENDER_DISTANCE_FEET = 4;

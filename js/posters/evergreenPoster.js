@@ -6,7 +6,7 @@ import { drawHall, drawDais, drawThrone, hallDefs, getReigningMvp } from "./cupP
 import { figure, personFigure, getTeam, banner, plaque, label, esc, sceneryRandom } from "./posterKit.js";
 import { POSTER } from "../../data/league/posterConfig.js";
 
-// The poster of The Evergreen, tournament 1 (Ola, 24 Dec; docs/planned/cutscenes.md): the journey begins at the throne. The reigning champion stands around it, the roster with the staff and the owner,
+// The poster of The Evergreen, tournament 1: the journey begins at the throne. The reigning champion stands around it, the roster with the staff and the owner,
 // the trophy held by one of them (after several in a row, earlier years' trophies are held by others), the crown on the player who won the Cup MVP. The other teams leave the castle.
 // Returns an svg string drawn from the real save.
 

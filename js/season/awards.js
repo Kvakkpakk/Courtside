@@ -1,6 +1,6 @@
 import * as config from "../../data/league/awardsConfig.js";
 
-// The awards of the season (Ola, 24 Dec; data/league/awardsConfig.js): the MVP of each tournament and the Cup. save.awards keeps them: { id, year, playerId, teamId }.
+// The awards of the season: the MVP of each tournament and the Cup. save.awards keeps them: { id, year, playerId, teamId }.
 // player.holds lists what a player carries until the next edition is done (drawn on his portrait).
 
 function getScore(totals) {
@@ -33,7 +33,7 @@ export function getTournamentMvp(save, number) {
   return found === null ? null : Object.assign(found, { teamId: winner });
 }
 
-// The Cup MVP, the crown (Ola, 24 Dec): the best player in the Cup itself, among the players of the Cup winner. If none of them has Cup stats, the whole season decides.
+// The Cup MVP, the crown: the best player in the Cup itself, among the players of the Cup winner. If none of them has Cup stats, the whole season decides.
 export function getCupMvp(save) {
   const winner = save.season.cup.winner;
   if (winner === null || winner === undefined) {
@@ -138,7 +138,7 @@ export function countWins(save, teamId) {
   return counts;
 }
 
-// Count to tiers: [yellow, purple, ...], HONOR_MERGE of one tier make one of the next.
+// Count to tiers: [yellow, purple,...], HONOR_MERGE of one tier make one of the next.
 export function getTiers(count) {
   const tiers = [];
   let left = count;

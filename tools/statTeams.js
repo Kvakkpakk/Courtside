@@ -3,7 +3,7 @@ import { ROSTER_TEMPLATE, TEAM_COUNT, FREE_AGENT_POOL_SIZE } from "../data/leagu
 import { basketballAttributeNames, positions } from "../data/player/playerConfig.js";
 
 // Builds teams for the simulation harness: teams with the same amount of talent, where a team can be "improved" in one stat or
-// in a combination of two stats (Ola: no styles, just improved stats, for example threePoint, or threePoint with offTheDribble).
+// in a combination of two stats (no styles, just improved stats, for example threePoint, or threePoint with offTheDribble).
 // Talent is a player's overall: the mean of his 8 best stats (the same measure the team labels use).
 // A focus team has FOCUS_PLAYERS players picked for the focus from players of the same overall: from the top FOCUS_POOL_SHARE of
 // their position by the focus score (the average of the one or two stats), and the rest are random players of that overall.

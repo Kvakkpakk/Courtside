@@ -1,4 +1,4 @@
-// The tournament posters (Ola, 24 Dec; docs/planned/cutscenes.md).
+// The tournament posters.
 export const POSTER = {
   cupTeams: 8,
   reignPlayers: 8, // the players of the reigning champion drawn around the throne

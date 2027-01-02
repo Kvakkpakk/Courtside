@@ -1,4 +1,4 @@
-// Poses of the round figure (Ola, 25 Dec): only the hands move. Each side is { x, y, variant, rot, front }: the middle of the hand in the picture (x is
+// Poses of the round figure: only the hands move. Each side is { x, y, variant, rot, front }: the middle of the hand in the picture (x is
 // negative on the left), the kind of hand, a turn in degrees and front: true to draw the hand over the head (a hand on the head or at the face).
 // A side that is left out hangs down as when standing. Variants: fist, thumbsUp, thumbsDown, flat (anything else is a plain ball). Peace, shush and point up were dropped (no fingers).
 // These come in addition to the old arm poses (stand, hold, cheer, fist, point, clap, rest, shrug, hips) of avatarBody.js.
@@ -19,5 +19,9 @@ export const ROUND_POSES = {
   thumbsDown: { right: { x: 62, y: 72, variant: "thumbsDown", rot: 0, front: true } },
   coverMouth: { right: { x: 8, y: 46, variant: "fist", rot: 0, front: true } },
   facepalm: { right: { x: 0, y: 14, variant: "fist", rot: 0, front: true } },
+  contest: { left: { x: -58, y: -88, variant: "open", rot: -15, front: true }, right: { x: 58, y: -88, variant: "open", rot: 15, front: true } },
+  whistle: { right: { x: 80, y: -24, variant: "fist", rot: 0, front: true } },
+  knocked: { left: { x: -100, y: 20, variant: "open", rot: -40 }, right: { x: 100, y: 20, variant: "open", rot: 40 } },
+  reach: { left: { x: -88, y: -14, variant: "open", rot: -30 }, right: { x: 88, y: -14, variant: "open", rot: 30 } },
   headScratch: { right: { x: 44, y: -66, variant: "fist", rot: 0, front: true } },
 };

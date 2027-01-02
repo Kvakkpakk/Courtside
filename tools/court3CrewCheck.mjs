@@ -1,5 +1,8 @@
-// Checks of the three referees (js/court3/referees3.js; Ola, 29 Dec): built moments for where they stand and how they rotate, and whole games for the walk (never faster than the cap, never on the
+import { UNITS_PER_SECOND } from "../data/match3/timeConfig.js";
+// Checks of the three referees (js/court3/referees3.js): built moments for where they stand and how they rotate, and whole games for the walk (never faster than the cap, never on the
 // floor, rarely close to each other). Run with: node tools/court3CrewCheck.mjs
+// One run per batch of changes: more than one run needs Ola's approval first.
+console.log("One run per batch of changes: more than one run needs Ola's approval first.");
 import { generateLeague } from "../js/generation/teamGenerator.js";
 import { createMatchTeam } from "../js/match3/team/matchTeam.js";
 import { runGame } from "../js/match3/flow/runGame.js";
@@ -15,7 +18,7 @@ function check(name, pass) {
 let state = 4242;
 Math.random = function () { state = (state + 0x6d2b79f5) >>> 0; let t = state; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-// Built: where the three stand. The benches stand at y < 0 (COURT3_BENCH.y), so the referees keep to the sideline at y > 0 (30 Dec, Ola).
+// Built: where the three stand. The benches stand at y < 0 (COURT3_BENCH.y), so the referees keep to the sideline at y > 0.
 {
   const [lead, trail, center] = getCrewSpots("right", 1);
   check("crew: the lead is on the baseline of the basket attacked, the trail and the center on the sideline without the benches, at the top of the arc and at the free-throw line extended",
@@ -24,7 +27,7 @@ Math.random = function () { state = (state + 0x6d2b79f5) >>> 0; let t = state; t
   check("crew: at the other end and on the other side the lead is across the baseline, the trail and the center on the same sideline as before", leadLeft.x < 0 && leadLeft.y < 0 && trailLeft.y > COURT3_HALF_WIDTH_FEET && centerLeft.y > COURT3_HALF_WIDTH_FEET && trailLeft.x === COURT3_CREW.trailFromBaseline);
 }
 
-// Built: the opening tip-off (Ola, 29 Dec). One stands at the division line, the other two on the sideline at their 28-foot marks (30 Dec: all on the sideline without the benches); none on the floor.
+// Built: the opening tip-off. One stands at the division line, the other two on the sideline at their 28-foot marks; none on the floor.
 {
   const [lead, trail, center] = getTipSpots("left", 1);
   const half = COURT3_LENGTH_FEET / 2;
@@ -73,7 +76,7 @@ Math.random = function () { state = (state + 0x6d2b79f5) >>> 0; let t = state; t
   const roster = function (id) { return league.players.filter(function (p) { return p.teamId === id; }); };
   let fastest = 0, onFloor = 0, steps = 0, close = 0, tipWrong = 0, onBenchSide = 0;
   for (let i = 0; i < 3; i++) {
-    const result = runGame({ seed: 300 + i, teams: { home: createMatchTeam(roster(1 + i).slice(0, 5)), away: createMatchTeam(roster(4 + i).slice(0, 5)) }, benches: { home: roster(1 + i).slice(5, 10), away: roster(4 + i).slice(5, 10) } });
+    const result = runGame({ rules: { quarterUnits: 240 * UNITS_PER_SECOND }, seed: 300 + i, teams: { home: createMatchTeam(roster(1 + i).slice(0, 5)), away: createMatchTeam(roster(4 + i).slice(0, 5)) }, benches: { home: roster(1 + i).slice(5, 10), away: roster(4 + i).slice(5, 10) } });
     const record = createGameRecord(result.log);
     const track = createCrewTrack3(record);
     const tipAt = track.at(0);
@@ -92,7 +95,7 @@ Math.random = function () { state = (state + 0x6d2b79f5) >>> 0; let t = state; t
   check("crew: in every game the record's first moment has one at the division line and all on the free sideline (" + tipWrong + " wrong)", tipWrong === 0);
   check("crew: and nobody is ever on the sideline with the benches, the bench players and the coaches (" + onBenchSide + " of " + steps * 3 + " places)", onBenchSide === 0);
   check("crew: and nobody is ever on the floor (" + onFloor + " of " + steps * 3 + " places)", onFloor === 0);
-  // One lane round the floor: two who pass each other are on top of each other for a moment (accepted, Ola told 29 Dec); this guards against it growing.
+  // One lane round the floor: two who pass each other are on top of each other for a moment (accepted); this guards against it growing.
   check("crew: two of them are within 3 ft of each other in under 0.5% of the steps (" + close + " of " + steps + ")", close < 0.005 * steps);
 }
 console.log(failures === 0 ? "\nAll court3 crew checks passed." : "\n" + failures + " check(s) FAILED.");

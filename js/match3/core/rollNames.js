@@ -1,4 +1,4 @@
-// Every named roll of match3, in one file (decided 25 Dec). A rule asks for its roll by one of these names, so a typo is an import error and
+// Every named roll of match3, in one file. A rule asks for its roll by one of these names, so a typo is an import error and
 // a rule added or removed never moves another rule's roll. Add a name here, then use it.
 export const ROLL_NAMES = Object.freeze({
   // Choices
@@ -40,10 +40,6 @@ export const ROLL_NAMES = Object.freeze({
   FOUL_LEVEL: "foulLevel",
   FOUL_JUDGED: "foulJudged",
   FREE_THROW: "freeThrow",
-  // Gambles: the defender's choice, the steal, the side a miss leaves him on
-  GAMBLE_CHOICE: "gambleChoice",
-  GAMBLE_STEAL: "gambleSteal",
-  GAMBLE_SIDE: "gambleSide",
   // The other fouls: the chance at a spot, the man who fouls on the boards, the man who is fouled
   SPOT_FOUL: "spotFoul",
   BOARD_FOULER: "boardFouler",
@@ -53,6 +49,7 @@ export const ROLL_NAMES = Object.freeze({
   ISO_BRANCH: "isoBranch",
   ISO_SIDE: "isoSide",
   STEPBACK_SUCCESS: "stepbackSuccess",
+  HIGH_POST_SUCCESS: "highPostSuccess",
   // The dribbling actions (isolation, low post): the ball lost, and who takes it
   DRIBBLE_TURNOVER: "dribbleTurnover",
   DRIBBLE_STEAL: "dribbleSteal",
@@ -63,7 +60,7 @@ export const ROLL_NAMES = Object.freeze({
   // The coach's decisions a human may answer (flow/coachDoor.js): the timeout, the changes at a stop, the scheme
   COACH_TIMEOUT: "coachTimeout",
   COACH_SUBS: "coachSubs",
-  // A defender's own calls (29 Dec): the off-ball stance of a locked defender, and whether the doubler leaves his man
+  // A defender's own calls: the off-ball stance of a locked defender, and whether the doubler leaves his man
   STANCE_PICK: "stancePick",
   DOUBLE_CALL: "doubleCall",
   COACH_SCHEME: "coachScheme",
@@ -77,9 +74,7 @@ export const ROLL_NAMES = Object.freeze({
   INJURY_SEVERITY: "injurySeverity",
   // Rebounds
   REBOUND_CALL: "reboundCall",
-  REBOUND_SIDE: "reboundSide",
   REBOUND_WHO: "reboundWho",
-  REBOUND_SPOT: "reboundSpot",
 });
 
 const NAME_SET = new Set(Object.values(ROLL_NAMES));

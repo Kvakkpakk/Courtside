@@ -1,4 +1,4 @@
-// How a new game begins (Ola, 24 Dec): the mode first, then the league (a new one or the world of a save), then the team preview or the creation of a player or journalist.
+// How a new game begins: the mode first, then the league (a new one or the world of a save), then the team preview or the creation of a player or journalist.
 
 // The ways a created player can start (js/league/startPlayer.js). ages: the youngest and oldest he can be made.
 export const PLAYER_STARTS = [

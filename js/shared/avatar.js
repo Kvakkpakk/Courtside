@@ -10,7 +10,7 @@ import { getBodyShapeOfLook } from "../generation/bodyShape.js";
 import { drawRoundBody, drawRoundShoes, drawRoundHand, drawRoundPoseHands, drawRoundTowel, scaleFigure, getHandSpread } from "./avatarRound.js";
 import { drawBrows, EXPRESSION_PARTS, EXPRESSION_EYES, EXPRESSION_MOUTHS, getHeat } from "./avatarExpressions.js";
 
-// The card avatar (Ola's design): a big head with a thick outline, a small torso, short thick limbs, hands with fingers and big shoes.
+// The card avatar: a big head with a thick outline, a small torso, short thick limbs, hands with fingers and big shoes.
 // Every part has its own outline. It is drawn as SVG from the recipe in player.look (js/generation/look.js), with the parts of avatarParts.js.
 
 const DEFAULT_HAIR_TIE = "#1d1d1d";
@@ -29,7 +29,7 @@ function drawFace(look, expression) {
 // Every avatar on a page needs its own clip path id.
 let avatarCount = 0;
 
-// What the MVPs of the tournaments carry (Ola, 24 Dec), until the next edition of the tournament is done. In the head: the crown of the Cup (cup) and the blossom of the spring
+// What the MVPs of the tournaments carry, until the next edition of the tournament is done. In the head: the crown of the Cup (cup) and the blossom of the spring
 // tournament (t3, now the yellow spring shield; the old blossom is t3blossom). On the body: the evergreen headband (t1), the sun medal of the summer tournament (t4) and the frost staff of the winter one (t2).
 function drawHeadItems(items) {
   let out = "";
@@ -140,7 +140,7 @@ function drawBall() {
   );
 }
 
-// The round figure (Ola, 25 Dec): see js/shared/avatarRound.js. Same options as createAvatarSvg; the arms are gone, so there is no arm gear or wristband.
+// The round figure: see js/shared/avatarRound.js. Same options as createAvatarSvg; the arms are gone, so there is no arm gear or wristband.
 function createRoundAvatarSvg(look, kit, skin, expression, number, pose, options) {
   const shapeName = getBodyShapeOfLook(look);
   const hold = pose === "hold";
@@ -167,7 +167,7 @@ function createRoundAvatarSvg(look, kit, skin, expression, number, pose, options
   // Seated (the bench): the figure without the shoes and the shadow, cut at the bottom of the picture.
   const seated = options.seated === true;
   if (options.shoesOnly === true) {
-    // Only the shoes, for a poster that sits the figure and lets the feet hang in front of the seat (the old figure had legs for that).
+    // Only the shoes, for a poster that sits the figure and lets the feet hang in front of the seat.
     return '<svg class="avatar" viewBox="-110 -108 220 318" role="img" aria-label="Player portrait">' + scaleFigure(drawRoundShoes(shapeName, look.shoeStyle, shoe, look.shoeColors, skin), options.height === undefined ? look.height : options.height, false) + "</svg>";
   }
   return (
@@ -188,10 +188,10 @@ function createRoundAvatarSvg(look, kit, skin, expression, number, pose, options
 // options.number: the jersey number (default: the look's), options.towel: false hides the towel (the court tokens do),
 // options.heat: -2 (frozen) to 2 (on fire), default 0, options.age: the age to draw (grey hair and a receding hairline come with age).
 export function createAvatarSvg(baseLook, options = {}) {
-  // Headwear, eyewear and arm sleeves are out of the game (Ola, 24 Dec), also for saved looks.
+  // Headwear, eyewear and arm sleeves are out of the game, also for saved looks.
   const aged = getAgedLook(baseLook, options.age);
   const kit = options.kit !== undefined ? options.kit : SIDE_KITS[options.side === undefined ? "home" : options.side];
-  // Players wear the team's colors only (Ola, 24 Dec): tank cut, no wristbands, white shoes with the kit trim as sole and accent, also for saved looks.
+  // Players wear the team's colors only: tank cut, no wristbands, white shoes with the kit trim as sole and accent, also for saved looks.
   const look = Object.assign({}, aged, {
     headwear: null,
     eyewear: null,

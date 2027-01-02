@@ -1,6 +1,6 @@
-# The court model (built 25 Dec 2026, replaces court v1)
+# The court model
 
-Ola asked for the court to be rebuilt completely: **compute the motion, then draw it.** The old engine (archived in `archive/court-v1/`) started a new browser animation from wherever a figure was seen whenever the picture changed; most of its bugs (ball at the receiver before him, passes to himself, speed spikes, a carried ball far from its carrier) came from restarting from half-finished motion. The new court has no running animations: everything that moves is a path over one clock, and the screen only asks "where is everyone at time t".
+The court is built on one idea: **compute the motion, then draw it.** The first engine started a new browser animation from wherever a figure was seen whenever the picture changed; most of its bugs (ball at the receiver before him, passes to himself, speed spikes, a carried ball far from its carrier) came from restarting from half-finished motion. The new court has no running animations: everything that moves is a path over one clock, and the screen only asks "where is everyone at time t".
 
 ## Files (`js/court/`)
 - `courtPaths.js`: pure helpers. `makeWalk`/`walkPlace` (a polyline walked in time, `inOut` or `linear`, a share `wait` spent standing first; the time is stretched so nobody runs faster than `COURT_RUN_FEET_PER_SECOND` at the peak of the ease), `curve`, `getPassArc`, `flightAt`, `hashNumber`.
@@ -12,18 +12,18 @@ Ola asked for the court to be rebuilt completely: **compute the motion, then dra
 - `courtTokens.js`: the drawing of floor, hoops, token (figure) and ball (moved from the old view). `courtRender.js`: `createCourtScreen`, `renderCourt(court, tl, t, ctx)` (tokens, order in depth, turn rotation with figures counter-rotated, camera box, benches fading while the court turns, rim flash, whistle).
 - `courtPlayer.js`: the clock. `player.show({ events, key, context, ctx, index, play, maxScenes })` builds the timeline as events come, moves the clock to the end of the scene of event `index`, playing there (forward by one or a few events) or jumping (a bigger jump, Back, the slider, Find). The game page (`gameView.drawCourtView`) only calls this and reads `remainingMs()` for the replay tick. `container._player` is there for the harness.
 
-## Decisions made on 25 Dec (Ola)
+## Decisions
 - A timeout or a substitution is **always shown from the full court**, with a **banner** over the court (top left): "Timeout" and the team name, or "Substitution", "In: ...", "Out: ...". At a timeout **both teams** go to their own benches and huddle.
 - The jump ball has its own camera (`TIP_VIEWBOX`, the center circle with the benches at the sides). A jump ball after play (overtime): the ball stays in the carrier's hands until everyone is in the circle, then goes to the middle, is thrown up and tapped; the camera moves with the players' run, not ahead of them.
 
-## Rules kept from v1 (Ola, 24 to 25 Dec)
+## Rules kept from v1
 One-way court (everyone attacks the far basket), the court turns when the ball changes team, benches mirrored with the turn, referees on the side away from the benches, nobody teleports, the picture lasts as long as the motion (min step 600 ms, 1200 on the full court), all `*Ms` values times `COURT_SLOWDOWN`.
 
 ## Known limits
 - A live possession's last event is built before its next event exists, so a miss at the very end of a batch is built without the rebound lookahead (the ball rests, the rebound then flies from there). Undo rebuilds the timeline when the last built event changes.
 - The debug overlay (Shift+D) and the in-page checks of v1 are gone; the checks run on the model in Node (`docs/animation-checks.md`).
 
-## Layered drawing (25 Dec 2026, Ola: "try this")
+## Layered drawing
 The court is drawn in layers (`COURT_LAYERS` in `data/match/courtViewConfig.js`; a page address with `?layers=off` draws it as one svg as before, for comparing on a device with `courtBench.html` in the repo root). Files: `js/court/courtRender.js` (`createLayeredScreen`, `layoutWorld`, `setLayeredCamera`, `placeFigure`), styles at the end of `css/game.css`.
 - **The world** is one fixed picture in feet (`WORLD_BOX`: the union of all camera shots on both bench sides), painted at the scale of the closest shot (`COURT_LAYERS_MAX_PIXELS_PER_FOOT` caps it). It holds three things in order: the floor svg (floor, lines, benches, the back of the hoops), a layer per figure, the top svg (the front of the hoops, whistles), and a layer for the ball.
 - **The camera** is one CSS transform on the world layer (`setLayeredCamera`: the same fit an svg viewBox gives). The browser paints the floor once; a camera move only changes that transform.
@@ -33,5 +33,5 @@ The court is drawn in layers (`COURT_LAYERS` in `data/match/courtViewConfig.js`;
 - **Not tested:** iOS (WebKit; not installable in the workspace) and Android WebView; a real GPU; `will-change` memory on a phone (the world layer is up to about 1,200 x 1,800 px).
 
 
-### WebKit check (25 Dec 2026)
+### WebKit check
 Run with `courtBench.html` in Playwright WebKit 26.6 (Linux, software rendering, not an iPhone): layers median 16 ms, p95 17 ms, work 1 ms per frame in camera moves, camera still and a play; one picture median 36–37 ms, p95 44–49 ms, work 3–5 ms. Layers had a few one-frame spikes (worst 129 ms in a camera move, 86 ms in a play), cause not yet found. No errors. Real iPhone numbers are still missing (the artifact viewer needs iOS 26.2).

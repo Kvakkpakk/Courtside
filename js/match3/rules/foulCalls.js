@@ -1,9 +1,8 @@
 import { getDefEffect } from "./defCards.js";
 import * as config from "../../../data/match/foulHardnessConfig.js";
 import { clamp } from "../../shared/utils.js";
-import { getResilienceFactor } from "../../../data/match/foulHardnessConfig.js";
 
-// Foul calls: who makes contact, whether the referee sees it, how hard it is (js/match/possession.js calls these; data/match/foulHardnessConfig.js).
+// Foul calls: who makes contact, whether the referee sees it, how hard it is (data/match/foulHardnessConfig.js).
 
 function skillOf(player, weights) {
   let sum = 0;
@@ -32,48 +31,6 @@ export function getMissChance(player, cause, referee) {
   const base = config.MISS_BASE + config.MISS_PER_POINT * (skill - refIQ);
   const strict = 1 - config.STRICTNESS_SHARE * (ref.strictness - 50) / 50;
   return clamp(base * strict, config.MISS_MIN, config.MISS_MAX);
-}
-
-// The level of a foul by this fouler (an index of FOUL_LEVELS): 0 ordinary, 1 hard, 2 flagrant, 3 ejection.
-export function rollLevel(player, rng) {
-  const rough = (player.roughness === undefined ? 50 : player.roughness) / 50;
-  if (rng() >= config.HARD_CHANCE * rough * rough) {
-    return 0;
-  }
-  if (rng() >= config.FLAGRANT_SHARE * rough) {
-    return 1;
-  }
-  return rng() < config.EJECTION_SHARE * rough ? 3 : 2;
-}
-
-// An injury from a foul on a player of this level: null, or "minor" / "severe". A tired or low-stamina player is hurt more often, a physically resilient one less.
-export function rollInjury(level, victim, rng) {
-  const base = config.FOUL_LEVELS[level].injury;
-  if (base === 0) {
-    return null;
-  }
-  const stamina = victim.stamina === undefined ? 60 : victim.stamina;
-  const staminaFactor = clamp(1 + (60 - stamina) * config.INJURY_STAMINA_PER_POINT, 1 / config.INJURY_STAMINA_MAX_FACTOR, config.INJURY_STAMINA_MAX_FACTOR);
-  const chance = base * staminaFactor * getResilienceFactor(victim.resiliencePhysical);
-  if (rng() >= chance) {
-    return null;
-  }
-  return rng() < config.INJURY_SEVERE_SHARE ? "severe" : "minor";
-}
-
-// An injured player (in this game only): his athletic ratings are lower for the rest of the game, less so with physical resilience.
-export function getHurtPlayer(player, severity, attributes) {
-  if (severity === undefined) {
-    return player;
-  }
-  const loss = config.INJURY_STAT_LOSS[severity] * getResilienceFactor(player.resiliencePhysical);
-  const copy = { ...player };
-  for (const attribute of attributes) {
-    if (attribute.agingType === "athletic" && attribute.name !== "stamina" && copy[attribute.name] !== undefined) {
-      copy[attribute.name] = copy[attribute.name] * (1 - loss);
-    }
-  }
-  return copy;
 }
 
 // The crew of a game: the average stats of three referees picked by the seed (a game without referees has a usual crew).

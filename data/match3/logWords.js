@@ -34,8 +34,6 @@ export const TURNOVER_WORDS = {
   default: " turns the ball over.",
 };
 
-export const POSSESSION_START_WORDS = { tip: "", periodStart: "" };
-
 export const STAYS_WORDS = { noPlayers: "No one can replace him, so he stays in." };
 export const TECHNICAL_WORDS = { noPlayers: "Technical foul: the team has no one left to put in." };
 

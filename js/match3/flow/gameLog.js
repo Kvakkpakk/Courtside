@@ -51,3 +51,23 @@ export function appendPossession(log, possessionLog) {
   log.team = possessionLog.team;
   log.attackDir = possessionLog.attackDir;
 }
+
+// A copy of the game log with a possession's log (the one a prompt stopped, possibly none) added after it, for the page to show what has been played up to a prompt. The game log is not changed.
+export function copyLogWith(log, possessionLog) {
+  const copy = { ...log, score: { ...log.score }, events: log.events.slice(), frames: log.frames.slice() };
+  if (possessionLog !== undefined && possessionLog !== null) {
+    appendPossession(copy, possessionLog);
+  }
+  return copy;
+}
+
+// The length and head of the game log now, and the way back to it (the human-answer interface's undo, flow/humanGame.js): the lists are cut to their length and the head put back.
+export function markLog(log) {
+  return { events: log.events.length, frames: log.frames.length, score: { ...log.score }, possession: log.possession, team: log.team, attackDir: log.attackDir };
+}
+
+export function cutLog(log, mark) {
+  log.events.length = mark.events;
+  log.frames.length = mark.frames;
+  Object.assign(log, { score: { ...mark.score }, possession: mark.possession, team: mark.team, attackDir: mark.attackDir });
+}

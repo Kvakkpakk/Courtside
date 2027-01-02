@@ -3,7 +3,7 @@
 export const PAPER_COUNT = 4;
 export const JOURNALISTS_PER_PAPER = 3;
 
-// A paper's type sets what it values. weights multiply the newsworthiness of an event type (default 1).  Papers have no home team (Ola, 24 Dec: it would be unfair to the other teams); the four types are the four papers.
+// A paper's type sets what it values. weights multiply the newsworthiness of an event type (default 1).  Papers have no home team; the four types are the four papers.
 // fixationChance is the chance that a journalist fixes on a person or a team and keeps writing about him or it.
 export const PAPER_TYPES = [
   { id: "factual", label: "Factual", voice: "factual", fixationChance: 0.15,

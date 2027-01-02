@@ -33,7 +33,7 @@ if (gameSave && gameSave.seat && (gameSave.seat.kind === "owner" || gameSave.sea
   }
 }
 
-// No scrolling, all from the keyboard (Ola): every link has a letter (shown on it).
+// No scrolling, all from the keyboard: every link has a letter (shown on it).
 enableFit();
 const keyMap = {};
 for (const link of document.querySelectorAll(".main-menu a[data-key]")) {

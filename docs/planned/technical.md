@@ -4,15 +4,15 @@ Not built yet (the finished part is in docs/built/). Before building from this d
 
 ## Saves
 - Decided: `saveVersion` is 1 and is written on every save.
-- Decided (Ola, 25 Dec): old saves are refused with a message to start a new league and are never migrated (not built yet; the cutover step builds it). New code does not handle players with missing stats. Stats are still read through helpers with no hardcoded count of stats (the stat registry).
+- Decided: old saves are refused with a message to start a new league and are never migrated (not built yet; the cutover step builds it). New code does not handle players with missing stats. Stats are still read through helpers with no hardcoded count of stats (the stat registry).
 
 ## Code
-- Decided: HTML, CSS and JavaScript with ES modules (vanilla so far). Libraries are allowed (Ola, 25 Dec: the earlier no-libraries rule was for the exam, not the game); add one only when it pays for itself.
+- Decided: HTML, CSS and JavaScript with ES modules (vanilla so far). Libraries are allowed; add one only when it pays for itself.
 - Decided: the sim core stays pure logic, with tuning numbers in config files.
-- Idea (Ola): later, the tuning levers go into a Settings screen so players can adjust them. Keep each lever a named constant in `data/` (for example `FIT_EXPONENT`, `EMPTY_SLOT_CHANCES`, `RATING_VARIATION`), so a settings screen can read and write them without changing the logic.
+- Idea: later, the tuning levers go into a Settings screen so players can adjust them. Keep each lever a named constant in `data/` (for example `FIT_EXPONENT`, `EMPTY_SLOT_CHANCES`, `RATING_VARIATION`), so a settings screen can read and write them without changing the logic.
 - Decided: wrapping for Steam (Electron or Tauri) and mobile (Capacitor) is possible later. Consoles would need an engine.
 
-## Players and names (Ola's notes)
+## Players and names
 - Decided: `positions` is an array on purpose, so a player can later play several positions. Sort and filter already handle it (sorting uses the first listed position).
 - Open: name weighting. Regions are uniform for now. A `REGION_WEIGHTS` idea exists for weighting regions ("realism-lite").
 - Open: accent-tolerant search, a `normalizeText` helper so "Aegir" finds "Ægir".
@@ -46,17 +46,17 @@ Nothing in the game changes after generation yet. These all depend on a season l
 - Retirements and players leaving the league (about 15 to 20 exits a year was the working number).
 - The pool's persistence rule: some undrafted players stay in the pool, weighted to the better ones, personality may decide.
 - Coach playbook, loadout and mastery (see coaching.md): per-player mastery per set, growth from games played, decay with the group floor, the preseason loadout and one swap after each tournament, and a playbook generator for AI coaches.
-- Team labels and ceilings over time: labels are computed from the live roster (`getTeamProfiles`); in match3 they become the team classification record (axes measured, tags derived, decided 25 Dec; `rule-inventory-app.md` finding 20). Ceilings are fixed per player for now, check whether they should move with development.
+- Team labels and ceilings over time: labels are computed from the live roster (`getTeamProfiles`); in match3 they become the team classification record (axes measured, tags derived, decided; `rule-inventory-app.md` finding 20). Ceilings are fixed per player for now, check whether they should move with development.
 
 ## UI work not done
-- Grouped columns in the player table, once the stat list is settled (Ola): the stats sit in categories such as athleticism, a toggle shows all stats (with scrolling), each stat can be filtered on its own, and a filter configuration can be saved and reused. With 21 stats the grouping is needed.
+- Grouped columns in the player table, once the stat list is settled: the stats sit in categories such as athleticism, a toggle shows all stats (with scrolling), each stat can be filtered on its own, and a filter configuration can be saved and reused. With 21 stats the grouping is needed.
 - Team column and a team page in the player database, showing the `getTeamProfiles` labels (age, strength, star power), and a free-agent indicator for the pool players (`teamId` is null).
 - Match page: the card model is built (set, ball handler, Shoot version, loadout cards, Pass with vision roll and confirm step). (Built since: outcomes, defenders, the clock and the match format; see `docs/built/match.md`.)
 - A coaching screen.
-- Built (Ola asked for it): the set diagram template. `js/match/setDiagram.js` (`createSetDiagram(shape, { labels, className, title })` draws five zones as a half court with dots coloured by shot type, sizes in `data/match/diagramConfig.js`, colours in `css/variables.css`), `js/match/shapes.js` (every shape from the zones: `getAllShapes`, mirror handling, `getShapeFamily`, `groupShapesByFamily`, `getDisplayShape` which puts a single block player on the left) and the review page `setShapes.html` with its script `js/pages/setShapes.js` (the 132 grouped by family, with a filter per family and the 5 current sets marked). The playbook and the set picker should use `createSetDiagram`. Still to do: a name and description for the shapes that get one, and showing the diagram on the match page and the coaching screen.
+- Built: the set diagram template. `js/match/setDiagram.js` (`createSetDiagram(shape, { labels, className, title })` draws five zones as a half court with dots coloured by shot type, sizes in `data/match/diagramConfig.js`, colours in `css/variables.css`), `js/match/shapes.js` (every shape from the zones: `getAllShapes`, mirror handling, `getShapeFamily`, `groupShapesByFamily`, `getDisplayShape` which puts a single block player on the left) and the review page `setShapes.html` with its script `js/pages/setShapes.js` (the 132 grouped by family, with a filter per family and the 5 current sets marked). The playbook and the set picker should use `createSetDiagram`. Still to do: a name and description for the shapes that get one, and showing the diagram on the match page and the coaching screen.
 - A way into `match.html`, which nothing links to yet.
 
-## Future improvements named in Ola's notes
+## Future improvements
 - Draft system.
 - Game simulator.
 - Player portraits.
@@ -75,5 +75,5 @@ Nothing in the game changes after generation yet. These all depend on a season l
 - To do: a Settings screen for the unit system (`js/shared/units.js` already reads it).
 
 ## Pages
-- Built (Ola's call): New game and Load save lead to a plain home page (`home.html`, `js/pages/home.js`) with links to Play a game, Player database, Possession and Set shapes, and a Home link in the top bar of those pages. It is where the seat choice (player, coach, GM, owner, sandbox, see league.md) and later the season screens can grow. Without a save it sends the player back to the start page.
+- Built: New game and Load save lead to a plain home page (`home.html`, `js/pages/home.js`) with links to Play a game, Player database, Possession and Set shapes, and a Home link in the top bar of those pages. It is where the seat choice (player, coach, GM, owner, sandbox, see league.md) and later the season screens can grow. Without a save it sends the player back to the start page.
 

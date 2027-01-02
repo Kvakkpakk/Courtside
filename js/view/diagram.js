@@ -1,3 +1,4 @@
+// Rules (rule-inventory): SDG-01.
 import { zones } from "../../data/match/zones.js";
 import { zoneLabels } from "../../data/match/zoneLabels.js";
 import {
@@ -61,21 +62,6 @@ export function createCourtLines() {
     "V" + baselineY;
   group.append(createSvgElement("path", { d: path }));
 
-  return group;
-}
-
-// The other half of the court and the middle line, for the full court view: the half court lines turned around the middle of the court
-// (94 feet long, so the middle is 47 feet from the baseline).
-export function createFarCourtLines(lengthFeet = 94) {
-  const middleY = toPictureY(lengthFeet / 2);
-  const group = createSvgElement("g", { class: "set-diagram__lines" });
-  const turned = createCourtLines();
-  turned.setAttribute("transform", "translate(0," + 2 * middleY + ") scale(1,-1)");
-  group.append(
-    turned,
-    createSvgElement("line", { x1: -DIAGRAM_BASELINE_HALF_WIDTH_FEET, y1: middleY, x2: DIAGRAM_BASELINE_HALF_WIDTH_FEET, y2: middleY }),
-    createSvgElement("circle", { cx: 0, cy: middleY, r: 6 }),
-  );
   return group;
 }
 

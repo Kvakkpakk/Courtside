@@ -44,7 +44,7 @@ The match, the court view and the coach screens are far along. Nothing in the ga
 - Settings leftovers (units), player compare, table pagination and age filter, grouped stat columns, accent-tolerant search, the "On top of the tip" stat, card levels in words, readme update.
 - Court view leftovers: defenders overlapping in full-court frames, the pressed inbound.
 
-## Status (24 Dec, morning)
+## Status
 - Phase 1 (teams, season shell): done. Phase 2 (progression): done, numbers untuned. Phase 3 (roster lifecycle, contracts, draft, free agency, retirements): done. Phase 5 (trades between AI teams, GM trades by hand): done.
 - Phase 4 (coaching): coach reputation and team morale from the journalists' preseason expectation are built and stored; their effect in a match is open. Hiring and firing, AI coach choice of playbook and loadout, and mastery are not built (they need the set system in the engine; see coaching.md and questions.md).
 - Phase 6 (media): papers, journalists, front pages, headline banks, nicknames, preseason predictions are built. The rumor mill, papers' owners and editors, "next S" claims, confirmed tags, relationships and the GOAT conversation are not.

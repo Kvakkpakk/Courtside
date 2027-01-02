@@ -1,3 +1,4 @@
+// Rules (rule-inventory): SETA-01, SETA-02, SETA-03.
 import { sets } from "../../../data/match/sets.js";
 import { zones } from "../../../data/match/zones.js";
 import { POSITION_POINTS, PLAYTYPE_POINTS, SHOOTING_BASELINE, SHOOTING_POINTS_PER_RATING, SHOOTING_CEILING } from "../../../data/match/setConfig.js";
@@ -84,11 +85,6 @@ function findBestAssignment(setId, players) {
   return { assignment: bestAssignment, score: bestScore };
 }
 
-// Creates the default assignment for a set: one player id per slot.
-export function createDefaultAssignment(setId, players) {
-  return findBestAssignment(setId, players).assignment;
-}
-
 // How well a set fits a group of players, from 0 to 100, with the best assignment for it.
 // Use the whole roster, or the best starting five, to score a team.
 export function getSetFit(setId, players) {
@@ -109,21 +105,6 @@ export function rankSetsByFit(setIds, players) {
     .sort(function (a, b) {
       return b.fit - a.fit;
     });
-}
-
-// Puts a player in a slot. If he already stands in another slot, the two players swap places.
-// If he is not in the set (for example from the bench), he replaces the player in that slot.
-// Returns a new assignment and leaves the old one unchanged.
-export function swapPlayerIntoSlot(assignment, slotIndex, playerId) {
-  const newAssignment = [...assignment];
-  const otherSlotIndex = newAssignment.indexOf(playerId);
-
-  if (otherSlotIndex !== -1) {
-    newAssignment[otherSlotIndex] = newAssignment[slotIndex];
-  }
-  newAssignment[slotIndex] = playerId;
-
-  return newAssignment;
 }
 
 // The zone each player stands in, for the vision and pass difficulty code: [{ id, zone }].

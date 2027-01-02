@@ -1,6 +1,6 @@
 import { OUTLINE, stroke } from "./avatarParts.js";
 
-// Brows, expressions and heat (Ola's design). Brows are a style per player; an expression is a pose of brows, eyes and mouth that the game puts on
+// Brows, expressions and heat. Brows are a style per player; an expression is a pose of brows, eyes and mouth that the game puts on
 // the player for a moment (a made shot, a foul, a cold streak); heat is a lasting state (from -2 frozen to 2 on fire) drawn on top of the face.
 // Same rules as avatarParts.js: one entry is one part. Drawn in head space (eyes at y 20, mouth at y 42).
 

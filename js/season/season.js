@@ -86,8 +86,7 @@ function playMatch(season, league, key, match, winnersSide, seed, given) {
   const coachOf = function (team) { return league.coaches.find(function (coach) { return coach.id === team.coachId; }); };
   // The referees of the match: the crew of three the round gave it (js/league/referees.js); a league without a save uses all its referees.
   const crew = league.save === undefined ? undefined : getCrewPeople(league.save, getCrewKey(key, match));
-  // A game played live on the game page comes in ready (given, a match3 game filed without its frames); every other match is simulated here with match3 (the old engine went to
-  // archive/match-v2/ on 29 Dec).
+  // A game played live on the game page comes in ready (given, a match3 game filed without its frames); every other match is simulated here with match3.
   let game;
   let summary;
   if (given !== undefined && given.log !== undefined) {
@@ -243,7 +242,7 @@ export function* runCup(season, league, options = {}) {
         cup.current.push({ id: cup.count, number: "cup", round: cup.rounds.length + 1, from: 1, to: 1, home: cup.alive[i], away: cup.alive[cup.alive.length - 1 - i], score: null, winner: null, loser: null });
       }
     }
-    // Every Cup match is a best of three (Ola, 24 Dec): the first to two wins. Each game is played as a match of its own (id = series id * 10 + game number); the second game has
+    // Every Cup match is a best of three: the first to two wins. Each game is played as a match of its own (id = series id * 10 + game number); the second game has
     // the other team at home. match.games keeps the games and match.score the wins, so a series that stopped for a live game continues where it was.
     if (league.save !== undefined) {
       assignCrews(league.save, cup.current.filter(function (match) { return match.score === null; }), function (match) { return "cup:" + match.id; });
@@ -294,24 +293,10 @@ function finish(run) {
 export function playTournament(season, league, number, options = {}) {
   return finish(runTournament(season, league, number, options));
 }
-export function playCup(season, league, options = {}) {
-  return finish(runCup(season, league, options));
-}
-
-// The final ranking of the season: the Cup winner first, the rest by circuit points (Ola's rule in league.md).
+// The final ranking of the season: the Cup winner first, the rest by circuit points (the rule in league.md).
 export function finishSeason(season) {
   const standings = getStandings(season);
   season.ranking = [season.cup.winner].concat(standings.filter(function (id) { return id !== season.cup.winner; }));
   return season.ranking;
 }
 
-// Plays the whole season at once (every step in order, nothing for a human to decide). Used for tests and for a full simulation.
-export function playSeason(season, league, options = {}) {
-  for (const number of [1, 2, 3, 4]) {
-    playTournament(season, league, number, options);
-  }
-  playCup(season, league, options);
-  finishSeason(season);
-  season.step = SEASON_STEPS.length - 1;
-  return season;
-}

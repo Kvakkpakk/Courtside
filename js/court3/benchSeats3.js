@@ -1,6 +1,6 @@
 import { COURT3_BENCH, COURT3_BENCH_X, COURT3_SEATED } from "../../data/match3/court3ViewConfig.js";
 
-// The seats of the bench players (31 Dec, Ola "shouldn't there be bench players sitting on the benches?"): COURT3_BENCH.seats seats along a team's bench (floor3.js draws them). Which man sits
+// The seats of the bench players: COURT3_BENCH.seats seats along a team's bench (floor3.js draws them). Which man sits
 // where is kept by the record (gameRecord.js): the men off the court sit in order of the roster at the start, and a man who goes off takes the seat of the man who comes on.
 // The spot of a seat: the middle of the seat; { x, y, look } (look: see COURT3_SEATED).
 // How far below the seat's spot on the screen (in front of the bench, whatever way the camera is turned) a man's feet are: to the bench's front edge and `feetFeet` past it, all on one row.

@@ -7,9 +7,9 @@ Not built yet. The finished parts are in docs/built/league.md (section "Moved fr
 - Trade rumors first in each window, then the trades, so the paper stories lead into the real moves and the deadline gets its own front page (see media.md). Windows exist; the rumors do not.
 - Team valuation should also read the set fit score (match.md): how well a player fits the coach's sets. Not built; the rest of the valuation is.
 - Rounds for trades (like the rounds of free agency), and trade offers to a human seat.
-- No draft pick is guaranteed a roster spot (Ola): a pick is a right to sign the player at the rookie scale, and the team may decline, so he goes to the pool. Not built: the draft signs every pick. Open: how long the rights last, and whether a declined first-rounder is worth anything in a trade before he is declined. Considered and not chosen: guaranteed contracts, an academy stash, non-guaranteed deals with dead cap.
+- No draft pick is guaranteed a roster spot: a pick is a right to sign the player at the rookie scale, and the team may decline, so he goes to the pool. Not built: the draft signs every pick. Open: how long the rights last, and whether a declined first-rounder is worth anything in a trade before he is declined. Considered and not chosen: guaranteed contracts, an academy stash, non-guaranteed deals with dead cap.
 - Open: the free-agency class at season end is much larger than the standing pool, since it holds every expiring contract plus new graduates.
-- Option (Ola, keep open): the quality of the pool could come from what level of player a team is willing to leave unsigned, instead of a price that falls over time.
+- Option (keep open): the quality of the pool could come from what level of player a team is willing to leave unsigned, instead of a price that falls over time.
 - Open: personality could decide who gives up in the pool (a growing chance each year), which keeps the pool thin and the total stable.
 
 ## Fairness and the circuit
@@ -24,15 +24,15 @@ Not built yet. The finished parts are in docs/built/league.md (section "Moved fr
 
 ## Seats and staff
 - A setting to turn off the chance of being fired. Not built.
-- In player mode minutes are a request to the coach, depending on the relationship, not a control. Not built; the contract minutes term and the minutes promise are the groundwork. Later (Ola, not designed): the player interacts with coaches, GMs, owners, journalists and other players.
+- In player mode minutes are a request to the coach, depending on the relationship, not a control. Not built; the contract minutes term and the minutes promise are the groundwork. Later (not designed): the player interacts with coaches, GMs, owners, journalists and other players.
 - A journalist as a seat the player can take, making the headlines he finds interesting; a controlled journalist would set the expectations the coach reputation rule uses (coaching.md). Sandbox control of academies and papers. Not designed.
 - The three-layer organization (owner, manager, workers) built once and used by teams, academies and papers. The teams use it; academies and papers do not.
 - Staff below the three main seats (scouts, assistant coaches) later; scouting is a GM/scouting job and opponent scouting stays with the coach (match.md).
-- Later (Ola): agents between a player and the GM who handle contracts.
+- Later: agents between a player and the GM who handle contracts.
 - Qualifiers for the roles (minimum age, years in the role below, reputation, past roles, as constants per role); the AI hiring and the player picking a seat should use the same check. Not built.
 - Coach and GM hiring and firing screens (the engine side is built).
 
-## Offers in rounds: what is not built yet (Ola, 24 Dec)
+## Offers in rounds: what is not built yet
 - Not built: the player-seat offers screen (loyalty, financial, winning, playing time, adjustable after each season), the season summary for the player (performance, journalist opinions and quotes, owner/GM/coach opinions, standout stats), and rounds for trades.
 - Renegotiation of the other contract terms (salary, years) after free agency, the same way the minutes term is renegotiated. Not built.
 

@@ -11,11 +11,3 @@ export const ROLL_BONUS_MAX = 15;
 // The defenders guarding the passer and the teammate are not counted, only those between them. Set to 0 to switch the effect off.
 export const LANE_VISION_PENALTY = 8;
 
-// Quality label for a roll. Each entry applies when the roll (0 to 1) is below its limit.
-export const ROLL_LABELS = [
-  { limit: 0.2, label: "Poor roll" },
-  { limit: 0.5, label: "Medium roll" },
-  { limit: 0.8, label: "Good roll" },
-  { limit: 0.95, label: "Excellent roll" },
-  { limit: 1.01, label: "Top roll" },
-];

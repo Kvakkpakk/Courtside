@@ -6,7 +6,7 @@ import { makeBecause } from "../events/because.js";
 import * as breakConfig from "../../../data/match3/breakConfig.js";
 import * as causeConfig from "../../../data/match3/lateCauseConfig.js";
 
-// Why a defender is late at the bring-up (Ola, 29 Dec: a coach wants to know who did well). Pure: `lateBySeconds` is how long after the step ends he gets to his stance, `delay` his
+// Why a defender is late at the bring-up. Pure: `lateBySeconds` is how long after the step ends he gets to his stance, `delay` his
 // reaction time (a steal), `defenderSeconds` the time his own run takes and `atManPaceSeconds` the time the same run would take at his man's pace. Returns the cause id or null
 // (not late): surprise when the delay alone cost him the arrival, pace when he would have been in time at his man's pace, start when he was too far even for that.
 export function getLateCause(lateBySeconds, delay, defenderSeconds, atManPaceSeconds, stepSeconds) {
@@ -30,7 +30,7 @@ export function getLateCauses(context, setup, targetOf, stepSeconds) {
     const stance = getDefenderStance(targetOf[manId], false, getStanceShell(context, manId));
     const delay = context.surprised.includes(defenderId) ? breakConfig.STEAL_REACTION_SECONDS : 0;
     const defenderSeconds = getSecondsToRun(context.defense.byId[defenderId], distanceBetween(floor.byId[defenderId], stance), needsTurn(floor.byId[defenderId], stance), rc);
-    const atManPaceSeconds = getSecondsToRun(context.offense.byId[manId], distanceBetween(floor.byId[defenderId], stance), needsTurn(floor.byId[defenderId], stance), rc);
+    const atManPaceSeconds = getSecondsToRun(context.offense.byId[manId], distanceBetween(floor.byId[defenderId], stance), needsTurn(floor.byId[defenderId], stance), rc, 0, floor.ball.holder === manId);
     const cause = getLateCause(delay + defenderSeconds - stepSeconds, delay, defenderSeconds, atManPaceSeconds, stepSeconds);
     if (cause !== null) {
       reasons.push(makeBecause(cause, { manId, defenderId, zone: setup.offense.zoneOf[manId] }));

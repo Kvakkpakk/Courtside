@@ -1,6 +1,6 @@
 import { RULES_DEFAULTS } from "../../../data/match3/rulesDefaults.js";
 
-// The rules record reader (decided 25 Dec: every rule the engine reads comes through here, never from the save). readRules(record) fills the
+// The rules record reader (every rule the engine reads comes through here, never from the save). readRules(record) fills the
 // gaps from RULES_DEFAULTS and refuses a field it does not know or a value of the wrong kind, so a typo in the season layer is an error here.
 export function readRules(record) {
   const given = record === undefined || record === null ? {} : record;

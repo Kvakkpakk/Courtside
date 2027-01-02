@@ -20,12 +20,6 @@ function getYoungPieces(save, teamId, threshold) {
     .filter(function (player) { return player.age < player.peakAge - config.YOUNG_YEARS && getPlayerPotential(player) >= threshold; });
 }
 
-export function getYoungPotentialIds(save, teamId) {
-  const potentials = save.playerDatabase.map(getPlayerPotential).sort(function (a, b) { return b - a; });
-  const threshold = potentials[Math.floor(potentials.length * config.POTENTIAL_SHARE)];
-  return getYoungPieces(save, teamId, threshold).map(function (player) { return player.id; });
-}
-
 // The axes of a team: expected rank, young high-potential players, how old the core is against peak age, how far the best player stands above the next four, how deep it is.
 export function getTeamAxes(save, teamId, threshold) {
   const roster = save.playerDatabase.filter(function (player) { return player.teamId === teamId; }).sort(function (a, b) { return getPlayerValue(b) - getPlayerValue(a); });
@@ -87,9 +81,9 @@ export function assignSeasonModes(save) {
   save.season.modes = modes;
 }
 
-// The style a team plays in at the moment (Ola, 24 Dec): the tag it started with can move through the season. A rebuilding team that is winning starts to see itself as a
+// The style a team plays in at the moment: the tag it started with can move through the season. A rebuilding team that is winning starts to see itself as a
 // contender, a contender that is losing as middle or rebuilding. After every tournament the rank counts CURRENT_WEIGHT of the way from the expected rank to the
-// rank in the circuit points, less for an owner with patience (he sticks to the plan). save.season.modes[id].current is the style; .mode stays the preseason tag.
+// rank in the circuit points, less for an owner with patience (he sticks to the plan). save.season.modes[id].current is the style;.mode stays the preseason tag.
 export function updateCurrentModes(save, afterTournament) {
   const points = save.season.points;
   const order = save.teams.map(function (team) { return team.id; }).sort(function (a, b) { return points[b] - points[a]; });

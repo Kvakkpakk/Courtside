@@ -33,7 +33,7 @@ export function createLineupState(game) {
       stintStart[player.id] = 0;
     }
   }
-  // keepSets (the harness, 27 Dec): a change of player keeps the team's set instead of picking the best fit again, so a game can be run with a chosen set from start to end.
+  // keepSets (the harness): a change of player keeps the team's set instead of picking the best fit again, so a game can be run with a chosen set from start to end.
   return { teams: { ...game.teams }, benches, playersById, energy: createEnergy(everyone), stintStart, played: {}, injury: {}, gameMorale: {}, shaken: {}, settings: createSettings(game), leavers: [], coachStep: 0, keepSets: game.keepSets === true };
 }
 

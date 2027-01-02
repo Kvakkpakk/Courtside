@@ -1,4 +1,4 @@
-// The courts of the teams (Ola): every team has its own court, made from the team's identity (see js/generation/court.js). The home team's court is the one played on.
+// The courts of the teams: every team has its own court, made from the team's identity (see js/generation/court.js). The home team's court is the one played on.
 
 // The wood: the color of the floor and of the lines between the boards.
 export const COURT_FLOOR_TONES = [

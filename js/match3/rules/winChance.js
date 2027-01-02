@@ -1,6 +1,7 @@
+// Rules (rule-inventory): WIN-01, WIN-02, WIN-03.
 import * as config from "../../../data/match/winChanceConfig.js";
 
-// Winning, not points (Ola). The chance that the team with the ball wins, from the score difference (its lead, negative when behind) and the
+// Winning, not points. The chance that the team with the ball wins, from the score difference (its lead, negative when behind) and the
 // possessions left in the game after the one being played. A normal curve of the margin the rest of the game adds; with no possession left the margin
 // decides (a tie goes to overtime, which is a half).
 
@@ -43,7 +44,3 @@ export function createUtility(situation) {
   };
 }
 
-// Is the game close enough, this late, that it can still go either way?
-export function isContested(situation) {
-  return createUtility(situation) !== null;
-}

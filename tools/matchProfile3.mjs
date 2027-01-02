@@ -1,4 +1,4 @@
-// The stat profile of the new engine (js/match3/): plays seeded games on the same leagues and matchups as archive/match-v2/tools/matchProfile.mjs and prints the same stat profile, next to the old
+// The stat profile of the new engine (js/match3/): plays seeded games on seeded leagues and matchups and prints the stat profile, next to a stored one
 // engine's stored one (tools/profiles/old-engine-2026-12-25.json) when --compare is given. This is the "after" of docs/planned/rewrite-scorecard.md (step 6).
 //   node tools/matchProfile3.mjs [--games 60] [--out tools/profiles/match3-name.json] [--compare tools/profiles/old-engine-2026-12-25.json]
 import fs from "node:fs";

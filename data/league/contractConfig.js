@@ -1,4 +1,4 @@
-// Contracts, the cap and the roster lifecycle (Ola's design, docs/planned/league.md, Money and Draft). First guesses to tune later.
+// Contracts, the cap and the roster lifecycle (docs/planned/league.md, Money and Draft). First guesses to tune later.
 
 export const SALARY_CAP = 1000; // per team
 export const SALARY_MAX = 300; // per player

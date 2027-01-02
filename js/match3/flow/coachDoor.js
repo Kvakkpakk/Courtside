@@ -2,7 +2,7 @@ import { askOrDefault } from "../core/decideDoor.js";
 import { PROMPT_KINDS_BY_MODE } from "../../../data/match3/promptConfig.js";
 
 // Rules (rule-inventory): GAME-25, CCH-01.
-// The coach's decisions through the one door (docs/planned/engine-interface.md, "Prompts"; Ola 25 Dec: the coach prompt and the timeout request are typed prompt kinds). The coach of a side is
+// The coach's decisions through the one door (docs/planned/engine-interface.md, "Prompts": the coach prompt and the timeout request are typed prompt kinds). The coach of a side is
 // the actor "coach:home" or "coach:away", asked in team mode only. A coach decision has the engine's own choice as its default answer, so a game answered with the defaults is the game
 // the engine plays alone. state.coachStep counts the coach prompts so that two asks at one possession (a stop's changes, then a timeout's) have different keys.
 

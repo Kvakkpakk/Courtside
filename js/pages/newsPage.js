@@ -84,7 +84,7 @@ if (!save || !save.papers || !save.media || save.media.issues.length === 0) {
     }
   }
 
-  // The issues one at a time (no scrolling, Ola): previous and next, with the keys , and . as well.
+  // The issues one at a time (no scrolling): previous and next, with the keys, and. as well.
   function goIssue(index) {
     if (index < 0 || index >= issues.length) {
       return;

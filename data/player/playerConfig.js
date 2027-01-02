@@ -28,7 +28,7 @@ export const basketballAttributes = [
   { name: "dunk", label: "Dunk", abbreviation: "DNK", agingType: "athletic" },
   { name: "hook", label: "Hook", abbreviation: "HOK", agingType: "skill" },
   { name: "fadeaway", label: "Fadeaway", abbreviation: "FAD", agingType: "skill" },
-  // The free throw: its own stat (decided 25 Dec), so a good shooter can be bad at the line and the other way round. Ceilings follow the shooting by FREE_THROW_SHOOTING_TIE.
+  // The free throw: its own stat, so a good shooter can be bad at the line and the other way round. Ceilings follow the shooting by FREE_THROW_SHOOTING_TIE.
   { name: "freeThrow", label: "Free throw", abbreviation: "FT", agingType: "skill" },
   { name: "ballHandling", label: "Ball handling", abbreviation: "BHL", agingType: "skill" },
   { name: "passing", label: "Passing", abbreviation: "PAS", agingType: "skill" },

@@ -1,4 +1,4 @@
-import { getStatDefinition, hasStat, RATING_MIN, RATING_MAX } from "./statRegistry.js";
+import { getStatDefinition, hasStat, RATING_MIN } from "./statRegistry.js";
 import * as config from "../../../data/match3/ratingModifierConfig.js";
 
 // Rules (rule-inventory): OUT-01, MOR-01, STA-03, CALL-05, GAME-02, GAME-03.
@@ -27,7 +27,7 @@ function fatigueFactor(player, definition, state) {
   return 1 - config.FATIGUE_MAX_LOSS * tired * aging * resilience;
 }
 
-// Resilience (0 to 100, 50 usual) turns a drop into a smaller or bigger one: factor 1.5 at 0, 1 at 50, 0.5 at 100 (same curve as the old engine's getResilienceFactor).
+// Resilience (0 to 100, 50 usual) turns a drop into a smaller or bigger one: factor 1.5 at 0, 1 at 50, 0.5 at 100.
 function getResilience(player, statName) {
   const rating = player[statName] === undefined ? config.RESILIENCE_USUAL : player[statName];
   return config.RESILIENCE_AT_ZERO - rating / 100;

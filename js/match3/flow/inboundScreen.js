@@ -1,7 +1,7 @@
 import { distanceBetween, stepToward, keepInBounds } from "../movers/geometry.js";
 import { planChoreography, applyChoreography, writeChoreography } from "../movers/choreography.js";
 import { getScreenGapFeet } from "../plays/ballScreen.js";
-import { spend } from "../core/clock.js";
+import { spend, toUnits } from "../core/clock.js";
 import { snapshotFloor } from "../movers/moverModel.js";
 import { addFrame } from "../events/eventWriter.js";
 import * as timeConfig from "../../../data/match3/timeConfig.js";
@@ -28,10 +28,10 @@ export function runSetPlay(context, roles) {
   const screenPoint = stepToward(defender, receiver, config.SET_PLAY_SCREEN_FEET);
   // The defender is held behind the screen: the receiver ends the gap further from him, along the same line (kept on the court).
   const clear = keepInBounds(stepToward(defender, receiver, distanceBetween(receiver, defender) + getSetPlayGap(context, roles)), 1);
-  const plan = planChoreography(context, [{ id: roles.secondId, kind: "screen", to: screenPoint, exact: true, minSeconds: 1 }, { id: roles.handlerId, kind: "relocate", to: clear, minSeconds: 1 }], [[roles.secondId, defenderId, "brush"]]);
+  const plan = planChoreography(context, [{ id: roles.secondId, kind: "screen", to: screenPoint, exact: true, minSeconds: 1 }, { id: roles.handlerId, kind: "relocate", to: clear, minSeconds: 1 }]);
   applyChoreography(floor, plan);
   // The walk takes the clock it takes (whole units), and the floor after it is a frame of its own.
-  spend(context.clock, Math.max(timeConfig.MIN_ACTION_UNITS, Math.ceil(plan.seconds)));
+  spend(context.clock, Math.max(timeConfig.MIN_ACTION_UNITS, toUnits(plan.seconds)));
   const moves = writeChoreography(context.log, plan);
   addFrame(context.log, snapshotFloor(floor, context.log.attackDir));
   return moves;

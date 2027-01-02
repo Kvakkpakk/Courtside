@@ -15,7 +15,7 @@ import { COURT3_SIDE_LAYOUT } from "../../data/match3/court3ViewConfig.js";
 import { createPlayback } from "./gameCourt3.js";
 import { getShownLines, drawLog, getScoreAt, drawBox, drawLineups, drawPrompt, getBanner, drawLastLines } from "./gamePanels3.js";
 
-// The game page on engine 3 (js/match3/): game.html (and its old ?engine=3 form) redirects here. The game is played by the engine (watch, instant sim) or with your answers (whole team, lock to a player);
+// The game page on engine 3 (js/match3/): game.html redirects here. The game is played by the engine (watch, instant sim) or with your answers (whole team, lock to a player);
 // the court (js/court3/) and the lines and box follow the court clock, so nothing shows before the court shows it. A live game waits at each prompt until you answer; the court plays
 // the possessions you answered on to the next one.
 const el = function (id) { return document.getElementById(id); };
@@ -72,7 +72,7 @@ function onTime(recordMs, record) {
   }
 }
 
-// The menus of the hub open over the court from the buttons above it (a second click closes). A call that is due opens its own panel at once and the menu comes back when it is answered (29 Dec, Ola).
+// The menus of the hub open over the court from the buttons above it (a second click closes). A call that is due opens its own panel at once and the menu comes back when it is answered.
 function updateDrawer() {
   const docked = loadControls().dockPanels;
   if (docked && app.menu === null) {
@@ -104,7 +104,7 @@ function showMenu(name) {
   updateDrawer();
 }
 
-// The lines under the court start at the edge of the court's picture (30 Dec, Ola): the half court is narrower than the box, so the strip takes the picture's left edge and width.
+// The lines under the court start at the edge of the court's picture: the half court is narrower than the box, so the strip takes the picture's left edge and width.
 function alignStrip() {
   if (app.playback === undefined || app.playback === null) { return; }
   const box = app.playback.court.getPictureBox();
@@ -112,8 +112,8 @@ function alignStrip() {
   strip.style.marginLeft = box.left + "px";
   strip.style.width = box.width + "px";
 }
-// The side layout (30 Dec): see COURT3_SIDE_LAYOUT.
-// With the setting "hide the left column" (31 Dec) the scoreboard shrinks to a score and the menu button over the court's corner, the controls go under the court, and the menus (play by play,
+// The side layout: see COURT3_SIDE_LAYOUT.
+// With the setting "hide the left column" the scoreboard shrinks to a score and the menu button over the court's corner, the controls go under the court, and the menus (play by play,
 // lineups, box score) are in the menu button's menu. The setting "latest lines in the left column" moves the lines out of the strip under the court into the column.
 function applyLayout() {
   const controls = loadControls();
@@ -163,6 +163,7 @@ function startPlayback() {
   app.playback = createPlayback(ui.court, { home: app.sides.home.players, away: app.sides.away.players }, kits, { onTime }, { coaches, referees: app.save.referees || REFEREES, style: getCourt(app.sides.teams.home) });
   app.playback.setSpeed(Number(el("speed-select").value));
   app.playback.setViewMode(loadControls().courtView);
+  app.playback.setSpaceControl(loadControls().showSpaceControl);
   alignStrip();
   updateDrawer();
 }
@@ -170,7 +171,7 @@ function startPlayback() {
 // The view setting changed in the Settings tab: the court follows at once.
 window.addEventListener("storage", function () {
   applyLayout();
-  if (app.playback !== undefined && app.playback !== null) { app.playback.setViewMode(loadControls().courtView); updateDrawer(); }
+  if (app.playback !== undefined && app.playback !== null) { app.playback.setViewMode(loadControls().courtView); app.playback.setSpaceControl(loadControls().showSpaceControl); updateDrawer(); }
 });
 
 function showLog(log, options) {

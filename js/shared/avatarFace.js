@@ -1,6 +1,6 @@
 import { OUTLINE, stroke } from "./avatarParts.js";
 
-// More face parts of the avatar (Ola's design): ears, earrings, facial hair, skin marks, eyewear and the mouthguard. Same rules as avatarParts.js:
+// More face parts of the avatar: ears, earrings, facial hair, skin marks, eyewear and the mouthguard. Same rules as avatarParts.js:
 // one registry per kind, one entry is one part, the recipe in player.look points at entries by id. Everything is drawn in head space (the head is
 // centered on 0,0, about 124 wide, eyes at y 20, mouth at y 42).
 

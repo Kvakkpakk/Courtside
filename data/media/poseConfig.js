@@ -1,7 +1,7 @@
-// The pose database (Ola): every portrait on a player card or a front page is a pose from here. Tuning and content only; the code is js/media/poses.js.
+// The pose database: every portrait on a player card or a front page is a pose from here. Tuning and content only; the code is js/media/poses.js.
 // A single pose: { id, moods, expression, arms, prop, framing, who }.
 //   moods: which mood of the story it fits. expression: a key of EXPRESSION_PARTS. arms: "stand", "hold" or one of the arm poses of avatarBody.js.
-//   prop: "trophy" for the hands (hold only). framing: "full" or "bust" (head to waist). who: "player", "coach" or "both". card: true when the pose may be a player's default on the player card (Ola, 25 Dec: coaches, referees and commentators stay standing on their own cards; they only get poses in situations).
+//   prop: "trophy" for the hands (hold only). framing: "full" or "bust" (head to waist). who: "player", "coach" or "both". card: true when the pose may be a player's default on the player card.
 // A group pose (layout): { id, count, moods, slots: [{ role, x, y, width, front }] } in a 400 x 300 picture. Roles: "star" (the most impactful player),
 //   "second" (the next), "third", "coach", "player" (any). A slot with front: false is drawn first (behind the others).
 export const MOODS = ["triumph", "joy", "pride", "neutral", "grim", "anger", "shock", "doubt"];
@@ -35,7 +35,7 @@ export const POSES = [
   { id: "bust-intense", moods: ["neutral", "pride"], expression: "intense", arms: "hips", framing: "bust", who: "both" },
   { id: "bust-smug", moods: ["pride", "joy"], expression: "smug", arms: "hips", framing: "bust", who: "both" },
   { id: "bust-shock", moods: ["shock"], expression: "shocked", arms: "stand", framing: "bust", who: "both" },
-  // The round hands poses (data/player/roundPoseConfig.js). card: true = may be the default of a player card. who: "both" only for poses that suit a coach (Ola, 25 Dec: others stay professional); the playful ones are player-only.
+  // The round hands poses (data/player/roundPoseConfig.js). card: true = may be the default of a player card. who: "both" only for poses that suit a coach; the playful ones are player-only.
   { id: "thumbsup-smug", card: true, moods: ["pride", "neutral"], expression: "smug", arms: "thumbsUp", framing: "full", who: "both" },
   { id: "thumbsup-laugh", moods: ["joy", "triumph"], expression: "laughing", arms: "thumbsUp", framing: "full", who: "both" },
   { id: "thumbsdown-frustrated", moods: ["anger", "grim", "doubt"], expression: "frustrated", arms: "thumbsDown", framing: "full", who: "player" },

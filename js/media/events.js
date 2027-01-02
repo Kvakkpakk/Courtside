@@ -244,13 +244,13 @@ export function getOffseasonEvents(save, report) {
   return events;
 }
 
-// The pieces of the offseason in the order the news covers them (Ola, 24 Dec): "draftWatch" before the draft (a draft board that changed), "extra" after (X has bought Y: the owner sales). The draft itself, retirements and the top pick are in getOffseasonEvents.
+// The pieces of the offseason in the order the news covers them: "draftWatch" before the draft (a draft board that changed), "extra" after (X has bought Y: the owner sales). The draft itself, retirements and the top pick are in getOffseasonEvents.
 export function getOffseasonPartEvents(save, report, part) {
   const events = [];
   const teamSlots = function (team) { return { team: team.nickname, teamFull: team.name, city: team.city }; };
   const nameOf = function (person) { return person.firstName + " " + person.lastName; };
   if (part === "draftWatch") {
-    // No issue before the draft any more (Ola, 24 Dec): the sale and what it did to the boards are one story, in "extra".
+    // No issue before the draft: the sale and what it did to the boards are one story, in "extra".
     return events;
   }
   const traitNames = ["winning", "development", "financial", "patience"];

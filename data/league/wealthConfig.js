@@ -1,4 +1,4 @@
-// How rich an owner is (Ola, 24 Dec): a level from 1 to 5, drawn when the owner is made (weights), kept for life. It is not the financial trait (how much he cares about money);
+// How rich an owner is: a level from 1 to 5, drawn when the owner is made (weights), kept for life. It is not the financial trait (how much he cares about money);
 // it is how much he has. Built effects: a richer owner sells less (sellMult), is more patient with a bad finish (patienceBonus, points on the patience trait, 0 to 100), and
 // can outbid for a good team (buyBonus). Shown in the team preview and the news about a sale.
 export const WEALTH_LEVELS = [

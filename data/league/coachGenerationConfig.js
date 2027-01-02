@@ -1,4 +1,4 @@
-// How coaches are generated (Ola). One coach per team at the start. First guesses, to tune.
+// How coaches are generated. One coach per team at the start. First guesses, to tune.
 
 // Age. Real NBA head coaches in 2026 run from 37 (Joe Mazzulla) to 66 (Rick Carlisle); 11 of the 30 are 55 or older and the ten youngest are
 // 37 to 44. So a bell around 50, kept between 36 and 68.

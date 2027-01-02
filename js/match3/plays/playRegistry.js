@@ -1,4 +1,4 @@
-// The plays registry (decided 25 Dec). An action type is one file exporting { id, requires, options, resolve, moves, events }; a new play is a file plus a line in
+// The plays registry. An action type is one file exporting { id, requires, options, resolve, moves, events }; a new play is a file plus a line in
 // js/match3/plays/allPlays.js. The registry checks the shape on registration, so a half-written play fails when the game starts, not when the play is first drawn.
 //   requires(context)       -> true when the play is available to this handler in this situation
 //   options(context)        -> [{ id (stable, like "drive:left"), value (expected points), cost (units), detail }]

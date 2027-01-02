@@ -1,6 +1,7 @@
 import { roll, rollChance } from "../core/rolls.js";
 import { ROLL_NAMES } from "../core/rollNames.js";
 import { distanceBetween, stepToward } from "../movers/geometry.js";
+import { getDenySpot } from "../movers/denySpot.js";
 import { snapshotFloor } from "../movers/moverModel.js";
 import { addFrame, pushEvent } from "../events/eventWriter.js";
 import { schemes } from "../../../data/match/schemes.js";
@@ -39,13 +40,13 @@ export function getPressStance(level, roles, places, manId) {
     return toward(places[manId], inbounder, config.PRESS_BALL_FEET);
   }
   if ((level === "deny" || level === "full") && receiver) {
-    return toward(places[manId], inbounder, config.PRESS_DENY_FEET);
+    return getDenySpot(places[manId], inbounder);
   }
   if (level === "full" && manId === roles.inbounderId) {
     return toward(inbounder, places[roles.handlerId], config.PRESS_INBOUNDER_FEET);
   }
   if (level === "full") {
-    return toward(places[manId], inbounder, config.PRESS_DENY_FEET);
+    return getDenySpot(places[manId], inbounder);
   }
   return null;
 }

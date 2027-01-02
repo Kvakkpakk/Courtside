@@ -1,4 +1,4 @@
-// Player nicknames (Ola, 24 Dec, docs/planned/media.md): a big database in three kinds, given only by the journalists in the papers.
+// Player nicknames: a big database in three kinds, given only by the journalists in the papers.
 // 1. Skill nicknames tied to basketball. A skill nickname has a qualifier: it is only given to a player who is really good at the thing it names (a rating at the tier's minimum,
 //    or several ratings), and the biggest names need the production to match (per-game numbers in the tournament that made the news).
 // 2. Name nicknames built from the player's real name (first name, last name, initials), some with a qualifier of age, height or a good rating.

@@ -6,12 +6,12 @@ import { ON_BALL_IQ_REFERENCE_RATING, PICK_TEMPERATURE_PER_ON_BALL_IQ, PICK_TEMP
 import { PICK_TEMPERATURE } from "../../../data/match3/driveAndKickConfig.js";
 
 // Rules (rule-inventory): POS-20, DRV-07.
-// The one decision rule (decided with Ola, 26 Dec; see docs/planned/basketball-logic.md section 1). Every choice a player makes goes through chooseOption.
+// The one decision rule (see docs/planned/basketball-logic.md section 1). Every choice a player makes goes through chooseOption.
 //
 // An option has `value` (what it is really worth in this situation, points) and, where the situation changes it, `own` (what it is worth from his own strengths
 // alone, the situation left out: a shot with nobody near him, a drive if he gets past). The player always sees `own` in full. The rest, value - own (a blitz, a
 // cut-off drive, a defender on his hip), he sees in the share getReadShare(iq): one minus his misread chance, which falls with IQ but never reaches zero
-// (nobody is perfect, not even a 99; the same curve as the old engine's read, data/match/readConfig.js). An option with no `own` is seen as it is.
+// (nobody is perfect, not even a 99, data/match/readConfig.js). An option with no `own` is seen as it is.
 // Between options that look alike to him, a softmax decides, with a temperature that falls with the same IQ: a clear best option wins whatever the IQ.
 
 function clamp(value, low, high) {

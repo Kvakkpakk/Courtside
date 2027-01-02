@@ -1,4 +1,4 @@
-# Tournament posters (Ola, 24 Dec) - the five posters are built, the season page and the archive are not
+# Tournament posters - the five posters are built, the season page and the archive are not
 Before building, also read: docs/built/league.md (names, slogans, awards, trophy cabinet), docs/planned/media.md, js/pages/trophyCabinet.js and the avatar renderer (player card).
 
 **The idea: a season is a journey, and the goal is to sit on the throne.** Each tournament opens with a poster (a still SVG scene, players drawn with their avatars) under a banner with the tournament's name and slogan. Posters are drawn from the real teams and players, shown at the top of the season page when the tournament starts (not a blocking screen, skippable), and kept in the season archive as a gallery (the throne with the empty chair after a missed Cup, the frozen bottom eight, and so on).
@@ -11,7 +11,7 @@ Before building, also read: docs/built/league.md (names, slogans, awards, trophy
 
 Open: how the "fierce" and "drained" looks are drawn from the avatar (brow, stance, glow, color); whether a poster opens by click or sits at the top of the page.
 
-## Built (24 Dec, first versions)
+## Built
 - `poster.html?kind=cup | evergreen | frost | bloom | light` draws the poster from the current save (`js/pages/posterPage.js`). Files: `js/posters/{posterKit,cupPoster,evergreenPoster,frostPoster,bloomPoster,lightPoster}.js`, tuning in `data/league/posterConfig.js`. Players are drawn with the avatar renderer (`back: true` draws a player seen from behind, hair over the back of the head); the MVP items are only the crown on the Cup poster.
 - **Cup:** the crowned Cup MVP (best player in the Cup, on the winning team) sits on the throne only while he is on the team he won it with and that team is in the field; his team has no standing star then. Eight stars stand with their backs to us.
 - **Evergreen:** the reigning champions around the throne (coach, up to 8 players, owner), the captain with the trophy and, for a streak, the next players with the earlier trophies; the crowned MVP seated; the other teams' best players walk away toward the edges of the hall; ivy on the pillars, green banners. With no champion yet: the open throne.

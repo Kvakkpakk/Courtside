@@ -2,7 +2,7 @@ import { SEASON_STEPS } from "../../data/league/seasonConfig.js";
 import { POSTER } from "../../data/league/posterConfig.js";
 import { figure, getTeam, getBestPlayer, banner, plaque, sceneryRandom, label } from "./posterKit.js";
 
-// The poster of The Full Bloom, tournament 3, "The Rotation Test" (Ola, 24 Dec; docs/planned/cutscenes.md): the middle of the journey and the hardest part. Each team's best player is drawn
+// The poster of The Full Bloom, tournament 3, "The Rotation Test": the middle of the journey and the hardest part. Each team's best player is drawn
 // drained, and the flowers around him wilt as his stamina bar goes yellow. It is read from the season's real minutes: the teams that ran their stars hardest look the most battered.
 // Returns an svg string drawn from the real save.
 
@@ -16,7 +16,7 @@ export function getMinutesLoad(save, player) {
   return games === 0 ? null : (stats.winners.minutes + stats.consolation.minutes) / games;
 }
 
-// 0 (fresh) to 1 (battered): relative to the other stars on the poster (Ola, 24 Dec), so the star with the fewest minutes per game is the freshest and the one with
+// 0 (fresh) to 1 (battered): relative to the other stars on the poster, so the star with the fewest minutes per game is the freshest and the one with
 // the most minutes the most battered, and every poster shows a spread.
 export function getLoad(minutes, lowest, highest) {
   if (minutes === null || highest - lowest < 0.5) {

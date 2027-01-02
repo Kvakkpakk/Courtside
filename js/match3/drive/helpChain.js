@@ -3,8 +3,9 @@ import { chooseOption, getOptionChances } from "../core/decide.js";
 import { ROLL_NAMES } from "../core/rollNames.js";
 import * as config from "../../../data/match3/driveAndKickConfig.js";
 import { GUARD_FEET } from "../../../data/match3/moverConfig.js";
-import { distanceBetween, stepToward } from "../movers/geometry.js";
+import { distanceBetween } from "../movers/geometry.js";
 import { getReachInSeconds } from "../movers/moverSpeed.js";
+import { getTileToward } from "../movers/tileToward.js";
 import { getGeometry, composeNone, extendPlan, getOrderedCandidates, getGuardSpot } from "./drivePlan.js";
 import { getPlanValue } from "./driveValue.js";
 import { getThreat } from "./matchupTable.js";
@@ -33,7 +34,7 @@ function getFillerCandidates(context, geometry, plan, maxLinks) {
       continue;
     }
     const reach = getReachInSeconds(context.defense.byId[mover.id], Math.max(0, geometry.totalSeconds - delay), false, context.ratingContext);
-    list.push({ id: mover.id, man: mover.assignment.manId, covers: last.man, kind: "cover", order, to: stepToward(mover, wanted, reach), near: distanceBetween(mover, left) });
+    list.push({ id: mover.id, man: mover.assignment.manId, covers: last.man, kind: "cover", order, to: getTileToward(context, mover, wanted, reach), near: distanceBetween(mover, left) });
   }
   return list.sort(function (a, b) { return a.near - b.near; }).slice(0, config.HELP_CHAIN_CANDIDATES);
 }
@@ -91,7 +92,7 @@ function expectFrom(context, geometry, plan, planned, root, links) {
   if (root) {
     sum.helperId = likely === null ? null : likely.id;
     sum.helperChance = 1 - rest;
-    // His own chance to act when he is asked (30 Dec): `helperChance` is the whole chain's, which also moves when the men asked before him change their minds.
+    // His own chance to act when he is asked: `helperChance` is the whole chain's, which also moves when the men asked before him change their minds.
     sum.helperAskedChance = likely === null ? 0 : likely.chance;
   }
   return sum;
@@ -116,8 +117,8 @@ function chooseFrom(context, geometry, plan, planned) {
 
 // Plans a drive from the handler's place toward the zone on this side, as it is played. An optional screen (see plays/ballScreen.js) is a body in the on-ball defender's way
 // and costs him gapFeet more feet. `unopposed` plans what the drive is worth if he gets past (the part of its value he always sees, core/decide.js).
-export function planDrive(context, side, screen, unopposed) {
-  const geometry = getGeometry(context, side, screen, unopposed);
+export function planDrive(context, side, screen, unopposed, chosenTarget) {
+  const geometry = getGeometry(context, side, screen, unopposed, chosenTarget);
   const none = composeNone(context, geometry);
   return geometry.stopped ? none : chooseFrom(context, geometry, none, getPlanValue(context, none));
 }

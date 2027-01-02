@@ -1,4 +1,4 @@
-// Records the game page's court as a video with a seeded game, so any moment seen in it can be replayed exactly (29 Dec, Ola: a clip from an unseeded game could not be checked).
+// Records the game page's court as a video with a seeded game, so any moment seen in it can be replayed exactly.
 // Run with: node tools/court3Record.mjs [seed=1] [seconds=16] [speed=2] [out=/tmp/court3_<seed>.mp4] [width=440]
 // REC_BIG=1 records a 1600x1000 page (a bigger court, a sharper ball); use width 900 or more with it.
 // The league is made with a fixed random sequence and the game takes the seed in the seed box, so the same seed gives the same game and the same clip. Needs playwright and ffmpeg.

@@ -2,7 +2,8 @@ import { chooseOption } from "../core/decide.js";
 import { getRating } from "../core/ratings.js";
 import { ROLL_NAMES } from "../core/rollNames.js";
 import { getSchemeRow } from "../core/schemeRow.js";
-import { distanceBetween, stepToward, zoneOf } from "../movers/geometry.js";
+import { distanceBetween, zoneOf } from "../movers/geometry.js";
+import { getDenySpot } from "../movers/denySpot.js";
 import { planChoreography, applyChoreography, writeChoreography, clearOfOthers } from "../movers/choreography.js";
 import { snapshotFloor } from "../movers/moverModel.js";
 import { addFrame, pushEvent } from "../events/eventWriter.js";
@@ -16,10 +17,8 @@ import * as config from "../../../data/match3/denyConfig.js";
 // Denying is worth what it takes off the man's catch (the pass is harder with a man in the lane: drive/passing.js) less the back door it risks (a cut to the rim behind him: plays/offBeat.js
 // delays his reaction), plus the bonus of a scheme that presses. He decides with his defensiveIQ through the shared rule.
 
-function getDenySpot(context, manId) {
-  const man = context.floor.byId[manId];
-  const ball = context.floor.byId[context.handlerId];
-  const spot = stepToward(man, ball, config.DENY_FEET);
+function getDenyPlace(context, manId) {
+  const spot = getDenySpot(context.floor.byId[manId], context.floor.byId[context.handlerId]);
   return clearOfOthers(spot, context.floor, [context.matchup[manId]]);
 }
 
@@ -31,7 +30,7 @@ function withDefenderAt(list, defenderId, spot) {
 function getOption(context, manId, defendersNow) {
   const man = context.floor.byId[manId];
   const defenderId = context.matchup[manId];
-  const spot = getDenySpot(context, manId);
+  const spot = getDenyPlace(context, manId);
   const stay = getCatchValue(context, manId, man, distanceBetween(context.floor.byId[defenderId], man), defendersNow);
   const deny = getCatchValue(context, manId, man, distanceBetween(spot, man), withDefenderAt(defendersNow, defenderId, spot));
   const pressing = ["deny", "full"].includes(getSchemeRow(context).press) ? config.DENY_SCHEME_BONUS : 0;
@@ -65,7 +64,7 @@ export function runDenyPicks(context, helpers) {
     }
     context.denying[defender.id] = true;
     const frameBefore = addFrame(helpers.log, snapshotFloor(context.floor, helpers.log.attackDir));
-    const plan = planChoreography(context, [{ id: defender.id, kind: "relocate", to: option.spot }], []);
+    const plan = planChoreography(context, [{ id: defender.id, kind: "relocate", to: option.spot }]);
     const event = pushEvent(helpers.log, "deny", defender.id, { manId: m.id, gain: Math.round(option.gain * 1000) / 1000 });
     event.fromFrameId = frameBefore;
     event.moves = writeChoreography(helpers.log, plan);

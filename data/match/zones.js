@@ -2,7 +2,7 @@
 // x: feet sideways from the middle of the court (left is negative).
 // y: feet from the baseline.
 // shotType: which kind of shot a player in this zone takes by default: "threePoint", "midRange" or "inside".
-// congestion: a fixed stand-in, no longer used by the vision or the pass code. Those use the defenders in the passing lane (see js/match/lane.js).
+// congestion: a fixed stand-in, no longer used by the vision or the pass code. Those use the defenders in the passing lane (js/match3/drive/passing.js).
 export const zones = {
   cornerLeft: { x: -22, y: 3, shotType: "threePoint", congestion: 0 },
   wingLeft: { x: -17, y: 22, shotType: "threePoint", congestion: 0 },
@@ -23,6 +23,3 @@ export const zoneIds = Object.keys(zones);
 // up to 0.5 ft is the same zone (0), then up to 20 ft is 1, up to 31 ft is 2, up to 38 ft is 3, and more is 4.
 export const DISTANCE_CUTOFFS_FEET = [0.5, 20, 31, 38];
 
-// Distances that are longer or shorter than the feet suggest, as { zones: [a, b], distance }.
-// Empty for now. Add a pair here when a distance feels wrong.
-export const distanceOverrides = [];

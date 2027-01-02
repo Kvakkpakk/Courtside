@@ -1,7 +1,7 @@
 import { GRIEVANCE_WEIGHTS } from "../../../data/match/moraleConfig.js";
 
 // The season layer's reader of a match3 result's grievances (GAME-17, layer 5): "victimId>sourceId" -> weight. A foul by its true level on the victim (not a flop), a
-// teammate's turnover (every other man in the offence's lineup, from the possession's matchup record). Being posterized: a made rim shot with a `posterizerId` (plays of 29 Dec).
+// teammate's turnover (every other man in the offence's lineup, from the possession's matchup record). Being posterized: a made rim shot with a `posterizerId` (plays of).
 export function readGrievances(result) {
   const grievances = {};
   const grieve = function (victimId, sourceId, weight) {

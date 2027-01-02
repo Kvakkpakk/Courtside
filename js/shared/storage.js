@@ -1,4 +1,4 @@
-// The saves live in IndexedDB (a browser database with room for far more than the roughly 5 MB of localStorage, which three growing saves would fill; Ola, 24 Dec).
+// The saves live in IndexedDB (a browser database with room for far more than the roughly 5 MB of localStorage, which three growing saves would fill).
 // The rest of the game keeps using the same synchronous functions: every save is read into memory once when this module loads (top-level await, so a page
 // starts when the saves are ready), reads come from memory, and a save is written to memory at once and to the database right behind it.
 // The number of the slot being played (a few bytes) stays in localStorage. A save left in localStorage by an earlier version is moved into the database
@@ -6,7 +6,7 @@
 
 const SAVE_KEY_PREFIX = "gameSave";
 const CURRENT_SLOT_KEY = "currentSlot";
-// How many saves there can be (Ola, 24 Dec: 10; it was 3 while the saves had to fit in localStorage).
+// How many saves there can be.
 const SLOT_COUNT = 10;
 const DATABASE_NAME = "courtside";
 const STORE_NAME = "saves";

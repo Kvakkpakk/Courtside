@@ -4,8 +4,6 @@ import * as contract from "../../data/league/contractConfig.js";
 import { MIN_RATING, MAX_RATING, basketballAttributes } from "../../data/player/playerConfig.js";
 import { playtypes } from "../../data/player/playtypes.js";
 import { defensiveCards } from "../../data/player/defensiveCards.js";
-import { LOADOUT_SLOTS } from "../../data/player/loadoutConfig.js";
-import { DEFENSIVE_SLOTS } from "../../data/player/defensiveCards.js";
 import { createPlayer } from "../generation/playerGenerator.js";
 import { randomBellAround } from "../shared/utils.js";
 import { PEAK_AGE_AVERAGE, PEAK_AGE_SPREAD, PEAK_AGE_MIN, PEAK_AGE_MAX } from "../../data/player/developmentConfig.js";
@@ -79,10 +77,6 @@ export function getPool(startId, age, talentId, sandbox) {
   }
   const raw = getAverageSpent(startId, age) * config.TALENT_POOL[talentId];
   return Math.round(raw / config.POOL_ROUND) * config.POOL_ROUND;
-}
-
-export function getCardSlots() {
-  return { offense: LOADOUT_SLOTS, defense: DEFENSIVE_SLOTS };
 }
 
 // Setting one stat (ceiling follows when the rating passes it). Returns false when it stays as it was.

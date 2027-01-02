@@ -91,7 +91,7 @@ export function settleContractMinutes(save, report) {
 }
 
 // What a team wants a player for: his value, a bonus for a position it is short of, and age by the team's lean (veteran teams like older players).
-// How a player fits the style of the team in the eyes of whoever recruits (Ola, 24 Dec): the GM wants what his team type needs (the young for a team that builds, veterans for one that
+// How a player fits the style of the team in the eyes of whoever recruits: the GM wants what his team type needs (the young for a team that builds, veterans for one that
 // retools, the best for one that contends) and the coach pushes his own wish the same way the owner pushes the GM: weighted by the relationship between the two. Used by
 // the draft, free agency and (through wish) the offers of the markets. Returns points on the value scale.
 export function getRecruitBonus(save, team, player) {
@@ -357,7 +357,7 @@ function getOfferScore(save, player, offer, roster, random) {
   const better = roster.filter(function (other) { return getPlayerValue(other) > getPlayerValue(player); }).length;
   const care = getEffectiveTrait(save, player, "player", "playingTime");
   const time = care / 100 * Math.min(1, getRankMinutes(better) / (care / 100 * 28 + 8));
-  // Loyalty (Ola, 24 Dec): a player with a high loyalty trait weighs the ties he has to the people at the team: loyalty bars and relations to its owner, GM, coach and players, grudges against.
+  // Loyalty: a player with a high loyalty trait weighs the ties he has to the people at the team: loyalty bars and relations to its owner, GM, coach and players, grudges against.
   const chain = getChain(save, offer.team.id);
   const ties = [chain.owner, chain.gm, chain.coach].concat(roster).filter(function (other) { return other !== undefined && other.id !== player.id; }).map(function (other) {
     const bond = getBond(save, player.id, other.id);

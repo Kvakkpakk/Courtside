@@ -1,8 +1,9 @@
+// Rules (rule-inventory): RNG-01.
 import { isRollName } from "./rollNames.js";
 import { ROLL_ACTOR_SPREAD } from "../../../data/match3/rollConfig.js";
 
 // A roll is a pure function of the match seed, the possession number, the rule's name and the actor, so the same call always gives the same number
-// however many other rolls happened, and prompts and undone answers never disturb the stream (decided 25 Dec).
+// however many other rolls happened, and prompts and undone answers never disturb the stream.
 
 // Turns a piece of text into a 32-bit number.
 function hashText(text) {

@@ -23,7 +23,7 @@ export function createSettings(game) {
 }
 
 // The game's own settings at the start: the men who dislike them say so.
-export function noteStartingSettings(game, state, log, team) {
+export function noteStartingSettings(state, log, team) {
   for (const side of ["home", "away"]) {
     for (const player of state.teams[side].players) {
       if (isAnnoyedBy(player, state.settings[side])) {

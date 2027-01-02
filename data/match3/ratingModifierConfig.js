@@ -1,8 +1,8 @@
-// The modifier stack of the rating accessor (js/match3/core/ratings.js). First guesses taken from the old engine (stamina.js, morale.js), to tune at recalibration.
+// The modifier stack of the rating accessor (js/match3/core/ratings.js). First guesses, to tune at recalibration.
 
-// Fatigue (Ola, 26 Dec: in steps of 10): every time energy is below a multiple of FATIGUE_STEP_ENERGY, from FATIGUE_FIRST_STEP_BELOW down, a rating loses one more step of the
+// Fatigue: every time energy is below a multiple of FATIGUE_STEP_ENERGY, from FATIGUE_FIRST_STEP_BELOW down, a rating loses one more step of the
 // loss, so below 90 one step, below 80 two, and so on; the last step (energy under FATIGUE_STEP_ENERGY) is the full FATIGUE_MAX_LOSS, by aging type (athletic stats suffer most,
-// IQ stats least). It replaces the old smooth loss from 70 (data/match/staminaConfig.js).
+// IQ stats least). The loss starts at 70.
 export const FATIGUE_FIRST_STEP_BELOW = 90;
 export const FATIGUE_STEP_ENERGY = 10;
 export const FATIGUE_MAX_LOSS = 0.5;
@@ -13,7 +13,7 @@ export const GAME_MORALE_LIMIT = 10;
 export const GAME_MAX_EFFECT = 0.04;
 export const GENERAL_MAX_EFFECT = 0.03;
 
-// Clutch (decided 25 Dec: an attribute, a modest rating effect scaled by leverage). The effect at leverage 1 and a clutch rating at the top or bottom of the scale.
+// Clutch (an attribute, a modest rating effect scaled by leverage). The effect at leverage 1 and a clutch rating at the top or bottom of the scale.
 // The clutch stat does not exist in the player data yet; without it the modifier does nothing.
 export const CLUTCH_STAT = "clutch";
 export const CLUTCH_REFERENCE_RATING = 55;
@@ -26,7 +26,7 @@ export const RESILIENCE_USUAL = 50;
 
 // Injury: a fraction of the rating lost per point of the state (0 to 1).
 export const INJURY_MAX_LOSS = 0.3;
-// Shaken (29 Dec, data/match3/posterizerConfig.js): the shaken man's SHAKEN_STATS lose up to SHAKEN_MAX_POINTS rating points at the state 1 (0 to 1, falling as the units pass), times his mental resilience factor.
+// Shaken (data/match3/posterizerConfig.js): the shaken man's SHAKEN_STATS lose up to SHAKEN_MAX_POINTS rating points at the state 1 (0 to 1, falling as the units pass), times his mental resilience factor.
 export const SHAKEN_MAX_POINTS = 8;
 export const SHAKEN_STATS = ["perimeterDefense", "postDefense", "rimProtection", "defensiveIQ"];
 

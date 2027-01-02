@@ -1,4 +1,4 @@
-// The rules a league meeting can change (Ola, 24 Dec: "what rules are allowed to be adjusted in league meetings"). A DESIGN LIST, not built: each rule names the constant it would change,
+// The rules a league meeting can change. A DESIGN LIST, not built: each rule names the constant it would change,
 // the range a meeting may move it in, and the fan values it serves (js/media/fans.js: a league in a fan crisis puts the rules of its weakest values on the agenda).
 export const MEETING_RULES = [
   { id: "salaryCap", label: "Salary cap", constant: "SALARY_CAP in contractConfig.js", range: "+-20%", serves: ["winning", "underdogs"], text: "A lower cap evens the teams out; a higher one favors the rich." },
@@ -15,7 +15,7 @@ export const MEETING_RULES = [
   { id: "actionClock", label: "Action clock", constant: "not built (forced shot at zero)", range: "18 to 30 s", serves: ["scoring", "spectacle"], text: "A shorter clock raises the pace and the scores." },
 ];
 
-// The league meeting is a vote of the 16 owners (Ola, 24 Dec). The league's lacking fan value picks the rule on the agenda and the direction (MEETING_RULES moves); each owner then votes by:
+// The league meeting is a vote of the 16 owners. The league's lacking fan value picks the rule on the agenda and the direction (MEETING_RULES moves); each owner then votes by:
 //  - the pressure from the fans: how far the pool has fallen (normal years only the gap of that value, in a crisis the whole fall), weighted by his financial trait;
 //  - what the change does to his own team (its roster against the league, see getTeamEffect in js/league/meeting.js), weighted by his winning trait;
 //  - the status quo: a team high in the table has little reason to change a rule that works for it, weighted by his patience and by how high the team ended.

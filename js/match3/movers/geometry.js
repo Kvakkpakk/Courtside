@@ -2,9 +2,9 @@ import { zones, zoneIds } from "../../../data/match/zones.js";
 import * as config from "../../../data/match3/courtGeometryConfig.js";
 
 // Rules (rule-inventory): DEF-06.
-// The one geometry module of match3 (decided 25 Dec, option D). Rules never read raw coordinates: they ask this module. Everything inside a possession is in the
+// The one geometry module of match3. Rules never read raw coordinates: they ask this module. Everything inside a possession is in the
 // attacker's frame (the basket being attacked is at y = RIM_FROM_BASELINE_FEET, x = 0). Frames and events are written in the fixed court frame by
-// the event writer, through toFixed(); at a change of possession flipFrame() turns every position once.
+// the event writer, through toFixed; at a change of possession flipFrame turns every position once.
 
 const RIM = { x: 0, y: config.RIM_FROM_BASELINE_FEET };
 
@@ -33,7 +33,7 @@ export function distanceBetween(a, b) {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
-// The zone whose reference point is nearest to the position (the lookup the old engine used; decided: zones stay as a lookup).
+// The zone whose reference point is nearest to the position (zones are a lookup).
 export function zoneOf(point) {
   let best = null;
   let bestDistance = Infinity;
@@ -54,12 +54,6 @@ export function toFixed(attackDir, point) {
   return attackDir === 1
     ? { x: config.COURT_LENGTH_FEET - point.y, y: point.x }
     : { x: point.y, y: -point.x };
-}
-
-export function fromFixed(attackDir, point) {
-  return attackDir === 1
-    ? { x: point.y, y: config.COURT_LENGTH_FEET - point.x }
-    : { x: -point.y, y: point.x };
 }
 
 // The same place seen by the other team: the possession changes and the attacker's frame turns 180 degrees about the middle of the court.
@@ -128,17 +122,6 @@ export function getDetourPoint(a, b, body, triggerFeet, avoidFeet) {
     ny = -ny;
   }
   return keepInBounds({ x: nearest.x + nx * avoidFeet, y: nearest.y + ny * avoidFeet }, config.COURT_KEEP_IN_FEET);
-}
-
-// Bodies take space: a point closer than minFeet to the anchor is moved out to minFeet along the line from the anchor through it (from the anchor toward the rim
-// when it is on the anchor), so no two movers end on one spot.
-export function keepApart(point, anchor, minFeet) {
-  const distance = distanceBetween(point, anchor);
-  if (distance >= minFeet) {
-    return { x: point.x, y: point.y };
-  }
-  const away = distance === 0 ? directionToRim(anchor) : { x: (point.x - anchor.x) / distance, y: (point.y - anchor.y) / distance };
-  return { x: anchor.x + away.x * minFeet, y: anchor.y + away.y * minFeet };
 }
 
 // Rounds to FRAME_ROUND_FEET. Divides by a whole scale (not multiplies by 0.1) so 3.3 is stored as 3.3 and not 3.3000000000000003.

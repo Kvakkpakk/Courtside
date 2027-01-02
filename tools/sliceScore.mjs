@@ -1,5 +1,5 @@
-// The slice scorecard (26 Dec, Ola: archive slice 1, build slice 2 with the adjustments, then compare). Runs the same measurements on any tree that has js/match3/
-// (the live one, or an archived slice): node tools/sliceScore.mjs [--root archive/match3-slice1] [--possessions 2000]
+// The slice scorecard. Runs the same measurements on any tree that has js/match3/
+// node tools/sliceScore.mjs [--possessions 2000]
 // Measures only what the event log and the source show, so it works on both slices. Lower is better for every line except speed and the number of plays.
 import fs from "node:fs";
 import path from "node:path";

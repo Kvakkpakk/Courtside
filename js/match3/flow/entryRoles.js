@@ -1,6 +1,7 @@
 import { getRating } from "../core/ratings.js";
 import { getBestHandler } from "../core/handlerScore.js";
-import { getShotKindOfZone } from "../plays/shotOdds.js";
+import { getShotKindAt, getShotKindOfZone } from "../plays/shotOdds.js";
+import { getZoneTiles } from "../hex/zoneTiles.js";
 import { getThreatOfKind } from "../drive/matchupTable.js";
 import { getPassChances } from "../drive/passing.js";
 import { distanceBetween } from "../movers/geometry.js";
@@ -16,9 +17,20 @@ function clamp(value, low, high) {
   return Math.min(high, Math.max(low, value));
 }
 
-// The point of a zone id, or the half-court point.
+// The point of a zone id, or the half-court point. A zone is a cell that can hold tiles of two shot kinds (the top's centre sits on the three-point line, and the hex it snaps to may fall just inside
+// it), so the point is the tile of the zone nearest its centre that gives the zone's own kind of shot (a three for a three-point zone).
+const entryPoints = {};
 export function getEntryPoint(zoneId) {
-  return zoneId === "halfCourt" ? HALF_COURT_POINT : { x: zones[zoneId].x, y: zones[zoneId].y };
+  if (zoneId === "halfCourt") {
+    return HALF_COURT_POINT;
+  }
+  if (entryPoints[zoneId] === undefined) {
+    const centre = { x: zones[zoneId].x, y: zones[zoneId].y };
+    const kind = getShotKindOfZone(zoneId);
+    const tiles = getZoneTiles(zoneId).filter(function (tile) { return getShotKindAt(tile.point) === kind; });
+    entryPoints[zoneId] = tiles.length === 0 ? centre : tiles.reduce(function (best, tile) { return distanceBetween(tile.point, centre) < distanceBetween(best.point, centre) ? tile : best; }).point;
+  }
+  return entryPoints[zoneId];
 }
 
 // The bring-up man: the one the coach set if he is on the floor (setup.offense.bringUpId), else the best ball handler of the five.

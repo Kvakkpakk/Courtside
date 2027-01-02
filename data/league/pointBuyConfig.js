@@ -1,4 +1,4 @@
-// Point buy for a created player (Ola, 24 Dec). Stats and cards are paid from one pool of points.
+// Point buy for a created player. Stats and cards are paid from one pool of points.
 // The pool is what a random draw of that start and age costs on average (sampled, see js/league/pointBuy.js), times the factor of the talent. Sandbox: no pool, no limit.
 
 // Cost of one rating point, by band (the rating climbs from the floor): cheap to be decent, dear to be elite.

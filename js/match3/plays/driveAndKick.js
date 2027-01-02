@@ -1,14 +1,17 @@
 import { chooseOption, getOptionChances } from "../core/decide.js";
+import { getContester } from "./contester.js";
 import { getRating } from "../core/ratings.js";
 import { DRIVE_TARGETS } from "../../../data/match/driveConfig.js";
+import { getPostSession, isPostMoveZone } from "./postSession.js";
 import * as config from "../../../data/match3/driveAndKickConfig.js";
 import * as timeConfig from "../../../data/match3/timeConfig.js";
-import { distanceBetween, zoneOf } from "../movers/geometry.js";
-import { getShotOdds, getShotKindAt, SHOT_POINTS } from "./shotOdds.js";
-import { getPlayers } from "../drive/drivePlan.js";
+import { zoneOf } from "../movers/geometry.js";
+import { getShotOdds, getShotKindAt } from "./shotOdds.js";
+import { getShotWorth } from "./shotWorth.js";
+import { postMoves } from "../../../data/match/outcomeConfig.js";
+import { getPlayers, getDriveUnits } from "../drive/drivePlan.js";
 import { planExpectedDrive } from "../drive/helpChain.js";
-import { getContestedOpen } from "./double.js";
-import { getLiveScreen, getScreenRoom } from "./afterScreen.js";
+import { getLiveScreen } from "./afterScreen.js";
 import { resolveDrive } from "../drive/driveResolve.js";
 import { takeShot, finishShot } from "../drive/finish.js";
 import { followUp } from "./dribbleAction.js";
@@ -20,16 +23,18 @@ import { getDefendersNow } from "../movers/defendersNow.js";
 // value and the playing of a drive live in js/match3/drive/ (shared with the ball screen); this file is only the play: its options, its pick and the shot from where he stands.
 // Left out of the slice on purpose: blocks, fouls and free throws, passive cards, the leap term, the late-clock feet and the real rebound (a stub stands in).
 
-function getShootOption(context, caught = context.caught) {
-  const { handler, defender } = getPlayers(context);
+function getShootOption(context, caught = context.caught, move) {
+  const { handler } = getPlayers(context);
   const mover = context.floor.byId[handler.id];
   const kind = getShotKindAt(mover);
+  const { defender, open } = getContester(context, handler, kind, caught, move);
   const defenders = getDefendersNow(context);
-  const open = getContestedOpen(context, handler.id, distanceBetween(context.floor.byId[defender.id], mover) + getScreenRoom(context));
-  const chance = getShotOdds(handler, kind, { defenderDistance: open, defender, defenders, caught }, context.ratingContext);
+  const chance = getShotOdds(handler, kind, { defenderDistance: open, defender, defenders, caught, move, place: mover }, context.ratingContext);
   // What the shot is worth from his own strengths, with nobody on him; the contest is the situation part (core/decide.js).
-  const ownChance = getShotOdds(handler, kind, { defenderDistance: config.SHOOT_OWN_OPEN_FEET, defender, defenders: [], caught }, context.ratingContext);
-  return { id: "shoot", value: chance * SHOT_POINTS[kind], own: Math.max(chance, ownChance) * SHOT_POINTS[kind], cost: timeConfig.SHOT_UNITS, detail: { kind, chance, open } };
+  const ownChance = getShotOdds(handler, kind, { defenderDistance: config.SHOOT_OWN_OPEN_FEET, defender, defenders: [], caught, move }, context.ratingContext);
+  const value = getShotWorth(chance, handler, kind, { defenderDistance: open, defender, defenders, place: mover }, context);
+  const own = Math.max(value, getShotWorth(Math.max(chance, ownChance), handler, kind, { defenderDistance: config.SHOOT_OWN_OPEN_FEET, defender, defenders: [] }, context));
+  return { id: move === undefined ? "shoot" : "shoot:" + move, value, own, cost: timeConfig.SHOT_UNITS, detail: { kind, move, chance, open } };
 }
 
 // The screen just played, for a drive on its side (plays/afterScreen.js).
@@ -38,7 +43,7 @@ function getScreenOf(context, side) {
   return live !== undefined && live.key === side ? live.screen : undefined;
 }
 
-// What a cut-off drive is worth (Ola, 27 Dec 22:44): he picks up the ball and chooses between his shot (off the dribble, the defender on him) and his passes. The stop leaves both men
+// What a cut-off drive is worth: he picks up the ball and chooses between his shot (off the dribble, the defender on him) and his passes. The stop leaves both men
 // where they began, so the floor as it is now is the floor he picks from.
 // He does not pick the best of them: the value is what his pick gives on average (the same softmax as the real pick, core/decide.js getOptionChances).
 function getPickedUpValue(context) {
@@ -59,15 +64,22 @@ function getDriveOption(context, side) {
   // What the drive is worth if he gets past is the part he always sees; the defender stopping it is the situation (core/decide.js).
   const own = plan.stopped ? Math.max(value, planExpectedDrive(context, side, screen, true).value) : plan.value;
   return {
-    id: "drive:" + side, value, own, cost: Math.max(timeConfig.MIN_ACTION_UNITS, Math.round(plan.seconds)),
+    id: "drive:" + side, value, own, cost: getDriveUnits(plan),
     detail: { side, stopped: plan.stopped, separation: plan.separation, helper: plan.helperId, finish: plan.finish, kick: plan.kick },
   };
 }
 
+// The shots he has where he stands: one shot, or in the low-post session the two moves of the post shot to choose between (the hook and the fadeaway).
+function getShootOptions(context) {
+  const inSession = getPostSession(context) !== null && getShotKindAt(context.floor.byId[context.handlerId]) === "post";
+  return inSession ? Object.keys(postMoves).map(function (move) { return getShootOption(context, context.caught, move); }) : [getShootOption(context)];
+}
+
 function options(context) {
-  const list = [getShootOption(context)];
+  const list = getShootOptions(context);
   const targets = DRIVE_TARGETS[zoneOf(context.floor.byId[context.handlerId])];
-  if (targets === undefined) {
+  // From a block the steps are post moves: they are his only after he has entered the low post.
+  if (targets === undefined || (isPostMoveZone(context.floor.byId[context.handlerId]) && getPostSession(context) === null)) {
     return list;
   }
   for (const side of Object.keys(targets)) {
@@ -86,23 +98,25 @@ export function pickOption(context, list) {
 }
 
 function resolve(context, optionId, helpers) {
-  if (optionId !== "shoot") {
+  if (!optionId.startsWith("shoot")) {
     const side = optionId.split(":")[1];
     const driven = resolveDrive(context, side, helpers, getScreenOf(context, side));
-    if (driven.pickedUp !== true) {
+    if (driven.driveEvent === undefined) {
       return driven;
     }
-    // A drive that was cut off: the handler has picked up the ball (no more dribble: no drive, no isolation, no screen) and picks again from his shot and his passes.
-    context.pickedUp = true;
+    // The screen is behind him now, and the drive is over: he picks again at the tile from everything that zone allows (a shot, a drive on, a pass, a new screen).
+    // A drive that was cut off: he has picked up the ball (no more dribble: no drive, no isolation, no screen) and picks from his shot and his passes only.
+    context.liveScreen = undefined;
+    context.pickedUp = driven.pickedUp;
     return followUp(context, helpers, driven.driveEvent);
   }
-  const { handler, defender } = getPlayers(context);
-  const handlerMover = context.floor.byId[handler.id];
-  const kind = getShotKindAt(handlerMover);
-  const open = getContestedOpen(context, handler.id, distanceBetween(context.floor.byId[defender.id], handlerMover) + getScreenRoom(context));
+  const { handler } = getPlayers(context);
+  const kind = getShotKindAt(context.floor.byId[handler.id]);
+  const move = optionId === "shoot" ? undefined : optionId.split(":")[1];
+  const { defender, open } = getContester(context, handler, kind, context.caught, move);
   // A catch-and-shoot after a pass is the passer's assist (POS-31).
   const assistId = context.caught && context.assistId !== undefined ? context.assistId : null;
-  const shot = takeShot(context, handler.id, kind, open, defender, getDefendersNow(context), context.caught, assistId, helpers);
+  const shot = takeShot(context, handler.id, kind, open, defender, getDefendersNow(context), context.caught, assistId, helpers, move);
   return finishShot(context, helpers, shot);
 }
 

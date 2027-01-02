@@ -2,7 +2,7 @@ import { createName } from "./nameGenerator.js";
 import { randomBellAround } from "../shared/utils.js";
 import { COMMENTATOR_AGE, COMMENTATOR_OUTFIT_WEIGHTS, SUIT_COLORS, SHIRT_COLORS } from "../../data/player/coachLookConfig.js";
 
-// A commentator (Ola): a person with a name, a region, an age and a suit (one of the suit outfits, in a color), made when the game is made, like a coach.
+// A commentator: a person with a name, a region, an age and a suit (one of the suit outfits, in a color), made when the game is made, like a coach.
 // The face comes from his identity (getCoachLook in js/generation/look.js). The id comes from the same counter as the players' and coaches'.
 export function createCommentator(id) {
   const names = createName();

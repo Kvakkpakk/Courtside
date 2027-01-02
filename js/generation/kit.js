@@ -101,7 +101,7 @@ export function createKitsFromColors(identity, primary, secondary) {
   };
 }
 
-// The warm-up top the bench players wear (31 Dec, Ola): the team's colours swapped, the trim colour as the jersey and the jersey colour as the trim, without the pattern.
+// The warm-up top the bench players wear: the team's colours swapped, the trim colour as the jersey and the jersey colour as the trim, without the pattern.
 export function getWarmupKit(kit) {
   return { ...kit, jersey: kit.trim, trim: kit.jersey, pattern: "solid", numberColor: numberColorFor(kit.trim) };
 }

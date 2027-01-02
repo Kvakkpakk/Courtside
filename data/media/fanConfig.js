@@ -1,8 +1,8 @@
-// The fan pool (Ola, 24 Dec). The fans are a representation of the league's fans, not people: a number (the pool) and what share of them care about each thing (the values, 0 to 100).
+// The fan pool. The fans are a representation of the league's fans, not people: a number (the pool) and what share of them care about each thing (the values, 0 to 100).
 // "Ego 80" means about 80% of the pool follows individuals. The values are drawn per save, so one save's fans love hard fouls and another's love shooting efficiency.
 // The fans have no ids or faces. They give: how many fans a team or a player has, how many read a story, and so on how big a paper is.
 
-// The pool: the size of the league's fan base, drawn per save. Scaled like the ratings (Ola, 24 Dec): the hard maximum is 150 million (about what the biggest star has in followers),
+// The pool: the size of the league's fan base, drawn per save. Scaled like the ratings: the hard maximum is 150 million (about what the biggest star has in followers),
 // a save's start is drawn up to POOL_TYPICAL_TOP of it (high 80%), and growing past that takes something wild (see POOL_WILD_FIT): the biggest star, winning, the
 // kind of basketball the fans like, being liked, the headlines, all at once. Past the typical top the growth also thins out toward the maximum.
 export const POOL_MAX = 150000000;
@@ -49,7 +49,7 @@ export const FAME_EXPONENT = 60;
 export const HONOR_FAME = 0.12;
 // A player's followers never pass this share of the pool (above 1 = casual followers beyond the league's own fans). Reaching it takes an all-time star: ego value x EGO_FOLLOW x his share of the attention.
 export const FOLLOWER_MAX_SHARE = 1.5;
-// A star bigger than the league (Ola, 24 Dec): followers of at least MEGASTAR_SHARE of the pool, with at least MEGASTAR_HONORS honors. It takes a freak: the attention goes by value^FAME_EXPONENT,
+// A star bigger than the league: followers of at least MEGASTAR_SHARE of the pool, with at least MEGASTAR_HONORS honors. It takes a freak: the attention goes by value^FAME_EXPONENT,
 // so a player far above the rest, whom the fans care about (ego value), takes most of it. The league gets a story and he a moniker.
 export const MEGASTAR_SHARE = 0.6;
 export const MEGASTAR_HONORS = 3;
@@ -62,7 +62,7 @@ export const TOPIC_REACH = 0.45;
 export const LOYAL_REACH = 0.9;
 export const EGO_REACH = 1.6;
 
-// How many read one article (Ola, 24 Dec): a usual article is read by about 10 000, a hit by 100 000 and more, a flop by hundreds or a few thousand. The reach above sets how a
+// How many read one article: a usual article is read by about 10 000, a hit by 100 000 and more, a flop by hundreds or a few thousand. The reach above sets how a
 // story compares with a usual one (RELATIVE = its share of the pool divided by ARTICLE_REFERENCE, the share of a usual story); the readers are ARTICLE_TYPICAL x RELATIVE^ARTICLE_SPREAD,
 // scaled by the size of the pool against an average one. A big spread makes the hits and the flops. ISSUE_TYPICAL is the readers of a paper's whole front page in a usual issue.
 export const ARTICLE_TYPICAL = 10000;
@@ -80,7 +80,7 @@ export const SHARE_DRIFT = 0.08;
 // Readers of a whole issue: the paper's share of the pool x (ISSUE_BASE + the rest x how interesting the front page is, 0 to 1).
 export const ISSUE_BASE = 0.4;
 
-// ---- The pool moves with the season (Ola, 24 Dec) ---------------------------------------------------------------------------------------------------------------------
+// ---- The pool moves with the season ---------------------------------------------------------------------------------------------------------------------
 // At the end of each season the pool grows or shrinks by what the fans got against what they value: the papers (the topics of the front pages) and the league itself (how the
 // season played out). fit 0 to 1; the neutral fit changes nothing; SWING is the yearly change at the extreme (x the distance from neutral, clamped to MAX_CHANGE).
 export const FIT_NEUTRAL = 0.45;
@@ -102,7 +102,7 @@ export const TARGETS = {
 };
 export const CLOSE_MARGIN = 5;
 
-// ---- Fan counters, levels and jersey sales (Ola, 24 Dec) --------------------------------------------------------------------------------------------------------
+// ---- Fan counters, levels and jersey sales --------------------------------------------------------------------------------------------------------
 // A team's fans and a player's followers are counters that move every season (updateFanCounters in js/media/fans.js): teams by their finish and their reputation (js/league/reputation.js),
 // players towards what their fame says (with inertia). The level is a word for where the counter stands.
 // Team growth per season, by the final rank: rank 1 gets BEST, the last rank gets WORST, in between linear. A reputation label adds its fanGrowth (reputationConfig.js).

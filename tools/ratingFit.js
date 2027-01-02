@@ -1,4 +1,4 @@
-// Fits the rating system per position from simulated games. Run: node tools/ratingFit.js <samples.json ...> [--write]
+// Fits the rating system per position from simulated games. Run: node tools/ratingFit.js <samples.json...> [--write]
 // The samples come from tools/ratingSamples.js: two teams of random players, the starters' stats, and the margin of the game.
 // Model: margin = sum over the five starting slots (pg, sg, sf, pf, c) and the stats of weight[slot][stat] x (home rating - away rating), fitted with ridge regression.
 // The result is a weight for each stat in each position (negative weights are set to 0, each position's weights sum to 1), with an offset and a factor that put the value on the same scale as the average of a player's best stats.

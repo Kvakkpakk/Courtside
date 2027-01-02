@@ -27,10 +27,10 @@ export const playtypes = {
     label: "High post",
     abbreviation: "HPOST",
     type: "onBall",
-    stats: { passing: 0.25, passIQ: 0.2, midRange: 0.2, strength: 0.15, height: 0.1, ballHandling: 0.1 },
+    stats: { passing: 0.25, passIQ: 0.2, midRange: 0.2, postControl: 0.2, strength: 0.15 },
     zones: ["highPost", "elbowLeft", "elbowRight"],
   },
-  // The step-back (Ola, 26 Dec): a creator's move that steps straight back from the defender for separation. Run from the top, the wings, the elbows, and the high post; from an elbow or the high post only when nobody on his team stands in the zone behind him (BEHIND_ZONE in data/match3/stepbackConfig.js).
+  // The step-back: a creator's move that steps straight back from the defender for separation. Run from the top, the wings, the elbows, and the high post; from an elbow or the high post only when nobody on his team stands in the zone behind him (BEHIND_ZONE in data/match3/stepbackConfig.js).
   stepback: {
     label: "Step-back",
     abbreviation: "STEP",
@@ -87,7 +87,7 @@ export const playtypes = {
     type: "passive",
     stats: { threePoint: 0.5, midRange: 0.3, stamina: 0.2 },
   },
-  // The three cards added where the offence was thin (Ola, 24 Dec): the mid-range game, drawing fouls, and finishing lobs and cuts at the rim.
+  // The three cards added where the offence was thin: the mid-range game, drawing fouls, and finishing lobs and cuts at the rim.
   midrangeAssassin: {
     label: "Mid-range assassin",
     abbreviation: "MID",
@@ -105,6 +105,18 @@ export const playtypes = {
     abbreviation: "LOB",
     type: "passive",
     stats: { dunk: 0.5, vertical: 0.3, offBallIQ: 0.2 },
+  },
+  dimer: {
+    label: "Dimer",
+    abbreviation: "DIME",
+    type: "passive",
+    stats: { passing: 0.45, passIQ: 0.35, onBallIQ: 0.2 },
+  },
+  transitionPasser: {
+    label: "Transition passer",
+    abbreviation: "TPAS",
+    type: "passive",
+    stats: { passing: 0.4, passIQ: 0.25, speed: 0.2, ballHandling: 0.15 },
   },
   transitionRunner: {
     label: "Transition runner",

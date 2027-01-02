@@ -1,6 +1,7 @@
+import { UNITS_PER_SECOND } from "./timeConfig.js";
 // Energy and the coach's changes in units (first guesses, taken from data/match/staminaConfig.js and turned from possessions into units, one possession being about 14.4 units;
 // docs/planned/flow-plan.md "Stamina and the coach's energy changes"). The drains are on a scale of 0 to 100 energy. Tune with the minutes the stars play at recalibration.
-export const UNITS_PER_POSSESSION = 14.4;
+export const UNITS_PER_POSSESSION = 14.4 * UNITS_PER_SECOND;
 
 // A player's own stamina: factor 1 at the reference rating, more per point above it (drains slower and recovers faster), kept between the limits.
 export const STAMINA_REFERENCE_RATING = 60;
@@ -26,9 +27,9 @@ export const SHOT_DRAIN_BY_KIND = { three: 1.0, mid: 0.9, rim: 1.3, post: 1.3 };
 
 // The coach's changes: the stint a man must have played, the energy a bench man must have (as the coach sees it), the horizon he values the men over, the cost of a change in points
 // per possession, the points per strength point, what another position costs, the leverage scale and the rest of the stars in a decided game.
-export const MIN_STINT_UNITS = 175;
+export const MIN_STINT_UNITS = 175 * UNITS_PER_SECOND;
 export const SUB_IN_MIN_ENERGY = 70;
-export const SUB_HORIZON_UNITS = 375;
+export const SUB_HORIZON_UNITS = 375 * UNITS_PER_SECOND;
 export const SUB_COST_POINTS = 0.005;
 export const SUB_POINTS_PER_STRENGTH = 0.0016;
 export const SUB_POSITION_POINTS = 0.03;

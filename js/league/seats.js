@@ -1,4 +1,3 @@
-import { SEATS } from "../../data/league/seatConfig.js";
 
 // What the player's seat gives him a hand in (docs/planned/league.md, staff seats). A save carries seat = { kind, teamIds, playerId }.
 
@@ -23,6 +22,3 @@ export function getFocusPlayerIds(save) {
   return new Set();
 }
 
-export function getSeat(save) {
-  return SEATS.find(function (seat) { return save.seat !== undefined && seat.id === save.seat.kind; });
-}

@@ -7,6 +7,15 @@ import { createGameRecord } from "../court3/gameRecord.js";
 //   const playback = createPlayback(box, players, kits, { onTime(recordMs, record) });
 //   playback.setViewMode("auto" | "full" | "half")   // the player's setting (controls.courtView)
 //   playback.show(log, { from: "start" | "previousEnd" | "end", play: true, onEnd });
+// How hard a man pushes on the boards (strength times weight), by id: the stronger drives the weaker back in the picture's contact (court3/gameRecord.js). A man without them (an old save) is left out.
+function getPushes(list) {
+  const pushes = {};
+  for (const player of list) {
+    if (typeof player.strength === "number" && typeof player.weight === "number") { pushes[player.id] = player.strength * player.weight; }
+  }
+  return pushes;
+}
+
 export function createPlayback(box, players, kits, handlers, people) {
   const court = createSwitchCourt3(box, { players, kits, coaches: people.coaches, referees: people.referees, style: people.style });
   const state = { record: null, clock: null, previousEnd: 0, ended: null, speed: 1 };
@@ -25,7 +34,7 @@ export function createPlayback(box, players, kits, handlers, people) {
     if (state.clock !== null) {
       state.clock.pause();
     }
-    state.record = createGameRecord(log, { home: players.home.map(function (p) { return p.id; }), away: players.away.map(function (p) { return p.id; }) });
+    state.record = createGameRecord(log, { home: players.home.map(function (p) { return p.id; }), away: players.away.map(function (p) { return p.id; }) }, getPushes(players.home.concat(players.away)));
     court.setRecord(state.record);
     state.clock = createClock3({ court, record: state.record, onTime: report });
     state.clock.setSpeed(state.speed);
@@ -46,6 +55,7 @@ export function createPlayback(box, players, kits, handlers, people) {
     show,
     court,
     setViewMode: function (mode) { court.setMode(mode); },
+    setSpaceControl: function (on) { court.setSpace(on); },
     getClock: function () { return state.clock; },
     getRecord: function () { return state.record; },
     setSpeed: function (speed) { state.speed = speed; if (state.clock !== null) { state.clock.setSpeed(speed); } },

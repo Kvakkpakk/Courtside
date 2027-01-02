@@ -21,7 +21,6 @@ export const PROMPT_KIND_OF_ROLL = Object.freeze({
   [ROLL_NAMES.SCREENER_PICK]: "screener",
   [ROLL_NAMES.INBOUND_PICK]: "inbound",
   [ROLL_NAMES.DENY_PICK]: "deny",
-  [ROLL_NAMES.GAMBLE_CHOICE]: "gamble",
   [ROLL_NAMES.COVERAGE_ON_BALL]: "coverage",
   [ROLL_NAMES.COVERAGE_SCREENER]: "coverage",
   [ROLL_NAMES.HELP_DECISION]: "help",
@@ -65,7 +64,8 @@ function summarize(option) {
 // engine would make, the default of the prompt.
 export function askDoor(door, list, who, engineId) {
   const kind = getKindOf(who.rollName);
-  if (!isAsked(door, kind, who.actorId)) {
+  // A decision with one option is not a decision: nobody is asked, the engine's pick stands (what is left once the rules have taken every other option away).
+  if (!isAsked(door, kind, who.actorId) || list.length < 2) {
     return null;
   }
   const key = getDecisionKey(who);

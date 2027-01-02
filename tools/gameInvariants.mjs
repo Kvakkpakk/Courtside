@@ -5,7 +5,7 @@
 //   options.topSpeedOf(id): the man's top speed in feet per second (default 22 + slack), used for the record's speed.
 // Run `node tools/gameInvariants.mjs [games]` to scan seeded games and print every problem found.
 import { createGameRecord } from "../js/court3/gameRecord.js";
-import { COURT_MS_PER_UNIT } from "../data/match3/courtReaderConfig.js";
+import { COURT_MS_PER_SECOND } from "../data/match3/courtReaderConfig.js";
 
 const COURT_LENGTH = 94;
 const HALF_WIDTH = 25;
@@ -82,7 +82,7 @@ export function checkGameLog(game, options) {
   for (let k = 1; k < record.keys.length; k++) {
     const before = record.keys[k - 1];
     const after = record.keys[k];
-    const seconds = (after.ms - before.ms) / COURT_MS_PER_UNIT;
+    const seconds = (after.ms - before.ms) / COURT_MS_PER_SECOND;
     for (const p of after.frame.players) {
       const q = before.frame.players.find(function (x) { return x.id === p.id; });
       if (q === undefined) { continue; }

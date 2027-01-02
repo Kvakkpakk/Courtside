@@ -1,3 +1,4 @@
+// Rules (rule-inventory): SHP-01.
 import { zones, zoneIds } from "../../data/match/zones.js";
 import { NON_STARTING_ZONES, SHAPE_SIZE } from "../../data/match/setConfig.js";
 import { SHOT_TYPE_ORDER } from "../../data/match/diagramConfig.js";

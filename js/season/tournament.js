@@ -69,8 +69,3 @@ export function getCircuitPoints(place) {
   return Math.max(0, CIRCUIT_POINTS_TOP - (place - 1) * CIRCUIT_POINTS_STEP);
 }
 
-// True while a team is in the winners side of its group: the upper half of every split it has been through (place range starts at 1 until it loses).
-export function isInWinnersBracket(tournament, teamId) {
-  const group = tournament.groups.find(function (entry) { return entry.teams.includes(teamId); });
-  return group !== undefined && group.from === 1;
-}

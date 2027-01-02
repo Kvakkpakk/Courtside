@@ -2,7 +2,7 @@ import { toFixed, roundFeet } from "../movers/geometry.js";
 import { getSecond, getPeriod } from "../core/clock.js";
 
 // Rules (rule-inventory): POS-46.
-// The one writer of events and frames (decided 25 Dec): every record leaves the engine through here, in the fixed court frame, rounded. The envelope is
+// The one writer of events and frames: every record leaves the engine through here, in the fixed court frame, rounded. The envelope is
 // { id, type, second, period, possession, team, actor, frameId }; fields in DRAWING_KEYS are left out of the outcome hash, so a change that only adds
 // drawing or reasoning data cannot move it.
 export const DRAWING_KEYS = ["frameId", "fromFrameId", "setPlayFrameId", "moves", "ball", "decision", "because"];

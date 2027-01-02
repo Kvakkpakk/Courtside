@@ -1,4 +1,4 @@
-// Trades between teams (Ola's design, docs/planned/league.md, Draft and trades): the AI accepts when value in is at least value out, and teams value the same player
+// Trades between teams (docs/planned/league.md, Draft and trades): the AI accepts when value in is at least value out, and teams value the same player
 // differently by what they are looking for (contender, rebuilding or in between). First guesses to tune later.
 
 // A team's mode: the share of the league (by circuit points last season) that is contending, and below which it is rebuilding; the age lean of its start dials pushes it too.

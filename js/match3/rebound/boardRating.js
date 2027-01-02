@@ -1,7 +1,7 @@
 import { getRating } from "../core/ratings.js";
 import { getDefenseEffect } from "../core/defenseCards.js";
 import { getStatValue } from "../../generation/size.js";
-import { distanceBetween, distanceToRim } from "../movers/geometry.js";
+import { distanceToRim } from "../movers/geometry.js";
 import * as config from "../../../data/match/outcomeConfig.js";
 import * as weightConfig from "../../../data/match/weightConfig.js";
 
@@ -61,9 +61,10 @@ export function getBoardProfile(player, offensive, ratingContext) {
   };
 }
 
-// How close he is to the ball when it comes down, 0 (far) to 1 (under it): inside his close radius he has it, beyond it his quickness decides how far a step gets him, then his speed.
-export function getCloseness(profile, point, landing) {
-  const beyond = Math.max(0, distanceBetween(point, landing) - profile.radius);
+// How close he is to where the ball comes down, 0 (far) to 1 (on it): the ball comes down on the ring round the rim that the kind of shot gives (no landing spot, the ball
+// lands where one of the men is), so his distance is how far he stands from that ring. Inside his close radius he has it, beyond it his quickness decides how far a step gets him, then his speed.
+export function getCloseness(profile, point, ringFeet) {
+  const beyond = Math.max(0, Math.abs(distanceToRim(point) - ringFeet) - profile.radius);
   const inStep = Math.min(beyond, config.REBOUND_STEP_ZONE_FEET);
   const far = Math.max(0, beyond - config.REBOUND_STEP_ZONE_FEET);
   return Math.exp(-inStep / profile.stepDecay - far / profile.farDecay);

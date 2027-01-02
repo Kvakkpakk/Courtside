@@ -3,7 +3,7 @@ import { POSTER } from "../../data/league/posterConfig.js";
 import { CIRCUIT_POINTS_TOP, CIRCUIT_POINTS_STEP, CUP_TEAMS } from "../../data/league/seasonConfig.js";
 import { figure, getTeam, getBestPlayer, banner, plaque, sceneryRandom } from "./posterKit.js";
 
-// The poster of The Last Light, tournament 4, "Eight Will Enter" (Ola, 24 Dec; docs/planned/cutscenes.md): dusk on a castle on a mountain top. The teams that have secured a place in the Cup are at the gate
+// The poster of The Last Light, tournament 4, "Eight Will Enter": dusk on a castle on a mountain top. The teams that have secured a place in the Cup are at the gate
 // at the top, the teams still competing for a spot are further down the mountain, each by its best player, and the teams that can no longer get in watch from the foot of the mountain.
 // Returns an svg string drawn from the real save.
 

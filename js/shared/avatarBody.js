@@ -1,6 +1,6 @@
 import { OUTLINE, stroke, limbOutline } from "./avatarParts.js";
 
-// The body parts of the avatar (Ola's design): jersey patterns, jersey cuts, builds, arm gear and the towel. A kit is
+// The body parts of the avatar: jersey patterns, jersey cuts, builds, arm gear and the towel. A kit is
 // { jersey, shorts, trim, pattern, numberColor } and belongs to a team (js/generation/kit.js). Same rules as avatarParts.js: one registry per kind.
 
 let bodyCount = 0;

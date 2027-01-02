@@ -2,20 +2,13 @@ import { getProfile } from "../core/playerProfile.js";
 import { getRating } from "../core/ratings.js";
 import { getOptionChances, chooseOption } from "../core/decide.js";
 import { ROLL_NAMES } from "../core/rollNames.js";
-import { getStealChance } from "../drive/gamble.js";
 import { getStatValue } from "../../generation/size.js";
 import { getThreatOfKind } from "../drive/matchupTable.js";
 import { getShotKindAt } from "../plays/shotOdds.js";
-import { MIN_RATING, MAX_RATING } from "../../../data/player/playerConfig.js";
 import * as config from "../../../data/match3/coverageConfig.js";
 
-// The coverage of a ball screen (docs/planned/basketball-logic.md section 4): the on-ball defender goes over or switches, the screener's defender drops, hedges or switches. Each picks
-// his own option through the one decision rule (core/decide.js) with his defensive IQ; a switch happens only when both pick it (Ola, 27 Dec). If only the screener's defender picked
-// it he drops; if only the on-ball defender picked it he goes over. The handler does not know the picks, only how likely each coverage is (getCoverageChances).
-
-function normalize(rating) {
-  return Math.min(1, Math.max(0, (rating - MIN_RATING) / (MAX_RATING - MIN_RATING)));
-}
+// The coverage of a ball screen (docs/planned/basketball-logic.md section 4): the on-ball defender alone picks over, under or switch, through the one decision rule (core/decide.js) with
+// his defensive IQ. The screener's defender goes with his man (he is not a choice). The handler does not know the pick, only how likely each is (getCoverageChances).
 
 // A defender's rating at an option: the weighted mix of its stats.
 export function getFit(player, optionId, rc) {
@@ -29,14 +22,15 @@ export function getFit(player, optionId, rc) {
   return total;
 }
 
-// The same as 0 to 1 (the hedge's strength).
-export function getFitShare(player, optionId, rc) {
-  return normalize(getFit(player, optionId, rc));
+// What the switch is worth to the defence: the offence's threat with the old pairings less with the new ones, less the swap gap. The handler's threat is the shot of his zone, the screener's a mix of the
+// rim (the roll) and the kind of the zone he would pop to (a three). `clockShare` (1 when the clock is not in it): what the swap costs the defence, the mismatch it makes and the gap while they change
+// men, counts only as far as the offence has the time to use it (the share of the shot clock that is left).
+// The share of the shot clock that is left (1 when there is no clock in the context).
+function getClockShare(clock) {
+  return clock === undefined ? 1 : Math.max(0, Math.min(1, clock.shotClock / clock.rules.shotClockUnits));
 }
 
-// What the switch is worth to the defence: the offence's threat with the old pairings less with the new ones, less the swap gap. The handler's threat is the shot of his zone, the screener's a mix of the
-// rim (the roll) and the kind of the zone he would pop to (a three).
-function getSwitchValue(context, screen) {
+function getSwitchValue(context, screen, clockShare = 1) {
   const rc = context.ratingContext;
   const handler = context.offense.byId[context.handlerId];
   const screener = context.offense.byId[screen.screenerId];
@@ -48,7 +42,8 @@ function getSwitchValue(context, screen) {
   };
   const before = getThreatOfKind(handler, onBall, handlerKind, rc) + screenerThreat(screenerDefender);
   const after = getThreatOfKind(handler, screenerDefender, handlerKind, rc) + screenerThreat(onBall);
-  return (before - after) * config.SWITCH_THREAT_WEIGHT - config.SWITCH_GAP_COST;
+  const net = (before - after) * config.SWITCH_THREAT_WEIGHT;
+  return (net < 0 ? net * clockShare : net) - config.SWITCH_GAP_COST * clockShare;
 }
 
 function getNudge(context, optionId) {
@@ -56,7 +51,7 @@ function getNudge(context, optionId) {
   if (scheme === undefined) {
     return 0;
   }
-  return config.SCHEME_COVERAGE[scheme] === optionId || (optionId === "under" && config.SCHEME_UNDER.includes(scheme)) ? config.SCHEME_NUDGE : 0;
+  return config.SCHEME_COVERAGE[scheme] === optionId ? config.SCHEME_NUDGE : 0;
 }
 
 // What going under concedes: the handler's three-point shot against this defender (above the reference), in points.
@@ -69,16 +64,16 @@ function getValueOf(context, defender, optionId) {
   return (getFit(defender, optionId, context.ratingContext) - config.COVERAGE_REFERENCE_RATING) * config.COVERAGE_POINTS_PER_RATING + getNudge(context, optionId);
 }
 
-// The two defenders' option lists (the same values the picks roll on).
-function getLists(context, screen) {
+// The on-ball defender's options (the same values the pick rolls on).
+function getOptions(context, screen) {
   const onBall = context.defense.byId[context.matchup[context.handlerId]];
-  const screenerDefender = context.defense.byId[context.matchup[screen.screenerId]];
-  const switchValue = getSwitchValue(context, screen);
   return {
     onBall,
-    screenerDefender,
-    onBallList: [{ id: "over", value: getValueOf(context, onBall, "over") }, { id: "under", value: getValueOf(context, onBall, "under") - getUnderCost(context, onBall) }, { id: "ice", value: getValueOf(context, onBall, "ice") - config.ICE_COST_POINTS }, { id: "switch", value: switchValue + getNudge(context, "switch") }],
-    screenerList: [{ id: "drop", value: getValueOf(context, screenerDefender, "drop") }, { id: "hedge", value: getValueOf(context, screenerDefender, "hedge") }, { id: "blitz", value: getValueOf(context, screenerDefender, "blitz") - config.BLITZ_COST_POINTS }, { id: "switch", value: switchValue + getNudge(context, "switch") }],
+    list: [
+      { id: "over", value: getValueOf(context, onBall, "over") },
+      { id: "under", value: getValueOf(context, onBall, "under") - getUnderCost(context, onBall) },
+      { id: "switch", value: getSwitchValue(context, screen, getClockShare(context.clock)) + getNudge(context, "switch") },
+    ],
   };
 }
 
@@ -86,77 +81,45 @@ function getIq(context, defender) {
   return getRating(defender, "defensiveIQ", context.ratingContext);
 }
 
-// How likely each coverage is: [{ id: "drop" | "hedge" | "switch", chance }], those under COVERAGE_MIN_CHANCE left out and the rest renormalised.
+// How likely each coverage is: [{ id: "over" | "under" | "switch", chance }], those under COVERAGE_MIN_CHANCE left out and the rest renormalised.
 export function getCoverageChances(context, screen) {
-  const { onBall, screenerDefender, onBallList, screenerList } = getLists(context, screen);
-  const onBallChances = getOptionChances(onBallList, getIq(context, onBall));
-  const screenerChances = getOptionChances(screenerList, getIq(context, screenerDefender));
-  const [over, under, ice, onBallSwitch] = onBallChances;
-  const [drop, hedge, blitz, screenerSwitch] = screenerChances;
-  // The coverage follows from the two picks (chooseCoverage): a switch needs both; a blitz is the screener's alone; an under comes from the on-ball defender (the screener's man drops); else the screener's pick.
-  const all = [
-    { id: "drop", chance: drop * (1 - under - ice) + screenerSwitch * over },
-    { id: "hedge", chance: hedge * (1 - under - ice) },
-    { id: "blitz", chance: blitz },
-    { id: "under", chance: under * (1 - blitz) },
-    { id: "ice", chance: ice * (1 - blitz) },
-    { id: "switch", chance: onBallSwitch * screenerSwitch },
-  ];
-  const kept = all.filter(function (entry) { return entry.chance >= config.COVERAGE_MIN_CHANCE; });
+  const { onBall, list } = getOptions(context, screen);
+  const chances = getOptionChances(list, getIq(context, onBall), config.COVERAGE_PICK_TEMPERATURE);
+  const kept = list.map(function (option, index) { return { id: option.id, chance: chances[index] }; }).filter(function (entry) { return entry.chance >= config.COVERAGE_MIN_CHANCE; });
   const total = kept.reduce(function (sum, entry) { return sum + entry.chance; }, 0);
   return kept.map(function (entry) { return { id: entry.id, chance: entry.chance / total }; });
 }
 
-// The coverage the two picks make: a switch needs both; a blitz is the screener's alone; an under comes from the on-ball defender (the screener's man drops); else the screener's pick.
-export function getCoverageOf(onBallPick, screenerPick) {
-  if (screenerPick === "switch" && onBallPick === "switch") {
-    return "switch";
-  }
-  if (screenerPick === "blitz") {
-    return "blitz";
-  }
-  if (onBallPick === "under" || onBallPick === "ice") {
-    return onBallPick;
-  }
-  return screenerPick === "switch" ? "drop" : screenerPick;
-}
-
-// The picks of this screen, rolled: each defender picks his own, and the coverage follows from the two. Returns { coverage, onBallPick, screenerPick }.
+// The pick of this screen, rolled: the on-ball defender alone. Returns { coverage } ("over", "under" or "switch").
 export function chooseCoverage(context, screen) {
-  const { onBall, screenerDefender, onBallList, screenerList } = getLists(context, screen);
+  const { onBall, list } = getOptions(context, screen);
   context.step += 1;
-  const onBallPick = chooseOption(onBallList, { seed: context.seed, door: context.door, possession: context.possession, actorId: onBall.id, step: context.step, iq: getIq(context, onBall), rollName: ROLL_NAMES.COVERAGE_ON_BALL }).id;
-  context.step += 1;
-  const screenerPick = chooseOption(screenerList, { seed: context.seed, door: context.door, possession: context.possession, actorId: screenerDefender.id, step: context.step, iq: getIq(context, screenerDefender), rollName: ROLL_NAMES.COVERAGE_SCREENER }).id;
-  const coverage = getCoverageOf(onBallPick, screenerPick);
-  return { coverage, onBallPick, screenerPick };
+  const coverage = chooseOption(list, { seed: context.seed, door: context.door, possession: context.possession, actorId: onBall.id, step: context.step, iq: getIq(context, onBall), rollName: ROLL_NAMES.COVERAGE_ON_BALL, temperature: config.COVERAGE_PICK_TEMPERATURE }).id;
+  return { coverage };
 }
 
-// The switch on a handoff (27 Dec): after the exchange the receiver's defender and the giver's defender each pick to stay or to switch men, by the value of the swap (the same value as on a
-// ball screen), with the defensive IQ of each; the switch happens only when both pick it, as on a screen. `context.handlerId` is the receiver. Returns true when they switched (the men are
-// swapped for the rest of the possession: makeSwitch).
-export function runHandoffSwitch(context, giverId) {
-  const receiverId = context.handlerId;
-  const list = [{ id: "stay", value: 0 }, { id: "switch", value: getSwitchValue(context, { screenerId: giverId }) + getNudge(context, "switch") }];
-  const picks = [[context.matchup[receiverId], ROLL_NAMES.COVERAGE_ON_BALL], [context.matchup[giverId], ROLL_NAMES.COVERAGE_SCREENER]].map(function ([defenderId, rollName]) {
-    context.step += 1;
-    const defender = context.defense.byId[defenderId];
-    return chooseOption(list, { seed: context.seed, door: context.door, possession: context.possession, actorId: defenderId, step: context.step, iq: getIq(context, defender), rollName }).id;
-  });
-  if (picks[0] !== "switch" || picks[1] !== "switch") {
-    return false;
-  }
-  makeSwitch(context, giverId);
-  return true;
-}
-
-// The switch on an off-ball screen (27 Dec): the same pick as on a handoff, for the man who came off the screen and the screener, by the value of the swap with the mover's zone and his
-// shot there. Returns true when they switched.
-export function runOffBallSwitch(context, moverId, screenerId) {
+// The switch on an off-ball screen is the choice of one man: the defender of the man who comes off the screen picks to stay with him (over or under the screen) or to switch, by the value of the swap
+// (as on a handoff, with the mover's place and his shot there; the mismatch and the swap cost count by the shot clock that is left: a late switch is cheap) and his defensive IQ. The screener's defender goes along. Returns true when he switches.
+export function decideOffBallSwitch(context, moverId, screenerId, clock) {
+  const clockShare = getClockShare(clock);
+  const defenderId = context.matchup[moverId];
   const real = context.handlerId;
   context.handlerId = moverId;
   try {
-    return runHandoffSwitch(context, screenerId);
+    const list = [{ id: "stay", value: 0 }, { id: "switch", value: getSwitchValue(context, { screenerId }, clockShare) + getNudge(context, "switch") }];
+    context.step += 1;
+    return chooseOption(list, { seed: context.seed, door: context.door, possession: context.possession, actorId: defenderId, step: context.step, iq: getIq(context, context.defense.byId[defenderId]), rollName: ROLL_NAMES.COVERAGE_ON_BALL, temperature: config.COVERAGE_PICK_TEMPERATURE }).id === "switch";
+  } finally {
+    context.handlerId = real;
+  }
+}
+
+// The two defenders change men for the rest of the possession (after the off-ball screen).
+export function makeOffBallSwitch(context, moverId, screenerId) {
+  const real = context.handlerId;
+  context.handlerId = moverId;
+  try {
+    makeSwitch(context, screenerId);
   } finally {
     context.handlerId = real;
   }
@@ -167,38 +130,16 @@ function getSwitchedContext(context, screen) {
   return { ...context, matchup: { ...context.matchup, [context.handlerId]: context.matchup[screen.screenerId], [screen.screenerId]: context.matchup[context.handlerId] } };
 }
 
-// The screen and the context as the coverage makes them: a drop is the screen as it is; a hedge takes feet off the gap (the handler gets less room) and delays the screener's defender back
-// to the roller; a switch has no gap and no detour round the screener (`switched`: drive/drivePlan.js) and the men swapped.
-// The chance the trap takes the ball.
-export function getBlitzStealChance(context, screen) {
-  return getStealChance(context.defense.byId[context.matchup[screen.screenerId]], "ball", config.BLITZ_GAP_FEET, context.ratingContext) * config.BLITZ_STEAL_SCALE;
-}
-
-export function getUnderFeet(context, screen) {
-  const onBall = context.defense.byId[context.matchup[context.handlerId]];
-  return config.UNDER_EXTRA_FEET * (1 - getFitShare(onBall, "under", context.ratingContext));
-}
-
+// The screen and the context as the coverage makes them: over is the screen as it is; an under has no detour round the screener (`under`) and no gap; a switch has no gap and no detour
+// (`switched`: drive/drivePlan.js) and the men swapped.
 export function applyCoverage(context, screen, coverage) {
-  if (coverage === "hedge") {
-    const share = getFitShare(context.defense.byId[context.matchup[screen.screenerId]], "hedge", context.ratingContext);
-    return { context, screen: { ...screen, coverage, gapFeet: Math.max(0, screen.gapFeet - config.HEDGE_SAVE_FEET * share), followDelay: config.HEDGE_RECOVER_SECONDS * (1 - share) } };
-  }
-  if (coverage === "blitz") {
-    const share = getFitShare(context.defense.byId[context.matchup[screen.screenerId]], "blitz", context.ratingContext);
-    return { context, screen: { ...screen, coverage, gapFeet: Math.max(0, screen.gapFeet - config.BLITZ_SAVE_FEET * share), followDelay: config.BLITZ_RECOVER_SECONDS * (1 - 0.5 * share) } };
-  }
-  if (coverage === "ice") {
-    const share = getFitShare(context.defense.byId[context.matchup[context.handlerId]], "ice", context.ratingContext);
-    return { context, screen: { ...screen, coverage, ice: true, gapFeet: -config.ICE_HEAD_START_FEET * share } };
-  }
   if (coverage === "under") {
-    return { context, screen: { ...screen, coverage, under: true, gapFeet: 0 } };
+    return { context, screen: { ...screen, coverage, under: true, delaySeconds: 0 } };
   }
   if (coverage === "switch") {
-    return { context: getSwitchedContext(context, screen), screen: { ...screen, coverage, gapFeet: 0, switched: true } };
+    return { context: getSwitchedContext(context, screen), screen: { ...screen, coverage, delaySeconds: 0, switched: true } };
   }
-  return { context, screen: { ...screen, coverage: "drop" } };
+  return { context, screen: { ...screen, coverage: "over" } };
 }
 
 // A switch made for real: the matchup and the defenders' assignments swap for the rest of the possession.

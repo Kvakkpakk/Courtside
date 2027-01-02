@@ -40,7 +40,7 @@ function createShapeCard(shape) {
   return card;
 }
 
-// The shapes in pages that fill the window (no scrolling, Ola): PageUp and PageDown; the family buttons filter, as before.
+// The shapes in pages that fill the window (no scrolling): PageUp and PageDown; the family buttons filter, as before.
 function drawFamilies() {
   families.replaceChildren();
   const shapes = [];

@@ -1,6 +1,6 @@
 import { zoneWord } from "./lineTable.js";
 
-// The sentence for each cause (data/match3/causes.js) in the play by play: who did well or who slipped, as a coach wants to read it (Ola, 29 Dec). `text.name(id)` gives a short name.
+// The sentence for each cause (data/match3/causes.js) in the play by play: who did well or who slipped, as a coach wants to read it. `text.name(id)` gives a short name.
 // One row per cause; tools/logTableCheck.mjs fails when a cause has no row or a row has no cause.
 export const CAUSE_WORDS = {
   pace: function (because, text) {

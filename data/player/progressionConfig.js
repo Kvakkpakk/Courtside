@@ -1,4 +1,4 @@
-// How players develop through official games (Ola's design, docs/planned/players.md, Progression and Mentors).
+// How players develop through official games (docs/planned/players.md, Progression and Mentors).
 // Every stat has a bar. A match fills the bars of the stats the player used (units), in proportion to how much he used them,
 // and at a Progression Break every full bar pays out a roll: a share of the distance from the stat to its ceiling.
 // All numbers are first guesses to tune later.

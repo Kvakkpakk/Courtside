@@ -26,7 +26,7 @@ export const READ_ERROR_MAX = 0.45;
 // as square or as shaded to the other side.
 export const OFFSET_SQUARE_FEET = 1.5;
 
-// The likelihood of success of an option, shown as one of five words (Ola: a word set per kind of option, never a number). The chance of
+// The likelihood of success of an option, shown as one of five words (a word set per kind of option, never a number). The chance of
 // success is the shot going in, the pass being completed, the drive beating the defender and the gamble getting the ball. A chance is
 // in the first band whose limit it is below (limits has four numbers, labels five words, from least to most likely). The reader
 // misjudges it like the openness: with the chance of his misread (see READ_ERROR_*) he reads the band next to the true one.
@@ -37,7 +37,3 @@ export const LIKELIHOOD_BANDS = {
   gamble: { labels: ["Long shot", "Unlikely", "Fair shot", "Good chance", "Likely pick"], limits: [0.06, 0.1, 0.13, 0.15] },
 };
 
-// Measured on 400 possessions: a missed on-ball gamble costs 0.19 to 0.42 points (half of them 0.25 to 0.3), a missed lane gamble almost always
-// the minimum (LANE_MIN_COST_POINTS, 0.2), so it reads as a small risk.
-// How bad a missed gamble is, in points (the offset or the openness it gives the offense, see GAMBLE in gambleConfig.js), as a word.
-export const RISK_BANDS = { labels: ["Small risk", "Risky", "Big risk"], limits: [0.22, 0.3] };

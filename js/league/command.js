@@ -5,14 +5,13 @@ import { getCoachLikes } from "./seasonMode.js";
 import * as personalityConfig from "../../data/league/personalityConfig.js";
 import { getPlayerValue } from "./value.js";
 import { createName } from "../generation/nameGenerator.js";
-import { createCoach } from "../generation/coachGenerator.js";
 import { clamp } from "../shared/utils.js";
 import { createSeededRandom, hashText } from "../shared/seeded.js";
 import { nextId } from "./ids.js";
 
 export { nextId };
 
-// The chain of command (Ola, 24 Dec; docs/planned/league.md): owner → GM → coach → players. Every level is in charge of the one below.
+// The chain of command: owner → GM → coach → players. Every level is in charge of the one below.
 // Everyone has the same traits (personality.js), a morale (0 to 100), and a relationship to everyone else (-100 to 100, made when it first changes).
 // An owner can direct his GM (the trade block and the wanted block); an order against the GM's own level costs the GM morale and the relationship, unless he is
 // persuaded to carry it out anyway or the owner backs down. Promises can be made by anyone to anyone and are kept or broken by loyalty.
@@ -591,7 +590,7 @@ export function runSeasonRelations(save) {
   return applyHumanSeat(save, changes);
 }
 
-// The seat of the player (Ola, 24 Dec): a coach or GM seat is not hired away or resigned by the AI, and can be fired unless the game turns that off (save.canBeFired === false).
+// The seat of the player: a coach or GM seat is not hired away or resigned by the AI, and can be fired unless the game turns that off (save.canBeFired === false).
 // A firing that stands is marked human: the market (runStaffMarket) sends him to look for a job.
 function applyHumanSeat(save, changes) {
   const seat = save.seat;
@@ -611,43 +610,7 @@ function applyHumanSeat(save, changes) {
   });
 }
 
-// Carries out the firings and resignations of runSeasonRelations. A coach who leaves stays in the league without a team (the pool for hiring); the team takes the
-// best unemployed coach by reputation, or a new one. A GM is replaced by a new person. Returns what was done: [{ teamId, verb, role, leftId, cameId }].
-export function applyStaffChanges(save, changes) {
-  const done = [];
-  const handled = new Set();
-  for (const change of changes) {
-    const leaving = change.verb === "fires" ? change.other : change.who;
-    if (handled.has(leaving)) {
-      continue;
-    }
-    handled.add(leaving);
-    const team = save.teams.find(function (entry) { return entry.id === change.teamId; });
-    if (change.role === "coach") {
-      const old = save.coaches.find(function (entry) { return entry.id === leaving; });
-      old.teamId = null;
-      const pool = save.coaches.filter(function (entry) { return entry.teamId === null && entry.id !== old.id; }).map(function (entry) { return { coach: entry, fit: getHiringFit(save, team, entry) }; }).sort(function (a, b) { return b.fit - a.fit; });
-      let next = pool.length > 0 ? pool[0].coach : undefined;
-      if (next === undefined) {
-        next = createCoach(nextId(save), team.id);
-        save.coaches.push(next);
-      }
-      next.teamId = team.id;
-      team.coachId = next.id;
-      done.push({ teamId: team.id, verb: change.verb, role: "coach", leftId: old.id, cameId: next.id, year: save.year });
-    } else {
-      const old = save.staff.find(function (entry) { return entry.id === leaving; });
-      const names = createName();
-      const next = { id: nextId(save), role: "gm", teamId: team.id, firstName: names.firstName, lastName: names.lastName, region: names.region, age: 38 + Math.floor(Math.random() * 28), morale: 55 };
-      save.staff.splice(save.staff.indexOf(old), 1, next);
-      done.push({ teamId: team.id, verb: change.verb, role: "gm", leftId: old.id, cameId: next.id, year: save.year, leftName: getFullNameOf(old) });
-    }
-  }
-  save.staffChanges = (save.staffChanges || []).concat(done);
-  return done;
-}
-
-// How well a coach fits a team in the eyes of its GM (Ola, 24 Dec): not the best reputation, but the best fit. Four parts, each 0 to 1, with weights in commandConfig.HIRING:
+// How well a coach fits a team in the eyes of its GM: not the best reputation, but the best fit. Four parts, each 0 to 1, with weights in commandConfig.HIRING:
 // the team's type (the coach ranks the team's season tag among his likes), the owner's wishes (his traits against the coach's, weighted by the owner-GM relationship),
 // the GM's own wishes for this kind of team (his traits against the coach's stats), and the GM's own relationship to the coach (relation and loyalty bar, minus grudge).
 export function getHiringFit(save, team, coach) {
@@ -669,10 +632,6 @@ export function getHiringFit(save, team, coach) {
   const knows = clamp((getRelation(save, chain.gm.id, coach.id) + 100) / 200 + bond.loyalty / 200 - bond.grudge / 200, 0, 1);
   const w = config.HIRING;
   return w.type * typeFit + w.owner * ownerWants * (0.5 + ownerWeight) / 1.5 + w.gm * clamp(gmWants, 0, 1) + w.relationship * knows;
-}
-
-function getFullNameOf(person) {
-  return person.firstName + " " + person.lastName;
 }
 
 // The relationships a new league starts with (data/league/commandConfig.js BASELINE): owner-GM, owner-coach, GM-coach, coach-player and the teammates of every team.
@@ -710,7 +669,7 @@ export function createBaselineRelations(save) {
     put(chain.gm, "gm", chain.coach, "coach", base.gmCoach);
     const roster = save.playerDatabase.filter(function (player) { return player.teamId === team.id; }).sort(function (a, b) { return getPlayerValue(b) - getPlayerValue(a); });
     roster.forEach(function (player, index) {
-      // A player who lives for minutes feels his place on the roster strongly, one who does not hardly at all (Ola, 24 Dec).
+      // A player who lives for minutes feels his place on the roster strongly, one who does not hardly at all.
       put(chain.coach, "coach", player, "player", base.coachPlayer, (0.5 - index / Math.max(1, roster.length - 1)) * 2 * base.coachPlayer.rankSwing * getCareScale(save, player, "player", "playingTime"));
     });
     for (let i = 0; i < roster.length; i++) {

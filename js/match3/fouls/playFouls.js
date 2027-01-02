@@ -11,10 +11,10 @@ import { setBoardFoul } from "../rebound/boardFoulHook.js";
 import { writeDefensiveFoul, endAfterThrows, sendOffIfOut, getTechnicalThrows } from "./shootingFoul.js";
 import { runFreeThrows } from "./freeThrows.js";
 
-// The fouls that are not shooting fouls (docs/planned/flow-plan.md "Gambles and the fouls they cause"; POS-33, POS-38, built/match.md 203): a reach-in or a hold after a missed gamble,
+// The fouls that are not shooting fouls (POS-33, POS-38, built/match.md 203): a hand-check or reach-in on a dribbling action,
 // a foul on the boards by either side, a charge on a stopped drive. The chance is the spot's times the fouler's contact scale for the cause; the crew may miss it.
 
-// Rolls the foul at a spot ("reach", "lane", "charge", "boardsDefense", "boardsOffense") by `fouler` (a player). `cause` is the name the contact scale and the crew read ("reach", "lane",
+// Rolls the foul at a spot ("handCheck", "charge", "boardsDefense", "boardsOffense", ...) by `fouler` (a player). `cause` is the name the contact scale and the crew read ("reach",
 // "charge", "boards"). Returns null (no foul), { missed: true } or { level, trueLevel } (an offensive foul is always level 0).
 export function rollSpotFoul(context, fouler, spot, cause, offensive) {
   context.step += 1;
@@ -73,21 +73,21 @@ export function runChargeFoul(context, helpers, handler, defender) {
   return foul === null ? null : settleOffensiveFoul(context, helpers, { fouler: handler.id, victim: defender.id, cause: "charge" }, foul);
 }
 
-// A dribbling action: the defender on the ball may hand-check or reach in (30 Dec, Ola: B). It is the "reach" cause (his contact scale, the crew, the log line). Returns the end of the possession
+// A dribbling action: the defender on the ball may hand-check or reach in. It is the "reach" cause (his contact scale, the crew, the log line). Returns the end of the possession
 // (a foul stop or throws) or null (no foul, or the crew did not call it).
 export function runHandCheckFoul(context, helpers, defender, victimId) {
   const foul = rollSpotFoul(context, defender, "handCheck", "reach", false);
   return foul === null ? null : settleDefensiveFoul(context, helpers, { fouler: defender.id, victim: victimId, cause: "reach" }, foul);
 }
 
-// A man cuts or comes off a screen: the defender chasing him may hold or bump him (30 Dec, Ola: B). The "hold" cause (his contact scale, the crew, the log line). Returns the end of the
+// A man cuts or comes off a screen: the defender chasing him may hold or bump him. The "hold" cause (his contact scale, the crew, the log line). Returns the end of the
 // possession (a foul stop or throws) or null.
 export function runOffBallHoldFoul(context, helpers, defender, victimId) {
   const foul = rollSpotFoul(context, defender, "offBallHold", "hold", false);
   return foul === null ? null : settleDefensiveFoul(context, helpers, { fouler: defender.id, victim: victimId, cause: "hold" }, foul);
 }
 
-// An off-ball screen: the screener may move into the man he screens (an illegal screen, 27 Dec; the old foul spot `screen`). Returns the end of the possession (an offensive foul is a
+// An off-ball screen: the screener may move into the man he screens (an illegal screen). Returns the end of the possession (an offensive foul is a
 // dead-ball turnover) or null.
 export function runScreenFoul(context, helpers, screener, defender) {
   const foul = rollSpotFoul(context, screener, "screen", "screen", true);

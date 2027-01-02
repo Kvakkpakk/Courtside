@@ -1,7 +1,7 @@
 // Off-ball behavior and coachability. Every number here can later move to a Settings screen.
 // A player is generated with three values: how freely he drifts into other zones to look for shots (drift),
 // how often he sets screens (screening), and how far a coach can push him (coachability).
-// Nothing in the match reads them yet.
+// The off-ball beat (plays/offBeat.js) and the coach's settings (rules/coachSettings.js) read them.
 
 // Drift and screening are levels from none to very high. A level is stored as its number (0 to 4).
 export const BEHAVIOR_LEVELS = ["none", "low", "medium", "high", "very high"];

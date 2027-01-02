@@ -12,7 +12,7 @@ import { runSchemePicks } from "./schemePicks.js";
 import * as config from "../../../data/match3/timeoutConfig.js";
 import * as energyConfig from "../../../data/match3/energyConfig.js";
 
-// The coach's timeouts (27 Dec; docs/planned/rule-inventory.md GAME-11, flow-plan.md): before each possession the team with the ball may call one, then the other, when it is worth more than
+// The coach's timeouts (docs/planned/rule-inventory.md GAME-11, flow-plan.md): before each possession the team with the ball may call one, then the other, when it is worth more than
 // the timeout he gives up (data/match3/timeoutConfig.js). A timeout is a stop: both fives recover, the coaches may change men, and a live start (a rebound, a steal) becomes an inbound.
 
 const OTHER = { home: "away", away: "home" };

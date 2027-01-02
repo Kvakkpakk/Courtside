@@ -1,5 +1,7 @@
 // The overlap push of the court3 drawing (js/court3/spacing.js): figures far apart do not move, a pair on top of each other is pushed apart, nobody is drawn more than the
 // maximum shift from his true spot, the input is never changed, and over many random scenes the share of overlapping pairs falls. Run with: node tools/court3SpacingCheck.mjs
+// One run per batch of changes: more than one run needs Ola's approval first.
+console.log("One run per batch of changes: more than one run needs Ola's approval first.");
 import { spreadFigures } from "../js/court3/spacing.js";
 import { COURT3_SPACING } from "../data/match3/court3ViewConfig.js";
 

@@ -10,7 +10,7 @@ import { EAR_PARTS, EARRING_PARTS, FACIAL_HAIR_PARTS, EYEWEAR_PARTS } from "../s
 
 // The look of a player: a recipe of choices (see avatarConfig.js). It is made from a hash of the player's identity, not from Math.random,
 // so creating a look never changes the random stream that the rest of the generation and the matches use, and the same player always
-// gets the same look. Players without a saved look (old saves) get one from getLook.
+// gets the same look. Players without a saved look get one from getLook.
 
 function pick(random, list) {
   return list[Math.floor(random() * list.length)];
@@ -47,7 +47,7 @@ function createShoeColors(random) {
 }
 
 // How many accessories a look already has (headwear, colored hair tie, wristband, earrings, eyewear, mouthguard, arm gear, towel). Each one makes the next
-// less likely (ACCESSORY_REPEAT_FACTOR), so few players carry many (Ola).
+// less likely (ACCESSORY_REPEAT_FACTOR), so few players carry many.
 function countAccessories(look) {
   const gear = look.armGear === undefined ? {} : look.armGear;
   return [look.headwear, look.hairTie, look.wristband, look.earrings, look.eyewear, look.mouthguard, gear.shootingSleeve, gear.armSleeves, gear.elbowPad, look.towel].filter((item) => item !== null && item !== undefined).length;
@@ -102,7 +102,7 @@ export function getLook(player) {
   if (player.look === undefined) {
     return createLook(player);
   }
-  // A look saved before the body shapes (25 Dec) gets its shape and height from the player: both come from his identity, so they never change.
+  // A look saved before the body shapes gets its shape and height from the player: both come from his identity, so they never change.
   if (player.look.bodyShape === undefined && player.weight !== undefined) {
     return Object.assign({}, player.look, { bodyShape: pickBodyShape(player), height: player.height });
   }
@@ -140,7 +140,7 @@ function addAgeTraits(look, random) {
 // The look of a coach: a player's kind of look (the head), without the sports extras, and an outfit (see coachLookConfig.js).
 export function getCoachLook(coach) {
   if (coach.look !== undefined) {
-    // A look saved before the body shapes (25 Dec) gets a shape and a height from the person's identity.
+    // A look saved before the body shapes gets a shape and a height from the person's identity.
     return coach.look.bodyShape === undefined || coach.look.height === undefined ? Object.assign({}, coach.look, getPersonBody(coach, coach.look.build)) : coach.look;
   }
   const look = createLook({ ...coach, height: undefined, wingspan: undefined });

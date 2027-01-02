@@ -1,4 +1,4 @@
-// Defensive cards (Ola, 24 Dec: 3 offensive cards and 3 defensive cards). A player carries up to DEFENSIVE_SLOTS of these in player.defLoadout, picked by how well his stats fit.
+// Defensive cards. A player carries up to DEFENSIVE_SLOTS of these in player.defLoadout, picked by how well his stats fit.
 // stats: the fit, weights adding to 1 (same shape as data/player/playtypes.js). effect: what the card does at its top fit (scaled by the card's strength, 0 to 1).
 // First guesses. Cards of the proposal in docs/planned/coaching.md not built yet: roamer, wall, post denier, switch defender.
 export const DEFENSIVE_SLOTS = 3;
@@ -21,8 +21,8 @@ export const defensiveCards = {
   ballHawk: {
     label: "Ball hawk",
     abbreviation: "HAWK",
-    text: "Goes for the ball: more steals on the dribble and in the lanes, more reach-in fouls.",
-    stats: { hands: 0.4, passingLanes: 0.3, speed: 0.15, lateralQuickness: 0.15 },
+    text: "Goes for the ball: more steals on the dribble, more reach-in fouls.",
+    stats: { hands: 0.5, perimeterDefense: 0.2, speed: 0.15, lateralQuickness: 0.15 },
     effect: { stealMultiplier: 0.35, reachFoulMultiplier: 0.2 },
   },
   stopper: {

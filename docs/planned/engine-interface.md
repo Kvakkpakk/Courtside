@@ -1,10 +1,10 @@
-# Engine interface (match3) - DRAFT 25 Dec, for Ola to read before `engine-v3-design.md`
+# Engine interface (match3) (draft)
 
-Before building, also read: `redo-and-refactor.md` (step 3), `scope-intake.md`, `questions.md` (batch 1 and 2), `event-schema.md`.
+Before building, also read: `redo-and-refactor.md` (step 3), `questions.md` (batch 1 and 2), `event-schema.md`.
 
 This is the outside of `js/match3/`: what goes in, what comes out, how a human answers a call. The inside (positions, time, plays) is `engine-v3-design.md`. Status: proposal built from the old interface (read in `js/match/game.js`, `prompts.js`, `gameSession.js`) and from the decisions already taken. Items marked **Proposal** are mine; everything else is decided or read from the code.
 
-## What the old interface is (read 25 Dec)
+## What the earlier interface is
 
 - `simulateGame(teams, options)` plays a whole game and returns `{ seed, score, periods, events, box, sides, possessions }`. It is `playGame` with nothing answered.
 - `playGame(teams, options)` is a generator. It yields `{ prompt, side, possession, period, score, offenseKey, possessionEvents, game }` when a human has a call, and takes the index of the chosen option (`undefined` leaves the call to the engine). `options.control = { side, mode: "lock" | "team", playerId }`.
@@ -26,7 +26,7 @@ This is the outside of `js/match3/`: what goes in, what comes out, how a human a
 - `context`: what the engine reads and does not own: tournament round (for `leverage`), per-player effective set mastery for the chosen sets (one number per set, from the season layer).
 
 `result`:
-- `score`, `periods`, `events` (see `event-schema.md`), `box` (per player, per game), `guarding` (per game: possessions each defender guarded each player, decided 25 Dec), `grievances`, `snapshots` (who is on the floor and their energy at the start of each stop, for the replay and the court), `seed`, and an engine fingerprint (`tools/matchProfile.mjs` has `fingerprintEngine()` for the old engine) so a stored fixture says which engine made it.
+- `score`, `periods`, `events` (see `event-schema.md`), `box` (per player, per game), `guarding` (per game: possessions each defender guarded each player), `grievances`, `snapshots` (who is on the floor and their energy at the start of each stop, for the replay and the court), `seed`, and an engine fingerprint (`tools/matchProfile.mjs` has `fingerprintEngine()` for the old engine) so a stored fixture says which engine made it.
 
 **The engine owns no clock of the wall.** Time is the engine's own: 2,880 whole-second units, dead time charged separately (decided). Every event carries the game second it happened at.
 
@@ -55,8 +55,10 @@ The engine's own pick (the softmax by `onBallIQ`, the coach's substitution value
 - A per-actor **spread** on named rolls (for a future consistency stat), zero today.
 - The **plays registry** (plays as primitives with a coverage matrix) and the **rules record**.
 
-## Open questions with defaults (for Ola)
+## Open questions with defaults 
 
-1. **Decided (Ola, 25 Dec): answer by stable option id** (`drive:left`, `pass:p23`, `shoot`), not by index. Every option needs a stable, unique name; an unknown id falls back to the engine's pick and the fallback is flagged. Recorded answers and fixtures hold ids.
-2. **Decided (Ola, 25 Dec): the coach prompt and the timeout request are typed prompt kinds** (option A: one door for the human and the AI; the engine enforces "substitutions only at stops").
-3. **Decided (Ola, 25 Dec): the engine returns `snapshots`** (they are cheap, and the court check needs the same data as the engine).
+1. **Decided: answer by stable option id** (`drive:left`, `pass:p23`, `shoot`), not by index. Every option needs a stable, unique name; an unknown id falls back to the engine's pick and the fallback is flagged. Recorded answers and fixtures hold ids.
+2. **Decided: the coach prompt and the timeout request are typed prompt kinds** (option A: one door for the human and the AI; the engine enforces "substitutions only at stops").
+3. **Decided: the engine returns `snapshots`** (they are cheap, and the court check needs the same data as the engine).
+
+- `getLog()` at a prompt holds what the possession has played up to the prompt, so the page shows the play before it asks (the tip before the first prompt, the shot before the rebound prompt). `getPlayedLog()` holds the possessions played only.

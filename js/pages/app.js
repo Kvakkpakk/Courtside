@@ -119,7 +119,7 @@ function renderTable(playerList, from = 0, to = playerList.length) {
   }
 }
 
-// Returns the values ("pg", "c", ...) of all ticked position checkboxes.
+// Returns the values ("pg", "c",...) of all ticked position checkboxes.
 function getCheckedPositions(positionCheckboxes) {
   const checkedPositions = [];
 
@@ -279,7 +279,7 @@ function startPage() {
     });
   }
 
-  // No scrolling (Ola): the table is shown in pages that fill the window (PageUp / PageDown, Home / End); "/" goes to the search.
+  // No scrolling: the table is shown in pages that fill the window (PageUp / PageDown, Home / End); "/" goes to the search.
   let shown = [];
   const wrapper = document.querySelector(".player-table-wrapper");
   const pager = makePager({

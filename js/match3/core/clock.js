@@ -1,16 +1,26 @@
 import { getPeriodUnits, getPeriodName } from "./rulesRecord.js";
+import { UNITS_PER_SECOND } from "../../../data/match3/timeConfig.js";
 
 // Rules (rule-inventory): POS-42, GAME-07.
-// The integer clock (decided 25 Dec). Whole units only, no float sums. Dead time (free throws, timeouts, dead-ball stops) is never spent, so it costs nothing;
-// ball action is charged through spend(); off-ball moves run alongside and cost nothing extra.
+// The integer clock. Whole units only, no float sums. Dead time (free throws, timeouts, dead-ball stops) is never spent, so it costs nothing;
+// ball action is charged through spend; off-ball moves run alongside and cost nothing extra.
 //
-// The clock counts down in the period (unitsLeft) and up in the game (second = units played so far, the number every event carries).
+// The clock counts down in the period (unitsLeft) and up in the game (second = units played so far, in tenths of a second; the number every event carries).
 
 export function createClock(rules) {
   return { rules, periodIndex: 0, unitsLeft: getPeriodUnits(rules, 0), shotClock: rules.shotClockUnits, played: 0 };
 }
 
-// The game second now: all the units of earlier periods plus those used in this one.
+// Seconds (what the movers run in) and units (what the clock counts, a tenth of a second) into each other. A run of 1.04 s is charged 11 units: never less than it takes.
+export function toSeconds(units) {
+  return units / UNITS_PER_SECOND;
+}
+
+export function toUnits(seconds) {
+  return Math.ceil(seconds * UNITS_PER_SECOND - 1e-9);
+}
+
+// The game time now, in units: all the units of earlier periods plus those used in this one.
 export function getSecond(clock) {
   return clock.played;
 }
@@ -24,7 +34,7 @@ export function canStart(clock) {
   return clock.unitsLeft > 0;
 }
 
-// The shot clock is off when the period has no more time than the clock itself (decided 25 Dec); then only the period clock counts.
+// The shot clock is off when the period has no more time than the clock itself; then only the period clock counts.
 export function isShotClockOn(clock) {
   return clock.unitsLeft > clock.shotClock;
 }

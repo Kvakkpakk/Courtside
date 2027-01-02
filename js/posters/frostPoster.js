@@ -4,7 +4,7 @@ import { getStandings } from "../season/season.js";
 import { getPlayerValue } from "../league/value.js";
 import { figure, getTeam, getBestPlayer, banner, plaque, sceneryRandom } from "./posterKit.js";
 
-// The poster of The First Frost, tournament 2, "Underdogs First" (Ola, 24 Dec; docs/planned/cutscenes.md): the bottom eight teams of last year trek through cold mountains, each by its best
+// The poster of The First Frost, tournament 2, "Underdogs First": the bottom eight teams of last year trek through cold mountains, each by its best
 // player. The better the player is in the league, the more fierce and determined he looks. Returns an svg string drawn from the real save.
 
 // The bottom teams of last year (the last ranking in the history, worst first), or of the circuit so far when there is no history.

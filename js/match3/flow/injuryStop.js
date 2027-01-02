@@ -16,7 +16,7 @@ export function noteInjuries(state, run) {
 }
 
 // Before the possession `next` ({ team, start, floor }): the men too hurt to go on are replaced where they stand. Returns the next start.
-export function runInjuryStop(game, state, log, next) {
+export function runInjuryStop(state, log, next) {
   if (state.leavers.length === 0) {
     return next;
   }

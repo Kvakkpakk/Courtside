@@ -4,7 +4,7 @@ import { BOARDS, getBoard, getFavorites } from "../season/foulBoards.js";
 import { getActiveReferees, getFreeAgentReferees, getRefereeRatings } from "../league/referees.js";
 import { enableFit, makeTabs } from "../shared/fit.js";
 
-// The league boards (Ola): the foul boards, and the officials. A tab for each, no scrolling. Each foul board shows its top three, and the favorites to lead it (from what the players are made of).
+// The league boards: the foul boards, and the officials. A tab for each, no scrolling. Each foul board shows its top three, and the favorites to lead it (from what the players are made of).
 const save = loadCurrentGame();
 const root = document.getElementById("boards-page");
 enableFit();

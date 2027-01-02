@@ -9,7 +9,7 @@ import { rosterOf, sign, getRankMinutes } from "./market.js";
 import { clamp } from "../shared/utils.js";
 import { getTeamProfiles } from "../generation/teamProfile.js";
 
-// Creating a player for the player seat (Ola, 24 Dec; data/league/startConfig.js). spec = { firstName, lastName, position, age, talent, start }.
+// Creating a player for the player seat. spec = { firstName, lastName, position, age, talent, start }.
 // The body and stats are a random draw ("draw another" is a new draw); the seed is only for the academy picks and the offers.
 
 export function createStartPlayer(save, spec, seed) {
@@ -85,7 +85,7 @@ export function getPlacedContract(player, random) {
   return { salary: getMarketSalary(getPlayerValue(player)), years: getContractYears(player.age, random) };
 }
 
-// A copy of a player from another world (Ola, 24 Dec): his stats, potential, body, cards and looks, and nothing that happened to him (no achievements, items, nickname,
+// A copy of a player from another world: his stats, potential, body, cards and looks, and nothing that happened to him (no achievements, items, nickname,
 // contract, team, relationships or morale). He gets a new id in this save.
 const NOT_COPIED = ["id", "teamId", "contract", "holds", "nickname", "createdByUser", "prospect", "academyId", "draftYear", "startSeed", "morale", "agingCurve"];
 

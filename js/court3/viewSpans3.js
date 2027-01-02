@@ -24,7 +24,7 @@ export function getViewSpans(record) {
 }
 
 // Are all ten men and the ball, in all the frames given (the two ends of a stretch: they run in a straight line between), in the picture of the same half court: no farther than
-// COURT3_HALF_VIEW.shownFeet from the baseline of the end it shows? (30 Dec, Ola: the picture ends before the middle line; a stretch with anyone farther out is a full-court stretch.)
+// COURT3_HALF_VIEW.shownFeet from the baseline of the end it shows?
 export function isInOneHalf(frames, shown = COURT3_HALF_VIEW.shownFeet) {
   const xs = [];
   for (const frame of frames) {
@@ -69,8 +69,8 @@ function smooth(spans) {
   return merge(spans);
 }
 
-// The end of the floor the half court shows, as the camera turn it is drawn with (0: the attack runs to the right, the basket at x 94; 180: to the left): the end where the men are (29 Dec,
-// Ola: the players were gone again; the turn of the full-court camera lags the possession, so it cannot say which end). Decided by the middle of the ten and the ball.
+// The end of the floor the half court shows, as the camera turn it is drawn with (0: the attack runs to the right, the basket at x 94; 180: to the left): the end where the men are (
+// the turn of the full-court camera lags the possession, so it cannot say which end). Decided by the middle of the ten and the ball.
 export function getHalfAngle(sample) {
   const xs = sample.players.map(function (player) { return player.x; });
   if (sample.ball !== null && sample.ball !== undefined && typeof sample.ball.x === "number") { xs.push(sample.ball.x); }

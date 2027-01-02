@@ -1,8 +1,8 @@
 # Rule inventory: the areas outside the engine
 
-> Before building, also read `rule-inventory.md` (the engine), `quality-review.md` and `redo-and-refactor.md`.
+> Before building, also read `rule-inventory.md` (the engine) and `redo-and-refactor.md`. This lists the open findings for the code outside the engine; findings about code that the rewrite removed (the old game page, the old court, the old tools) are gone.
 
-The same method as `rule-inventory.md`: every file read line by line (25 Dec), one row per rule, then findings. Status: **carry** (kept as is), **change** (kept, with a named change), **drop**, **retire**, **move**. "Engine contract" means the file reads the engine's result (events, box, `simulateGame` arguments), so it is on the list of things match3 must keep or adapt.
+The same method as `rule-inventory.md`: every file read line by line, one row per rule, then findings. Status: **carry** (kept as is), **change** (kept, with a named change), **drop**, **retire**, **move**. "Engine contract" means the file reads the engine's result (events, box, `simulateGame` arguments), so it is on the list of things match3 must keep or adapt.
 
 ## Progression (`js/progression/progression.js`)
 | ID | Rule | Now | New home | Status |
@@ -18,7 +18,7 @@ The same method as `rule-inventory.md`: every file read line by line (25 Dec), o
 
 Findings:
 1. **Engine contract:** `addGameUnits` reads `game.box[side][id].possessions` and eight event types with their fields (`shot` with `kind`, `defenderId`, `assistId`, `blocked`, `blockerId`; `pass`; `isolation`; `pickAndRoll`; `drive` with `defenderId`; `offBall` with `defenderId`; `rebound` with `offensive`; `turnover` with `stealerId` and `cause`). In match3 the time played is in units (usage per unit of court time), and the event schema becomes a written contract (`docs/planned/event-schema.md`, one table of event types and fields, used by progression, foul boards, grievances, log, form, morale, the box score and the court).
-2. **Mentor bonus only counts when the stat is the focus** (the code adds it inside the focus branch), but the comment says "or a mentor who targets the same stat (the better of the two)". The code and the comment disagree. Needs Ola's decision on which is meant (question below).
+2. **Mentor bonus only counts when the stat is the focus** (the code adds it inside the focus branch), but the comment says "or a mentor who targets the same stat (the better of the two)". The code and the comment disagree. Needs a decision on which is meant (question below).
 3. **A magic 0.6** in the retirement keep factor. Name it.
 4. `getProgress` creates the record lazily and also serves as an old-save repair; with fresh saves only, creation moves to player generation and the lazy path goes.
 
@@ -61,7 +61,7 @@ Findings:
 7. **The boards' favorite estimates are written inline with the same defaults** (50, 40) as the foul code: the defaults come from one place (`playerConfig.js`).
 8. **The seed arithmetic** (`MATCH_SEED_BASE + year x 1000 + number x 100 + id`, the Cup `+ 900 + id x 10 + game`) can collide if a tournament has more than 99 matches; fine at 16 teams. Named in a comment, or a keyed seed (`seed, "match", key, id`) like the named rolls.
 
-## League (`js/league/`, read line by line 25 Dec)
+## League (`js/league/`)
 | ID | Rule | Now | New home | Status |
 |---|---|---|---|---|
 | CMD-01 | The chain of command: every team has an owner and a GM (made the first time they are needed from a shared id counter) and a coach; each level is in charge of the one below. | `ensureStaff`, `getChain`, `findPerson`, `nextId` | `league/people` | change (findings 1, 2) |
@@ -103,7 +103,7 @@ Findings:
 | STP-01 | Creating a player for the player seat: a random draw by talent and age; placing him on a team in place of the weakest; academy picks by a chance from his value against the academy level; free-agent offers from teams of the chosen level; a copy of a player from another world drops everything that happened to him. | `startPlayer.js` | `league/start` | carry |
 
 Findings (league):
-1. **A real bug: duplicate ids (fixed 25 Dec, `js/league/ids.js`; a second cause was the draft class, whose ids were not in any list when the owner market ran).** There are two `nextId` functions. `command.js` counts players, coaches, commentators, referees, journalists, staff and the owner pool. `offseason.js` (and `referees.js`) leave out staff and the owner pool. The draft class takes its ids from the shorter one, so a draftee can get the id of an owner or a GM. The saved league at year 2 has 23 ids shared between a player and a staff member or a pool owner. `findPerson` looks in the players first, so relations, bonds and promises keyed by id mix a draftee with an owner. One `nextId` in one module, and a check in `tools/` that no id is used twice. (This is in the current game, so it also hits the run you play now.)
+1. **A real bug: duplicate ids.** There are two `nextId` functions. `command.js` counts players, coaches, commentators, referees, journalists, staff and the owner pool. `offseason.js` (and `referees.js`) leave out staff and the owner pool. The draft class takes its ids from the shorter one, so a draftee can get the id of an owner or a GM. The saved league at year 2 has 23 ids shared between a player and a staff member or a pool owner. `findPerson` looks in the players first, so relations, bonds and promises keyed by id mix a draftee with an owner. One `nextId` in one module, and a check in `tools/` that no id is used twice. (This is in the current game, so it also hits the run you play now.)
 2. **Unseeded randomness inside the seeded offseason:** `Math.random` in `ensureStaff` and `newPerson` (age 38–65), `drawWealth`, `createName`, `createCoach`, `createReferee`, the player generator (37 places in `js/` outside `match`). Two runs of the same seed give different staff. All generation takes a seeded random (decided: named rolls extend to generation).
 3. **`runSeasonRelations` is 80 lines doing six jobs** (relations, bars, general morale, benched grudges, firing pressure, ticking bars); one function per job in a list, like the end-of-season hooks.
 4. **Minutes are per game in minutes** (rank table, contract term, wanted = care x 28 + 8, season minutes from possessions): they stay in minutes for the person and are seconds on court / 60 in the engine.
@@ -114,7 +114,7 @@ Findings (league):
 9. **The point-buy pool is a random sample** (`getAverageSpent` draws players with `Math.random` and caches per session), so the pool for the same age and talent can differ between sessions. A seeded sample.
 10. **Import cycle** `command.js` and `seasonMode.js` (`getCoachLikes` in one, `getEffectiveTrait` in the other), and `seasonMode.js` imports `getTeamStrength` from `season/season.js`. A third file for traits.
 
-## Generation (`js/generation/`, read line by line 25 Dec; 19 files, 1,462 lines)
+## Generation (`js/generation/`; 19 files, 1,462 lines)
 
 Rows as in the other sections: what the code does, as a rule.
 
@@ -136,7 +136,7 @@ Rows as in the other sections: what the code does, as a rule.
 
 ### Findings (generation)
 
-1. **The generator is unseeded.** 16 of 19 files call `Math.random` (names, ceilings, ages, loadouts, coaches, referees, commentators, team dials). A league cannot be recreated from a seed, and the order of draws matters: the code says so in comments ("made last so that nothing else changes", "after everything else so the rest of the league is unchanged"). That ordering is a workaround for having one shared stream. Fix in the rewrite: named rolls per subject (`roll(league, "player", id, "ceiling")`), so adding a stat changes nothing else. This also gives the "world copy from seed" feature (Ola, 24 Dec) a real basis.
+1. **The generator is unseeded.** 16 of 19 files call `Math.random` (names, ceilings, ages, loadouts, coaches, referees, commentators, team dials). A league cannot be recreated from a seed, and the order of draws matters: the code says so in comments ("made last so that nothing else changes", "after everything else so the rest of the league is unchanged"). That ordering is a workaround for having one shared stream. Fix in the rewrite: named rolls per subject (`roll(league, "player", id, "ceiling")`), so adding a stat changes nothing else. This also gives the "world copy from seed" feature a real basis.
 2. **Identity-hash generation is already the right pattern.** Look, body shape, weight, court and kit come from a hash of the subject's identity. This is the pattern to extend to everything. Side effect: weight, look and body shape hash the player's name and height, so a rename or a height change would change them.
 3. **The weighted pick is written six times** (`look.js`, `court.js`, `teamIdentity.js`, `loadoutGenerator.js`, `defLoadoutGenerator.js`, `commentatorGenerator.js`/`refereeGenerator.js` inline) and `pick` three times. One `shared/roll` helper (list, weights, random).
 4. **`generation` imports from `league`** (`teamGenerator.js` imports `assignStartContracts` from `league/contracts.js`): the wrong direction for the layer order. Contracts belong after generation, called from the caller.
@@ -146,7 +146,7 @@ Rows as in the other sections: what the code does, as a rule.
 8. **`createPapers` takes a `random` parameter** but its callers pass nothing; `createTeamIdentities` too. Half-done seeding: the parameters exist, nothing uses them.
 9. **The rest is fine to keep and adapt:** `development.js`, `size.js` formulas, `bodyShape.js`, `kit.js`, `court.js`, `teamIdentity.js` (once seeded). Their logic is sound and they have clean config files.
 
-## Shared (`js/shared/`, read line by line 25 Dec; 20 files, 2,484 lines)
+## Shared (`js/shared/`; 20 files, 2,484 lines)
 
 | Id | Rule | Where |
 |---|---|---|
@@ -171,7 +171,7 @@ Rows as in the other sections: what the code does, as a rule.
 7. **The avatar files are renderers with the game rules kept out** (parts tables in `avatarParts.js`, `avatarHair.js`, `avatarFace.js`). The layer check's two DOM violations are in `js/match/setDiagram.js` and `js/media/poses.js`, not here. Keep. I read the structure and the entry points, not every SVG path coordinate; the path data is design data. No tool in `tools/` checks avatar output.
 8. **`createAvatarSvg`, `createRoundAvatarSvg`, `createCoachSvg` and `createRoundCoachSvg` are similar string builders** (head, body, hands, gear). A shared builder would remove duplication; low priority, no rule changes.
 
-## Media (`js/media/`, read line by line 25 Dec; 7 files, 1,206 lines)
+## Media (`js/media/`; 7 files, 1,206 lines)
 
 | Id | Rule | Where |
 |---|---|---|
@@ -190,7 +190,7 @@ Rows as in the other sections: what the code does, as a rule.
 
 1. **A real bug: three story types can never be printed.** In `getTournamentEvents` the Cup branch ends with `return events;` (events.js line 88), but the code for the Cup-only events (`fanCrisis`, `megaStar`, `leagueMeeting`, lines 116-130) sits after that return and tests `number === "cup"`, so it can never run. The headline banks and paper weights for all three exist (`headlineBanks.js`, `paperConfig.js`: the type names appear 6 and 4 times), and `fans.js`/`meeting.js` produce the data (`save.leagueCrisis`, `fans.megaStar`, `save.meetingReport`). Effect in the game today: the league crisis, the mega star and the league meeting never make a front page. Fix: move the three blocks into the Cup branch before its return.
 2. **Game rules live in the media folder.** `rankings.js` changes coach reputation and team morale after the Cup (MED-05); `fans.js` decides the fan pool and league crisis that feed the owners' meeting (MED-08); `publishIssue` writes `player.nickname` and journalist reputation. Rules that move game state belong in the rule layer with the other season steps; media should read state and print. The rewrite should split `rankings.js` into the rule (reputation and morale step) and the print.
-3. **`getLeagueScores` scores `underdogs` and `winning` with the same measure** (`balance`, same target): two fan values that cannot differ. Either a placeholder or a bug; Ola decides what "underdogs" should measure.
+3. **`getLeagueScores` scores `underdogs` and `winning` with the same measure** (`balance`, same target): two fan values that cannot differ. Either a placeholder or a bug; what "underdogs" should measure is open.
 4. **Biased shuffle** (`sort(() => random() - 0.5)`) in `coinNicknames` for the paper order; same pattern as the season seed shuffle. Use Fisher-Yates (`paperGenerator.js` already has one).
 5. **Unseeded random in `createFans`** (4 `Math.random` calls: pool size, six values, team shares, paper shares), inside a world that is otherwise seeded. Same fix as generation: named rolls.
 6. **Cost:** `computeFollowers` filters the whole player list for team mates for every player (n squared per season end); `buildPage` recomputes `getAttentionShares` for every paper. Fine at 16 teams; compute once per issue/season if the league grows.
@@ -198,7 +198,7 @@ Rows as in the other sections: what the code does, as a rule.
 8. **`events.js` has a 140-line function** (`getTournamentEvents`) doing 14 jobs, and text built inline (`ownerBuys` comparison sentence); split into one function per event kind, each returning its events. `poses.js` is one of the two DOM-reaching files in the layer check: line 116 uses `document.createElement("template")` to build an element from an SVG string; that one use can move to the page.
 9. **The text banks and `nicknames.js`, `text.js` are clean** (data in `data/media/`, small pure functions). Keep.
 
-## Posters (`js/posters/`, read line by line 25 Dec; 6 files, 698 lines)
+## Posters (`js/posters/`; 6 files, 698 lines)
 
 | Id | Rule | Where |
 |---|---|---|
@@ -217,9 +217,7 @@ Rows as in the other sections: what the code does, as a rule.
 6. **Colors, sizes and fonts are literals in the SVG strings** (about 60 hex colors across the five posters). Poster style is design data; moving the palette per poster to `data/league/posterConfig.js` would follow the rule that tuning values live in config. Low priority, no rule changes.
 7. **Otherwise clean:** no `Math.random`, no `document`, small functions, one job per poster. Keep and adapt. Not read to every SVG coordinate (scenery paths are design data).
 
-## Pages (`js/pages/`, 19 files, 5,509 lines) — first part, read 25 Dec
-
-Read in full: `app.js`, `home.js`, `newGame.js`, `sidelines.js`, `posterPage.js`. Read in part: `seasonPage.js` (lines 12-130, 230-368), `match.js` (1-300), `teamPage.js` (1-125, 160-232), `newLeague.js` (seed handling, `begin`), `gameView.js` (function sizes, imports, `startSeasonMatch`, the find-next table). **Not yet read:** `officePage.js`, `playerPage.js`, `newsPage.js`, `boardsPage.js`, `trophyCabinet.js`, `loadSave.js`, `settings.js`, `setShapes.js`, `looks.js`, and the rest of the five partly read files.
+## Pages (`js/pages/`, 19 files, 5,509 lines)
 
 | Id | Rule | Where |
 |---|---|---|
@@ -234,17 +232,12 @@ Read in full: `app.js`, `home.js`, `newGame.js`, `sidelines.js`, `posterPage.js`
 
 1. **Roster rules live in the page.** PGE-05 is decided in `teamPage.js` (`canTrade`, the roster bounds, the cap check) and carried out by the click handlers, which set `player.teamId` and `player.contract` directly. A hand-signed player gets `{ salary, years }` and no minutes term: the term is set only by `settleContractMinutes`, which runs at the end of the offseason (`offseason.js` line 279) and at league creation, never from the pages. A player signed in a trade window therefore has no minutes term until the next offseason, while AI signings get one. The sign, release and trade rules belong in `league/` as `canSign`, `canRelease`, `signPlayer`, `releasePlayer`, used by the AI and the page.
 2. **New leagues are seeded by swapping the global `Math.random`.** `makeSeededWorld` (`newLeague.js` line 110) and `getAcademyProspects` (line 653) replace `Math.random` with a seeded generator while the generators run, then restore it in `finally`. This is the workaround for the unseeded generators (generation finding 1), and it is fragile: any code that awaits or runs between the swap and the restore would see the seeded stream. Named rolls make it unnecessary.
-3. **`gameView.js` is 1,362 lines and does eight jobs**: setup form, running a game (live session or simulation), replay by snapshot, the court view (`drawCourtView`, 99 lines), the coach panel, lineups, box score and log, and the season-match hand-off (`startSeasonMatch`, 131 lines). The page imports engine internals: `getCardStrengthOf` (`match/outcomes.js`), `getFormAt` and `getHeatLevel` (`match/form.js`), `getBoxAt`, and the time-model constants (`QUARTERS`, `POSSESSIONS_PER_TEAM_PER_QUARTER`, `GAME_MINUTES`). Once the engine has a documented interface (`engine-interface.md`), the page should read only the event and snapshot schema. Split into a replay controller (snapshots, play/step/find), views (court, coach, lineup, box, log) and the season hand-off.
-4. **The "find next" table in `gameView.js` is a list of 27 event predicates** that duplicate knowledge of the event fields (`event.kind === "rim"`, `event.posterized`, `event.stealerId`). It belongs with `event-schema.md` as named event kinds, and the situation scan and court harness could use the same list.
-5. **`match.js` is the first prototype page** ("Possession": one set, one handler, one pass with a vision roll and defenders in zones). It is still linked from `home.html` and `game.html`. It depends on pieces the rewrite changes or replaces (`setAssignment`, `vision`, `defense.advanceDefenders`, `zones`). Remove the page and the link at the cutover, or keep it as a tool; Ola decides.
 6. **Stale text:** `newGame.js` and `newLeague.js` say "All 3 save slots are in use." The storage has 10 slots (`SLOT_COUNT`). `seasonPage.js` hard-codes "Sixteen teams, four rounds", and `" + 8 + "` for the Cup size, where the config has the team count and the Cup size; the bracket titles ("Quarterfinals", "Semifinals") are chosen by position from the end, which assumes an eight-team Cup.
 7. **Helper copies:** each of ten page files defines its own `make(tag, className, text)`, and `fit.js` has one too. One `shared/dom.js`. `app.js` has its own `simplify`, a copy of `normalizeText` in `shared/utils.js` with one more character (`ı`).
 8. **Old-save branches in the pages** (`app.js`: "saves from before the new stats have no value, so they show a dash"; sort handling for `undefined`). With old saves refused, these go.
 9. **`seasonPage.js` and the other pages hold the save and write it back**: every page does `loadCurrentGame()`, edits the object and calls `saveGame`. There is no single place that says which pages may change the game. A small `actions` module (one function per player action: set live play, take job, sign, release, trade, give an order) would make the list of what a human can do visible, testable and replayable.
 
-### Pages, second part (read 25 Dec)
-
-Read in full: `officePage.js`, `loadSave.js`, `settings.js` (lines 160-237 plus structure), `playerPage.js` (lines 23-161). Read in part: `newsPage.js` (1-60), `boardsPage.js` (sort and totals), `trophyCabinet.js` (1-40). **Still not read line by line:** `looks.js`, `setShapes.js`, the rest of `newsPage`, `boardsPage`, `trophyCabinet`, `settings`, and the unread parts of `gameView` (about 1,100 lines), `newLeague` (about 700), `match` (150), `teamPage` (150), `seasonPage` (100).
+### Pages, second part
 
 | Id | Rule | Where |
 |---|---|---|
@@ -262,45 +255,24 @@ Read in full: `officePage.js`, `loadSave.js`, `settings.js` (lines 160-237 plus 
 14. **`officePage.js` picks dialogue lines by a local string hash** (`pick`) and `newsPage`/`frontPage` use `pickVariant`; a third way next to `createSeededRandom(hashText(...))`. One helper in `shared/seeded.js`.
 15. **The views are otherwise plain DOM code** with no rules in them (`trophyCabinet`, `newsPage`, `boardsPage` build SVG and tables from `league`/`season` functions). Keep and adapt when the events and the save shape change.
 
-### Pages, third part (read 25 Dec)
-
-Read: `gameView.js` lines 1-720 and 1141-1270 (plus the function list of the rest), `setShapes.js` lines 16-89, `looks.js` (function list and tab table only). **Still unread, line by line:** `gameView.js` 720-1140 (live play: call descriptions, coach panel, undo, `start`), `newLeague.js` (about 700 lines: the point-buy and start screens), `seasonPage.js` 130-230, `match.js` 300-452, `teamPage.js` 232-276, the rest of `newsPage`, `boardsPage`, `trophyCabinet`, `looks.js` bodies.
+### Pages, third part
 
 ### Findings (pages, third part)
 
-16. **The game clock and the minutes in the replay are invented by the page.** `getClock` (`gameView.js` line 149) turns the possession count into "m:ss": every possession is an equal share of the period. The box score's minutes are `possessions x game minutes / regulation possessions` (line 383), at one rate for the whole game (0.24 minutes a possession), while the page's own clock uses 0.25 in overtime (5 minutes over 20 possessions); a player on the court for all of an overtime is under-counted by about 0.2 minutes per overtime. More than 48 for a game with overtime is right; the error is the rate, and that the number is possessions on the court, not engine time. The engine has no clock (known: scorecard "not yet measured"). Under the time model (2,880 units) both come from the events (`units` on each event, a stamped period clock); the page stops computing time.
-17. **Every replay step rebuilds all panels and recomputes from event 0.** `draw()` redraws the scoreboard, court, sidelines, both teams, lineups, detail, log and box; `drawBox` calls `getBoxAt(game, eventCount)`, which walks the events from the start and re-filters the snapshots every time (`match/game.js` line 656); `drawTeam` (twice) and `drawDetail` call `getFormAt` over all events up to now. A game has about 2,265 events, so one step is several full passes, and scrubbing the slider repeats them. Cheap enough at this size; the rewrite should keep running totals per snapshot (the engine writes them once) and have `draw` update only what changed.
-18. **Prompt text is built in the page** (`getSlotOf`, `describeOption`, `describeCall`, `getCallGroups`: from line 845). It knows the prompt option fields. With the engine interface and the `match3/read/` prompts as a documented shape, this text-building moves next to the prompt definition, so a new play appears in the UI without page edits.
 19. **`setShapes.js` and `looks.js` are design galleries**, not game pages. `setShapes.js` shows the 132 zone shapes of `data/match/sets.js` and marks which ones the game's current sets use; it depends on the zone-first set model that the plays-by-primitives decision replaces. `looks.js` shows players, coaches, commentators, referees, expressions, courts and an in-game tab (`courtTokens`, `courtLayout`, `setDiagram`). Keep `looks.js`; `setShapes.js` is retired or rebuilt with the plays.
-
-`gameView.js` lines 845-1140 (live play) now read.
-
-20. **The call panel is a switch on eight prompt kinds** (`pick`, `gamble`, `double`, `coverage`, `stance`, `crash`, a box-out default, and `coach`) in `describeCall`, plus option-type branches in `describeOption`. The last case of `describeCall` is the box-out prompt by fall-through: any unknown prompt kind would read as "Box out, or leak out to run?". A prompt with its own title, text and option details (written where the prompt is made) removes the switch and the fall-through. Key bindings (`getKeyType`) are by option type and slot, so a new play needs a key type and an entry in `data/match/optionHelp.js` as well.
-21. **The coach panel stores settings as -2..+2 by `index - 2`** (line ~990: `option.value = String(index - 2)`), with the labels in `SETTING_LABELS`. The offset is a literal; read the range from `coachSettingsConfig.js`. It also lists every player of the roster at every timeout: fine for 12, long for the future 15-player roster.
-22. **Old-save and missing-data branches in `start()`** ("This save has no coaches. Start a new game.", `game.commentators === undefined ? COMMENTATORS`, `game.referees === undefined ? REFEREES`) go with the refusal of old saves. `start()` also sorts each roster by player id for the setup lists, not by the playing order the league uses (`orderRoster`), so the roster order on the game page differs from the team page.
-
-`newLeague.js` lines 1-330 read (world choice, team picking, preview start). Lines 330-900 (the player creation, point buy, start screens) not yet read.
 
 23. **"As it started" depends on the order of the draws.** `useSaveWorld(slot, true)` regenerates the league from the saved `startSeed` by running the generators under a swapped `Math.random`. The same seed gives the same league only while the generator code makes the same draws in the same order. Any change to the generators (a new stat, a new step) makes every old `startSeed` give a different league. With old saves refused this costs nothing at the cutover, but it also means the feature breaks silently whenever generation changes. Named rolls keyed by subject (generation finding 1) fix it: adding a stat leaves every other draw as it was. A check that a fixed seed still gives a fixed league fingerprint (like `codeHealth`'s engine fingerprint) catches the rest.
 24. **"As it stands now" copies a save with `JSON.parse(JSON.stringify(...))`** and deletes the seat; relations, promises and the like are copied with it, including the duplicate person ids in saves made before the id fix (`tools/idCheck.mjs file <save>` reports them). Another reason a save should carry a version that is checked.
-
-`newLeague.js` lines 330-720 now read (staff preview, player creation, point buy, copy, existing player).
 
 25. **A real bug: all academy prospects in the "pick an existing player" step share one id.** `getAcademyProspects` (`newLeague.js` line ~653) makes up to 4 per academy with `createStartPlayer`, which takes `nextId(save)` each time. The prospects are not in `save.playerDatabase` until one is chosen, so `nextId` returns the same number every time. Checked by running `createStartPlayer` eight times on a fresh league: ids `293,293,293,293,293,293,293,293`. The cards compare by `existing.playerId === player.id`, so every prospect card shows as selected together, and `begin` does `prospects.find(entry.id === existing.playerId)`, which returns the first prospect whatever card was clicked. The same applies to the "create a player" path only in that `remakePlayer` makes one player at a time (no clash). Fix: give each prospect its own id from a running counter (`reserveIds` from `js/league/ids.js` fits), or reserve the range in `getAcademyProspects`.
 26. **`remakePlayer` makes a new player on every click** (position, talent, start, age, "randomize") and keeps a `state.seed` counter for the draws; the discarded players are never saved, so no ids leak, but each call runs the full `createPlayer` (with its looks and loadouts) for one change in a form. Fine at this size.
 27. **The wizard text and numbers are literals in places:** the coach bars list (`["offense","Offense"]...`), the academy prospect talent and position cycles (`["modest","typical","gifted"][index % 3]`, `["pg","sg","sf","pf","c"][index % 5]`, ages `18 + (index % 2)`, and the count `ACADEMIES.length * 4`) belong in `data/league/startConfig.js`.
 
-`newLeague.js` 720-900, `seasonPage.js` 130-230, `teamPage.js` 232-276 and `match.js` 300-452 now read.
-
 28. **The trade acceptance rule is in the page.** `teamPage.js` proposes a one-for-one trade: `evaluateTrade` says whether it is legal, then the page itself refuses when `result.gainB < 0` ("they would lose value") and otherwise calls `executeTrade`. The AI trade window in `league/trades.js` uses the same gain test in its own code. One `proposeTrade(save, teamA, idsA, teamB, idsB)` returning `{ ok, reason }` and doing the swap, used by both, and open to more than one player a side (the page offers one for one only).
-29. **`match.js` resolves nothing.** Its shoot and play choices only write a log line ("X runs pick and roll from the wing"); only the pass step uses the vision roll and the defender movement. It is a sandbox for the set model, vision and defender placement, which the rewrite replaces. This settles finding 5: retire it at the cutover.
 30. **The standings table is hard-wired to four tournaments** (`["#","Team","T1","T2","T3","T4","Points"]` and `n < 4` in `seasonPage.js`); `SEASON_STEPS` has the count. Same for "Round 1..tournament.round" (read from the tournament, fine) and the bracket titles (finding 6).
 
-**Pages coverage after this part:** all of `js/pages/` read line by line except the view bodies of `newsPage.js` (60-242), `boardsPage.js` (rest), `trophyCabinet.js` (40-103) and `looks.js` (the card, grid and tab bodies); those are DOM builders over `league`/`season` functions, and a skim of their imports and loops found no rules in them.
 
 ## Other data (`data/league/`, `data/media/`, `data/player/`, `data/appearanceConfig.js`; 3,440 lines in 49 files)
-
-Read: `loadoutConfig.js` (top), `ruleConfig.js`, `ratingWeights.js` (head), and a mechanical scan of every export of these folders against every file in `js/`, `tools/`, the html pages and `data/`. The other config files are named constants with comments; I did not read each value.
 
 ### Findings (other data)
 
@@ -309,7 +281,7 @@ Read: `loadoutConfig.js` (top), `ruleConfig.js`, `ratingWeights.js` (head), and 
 3. **Only two of the twelve meeting rules can change at run time.** `save.rules` holds `foulFloor` and the log; the minutes cap is read through `getMinutesCap(key, league.rules)`. The other ten (salary cap, foul limit, hard-foul line, Cup format, roster size, contract length, trade windows, draft lottery, fourth-tournament multiplier, action clock) are module constants; `SALARY_CAP` alone is read in 14 places. A meeting can only change a rule that is read from the save, so before the meeting can be built the game needs one `getRules(save)` that returns the constants with the league's changes applied, and every reader goes through it. The engine gets its rule values (`foulFloor`, foul limit, shot clock, quarter length) from the same object, in `simulateGame`'s arguments.
 4. **`ratingWeights.js` (155 lines) is generated by `tools/ratingFit.js` from simulated old-engine games.** It is data made by a tool, the only such file. Keep it as data, regenerate after the cutover (already in the plan, step 7); the header comment says how.
 5. **Text and tuning in data files that the code treats as code:** `headlineBanks.js` (241 lines), `nicknameConfig.js` (177), `names.js` (737) are content, large and fine as they are; `teamIdentityConfig.js` (201) has the place and nickname pools. If the game is ever translated, these four are the text; nothing else needs to move.
-6. **Constants that belong to the old engine and will change with the time model** (`data/match/gameConfig.js`: `POSSESSIONS_PER_TEAM_PER_QUARTER`, `OVERTIME_POSSESSIONS_PER_TEAM`, `GAME_MINUTES`, `QUARTER_MINUTES`, `OVERTIME_MINUTES`; `staminaConfig.js`): already in the `data/match/` scan (quality-review) and in the plan.
+6. **Constants that belong to the old engine and will change with the time model** (`data/match/gameConfig.js`: `POSSESSIONS_PER_TEAM_PER_QUARTER`, `OVERTIME_POSSESSIONS_PER_TEAM`, `GAME_MINUTES`, `QUARTER_MINUTES`, `OVERTIME_MINUTES`; `staminaConfig.js`): already in the `data/match/` scan and in the plan.
 
 ## CSS and html (`css/` 16 files 1,675 lines; 18 html pages 994 lines)
 
@@ -322,52 +294,7 @@ Checked mechanically, not read rule by rule (no game rules live here): every cla
 3. **Page structure:** 17 of 18 html pages load `applyAppearance.js` (the player's colors); the exception is `courtBench.html`, the device test page, which has the only inline `<script>` in the repo. No html page has inline `style=` attributes.
 4. **Rewrite impact:** the pages that change are `game.html` (court, call panel, replay: `game.css`), `match.html` (retired), `setShapes.html` and the set-diagram styles (with the plays). All the other css stays.
 
-## Tools (`tools/`, 24 files, 2,452 lines)
-
-Read: the header comment of every tool, and `simulateGame.js` lines 1-30. Run (25 Dec, small sizes): `simulateGame.js`, `arcTest.mjs`, `matchups.js`, `simulate.js`, `slotSweep.js`, `overtimeScan.mjs`. Not run: `setPlays.js` (writes `docs/planned/set-plays.md` and a results file), `ratingSamples.js` (writes a samples file), `ratingFit.js` (needs samples), and the browser tools (`courtRenderRun`, `courtSceneShots`, `courtHeadShots`, `courtBudget`, `matchProfile`, `pageLoadTime`, `courtModelCheck`, `layerCheck`, `codeHealth`), which were run in earlier steps of this rewrite.
-
-| Group | Tools | What they are for |
-|---|---|---|
-| Balance and fitting (old engine) | `simulate.js`, `slotSweep.js`, `matchups.js`, `setPlays.js`, `statTeams.js`, `ratingSamples.js`, `ratingFit.js` | Stat value, slot value, matchup, set naturals, rating weights. All call the old engine; all are inputs to calibration. |
-| Season and league | `leagueSim.js`, `idCheck.mjs` | Multi-season run (tags, relations); id uniqueness (new, 25 Dec). |
-| Court | `arcTest.mjs`, `courtModelCheck.mjs`, `courtRenderRun.mjs`, `courtSceneShots.mjs`, `courtHeadShots.mjs`, `courtBudget.mjs` | Court model and renderer checks, shots, speed budget. |
-| Rewrite status | `matchProfile.mjs`, `layerCheck.mjs`, `codeHealth.mjs`, `pageLoadTime.mjs`, `situationScan.js`, `overtimeScan.mjs` | Scorecard measurements. |
-| Single game | `simulateGame.js` | One game, box score, log. |
-
-### Findings (tools)
-
-1. **`simulateGame.js` is broken.** It stops with "A game team needs a coach (Team 1)": the tool was written before coaches existed and passes no coach to `playGame` (`game.js` line 38 throws). The coach entity is in every league (`generateLeague` returns `coaches`); the fix is to pass `league.coaches` by team. All other tools that call the engine ran.
-2. **`overtimeScan.mjs` is a browser tool with a required first argument** (the path of Playwright) and needs the game server on port 8123 and a saved game in `/tmp/gamesave.json`. Run without arguments it fails with "Cannot find package 'undefined'", which is its usage error, not a fault. Replace it with the Node-only overtime count (`/tmp/otscan.mjs` of 25 Dec) when the engine interface exists.
-3. **Seven tools replace `Math.random` globally to get a seed** (`matchups.js`, `ratingSamples.js`, `simulate.js`, `simulateGame.js`, `situationScan.js`, `courtModelCheck.mjs`, `matchProfile.mjs`; `simulateGame.js` carries its own mulberry32 copy). Same workaround as in the new-league page; named rolls remove it (Generation finding 1).
-4. **Which tools survive the cutover:** retire `setPlays.js` and `slotSweep.js` (they measure set zones and slots, the old set model); keep and adapt `simulate.js`, `matchups.js`, `statTeams.js`, `ratingSamples.js`, `ratingFit.js` (against `match3`), `leagueSim.js`, `idCheck.mjs`, `situationScan.js`; keep the court and rewrite-status tools as they are, with `courtModelCheck` and the court tools pointed at `court3` when it exists.
-5. **No tool checks the avatars** or the poster output (Shared finding 7); the poster and avatar code is checked only by looking. A render-to-file check per poster, run in the headless browser, would put them in the same net as the court.
-
-## Court (`js/court/`, 9 files, 2,388 lines; built 25 Dec, listed for what `court3` can reuse)
-
-Read in full: all nine files (the first three on the first pass, the other six on the second pass, same day, with the findings under "Second pass" below). These were written and checked in this rewrite's earlier steps (court model v2, the layered renderer).
-
-| File | What it is | Depends on events? | For `court3` |
-|---|---|---|---|
-| `courtPaths.js` | Pure motion pieces: a walk along a path in time with easing and a speed limit, curves, pass arcs, flights. | no | **keep** |
-| `courtSample.js` | The court at time t from a timeline: figures, ball, effects (jump, shake, lunge), the scene. | no (reads the timeline) | **keep** |
-| `courtLayout.js`, `courtTokens.js` | Geometry, viewboxes, token drawing (heads, ball, hoops, floor). | no (0 event checks) | **keep** |
-| `courtPlayer.js` | The clock that plays the model and calls the renderer. | no | **keep** |
-| `courtRender.js` | The layered renderer: layers, camera, tokens set from a sample. | 3 event-type checks | **keep and adapt** |
-| `courtBuild.js` | Turns events into scenes: a picture per frame group, stoppages, the jump ball. | yes | **replace**: with the mover, the engine writes positions and the court plays them |
-| `courtTimeline.js` | Builds each scene's walks from events and zones (6 event checks, imports `zones.js`). | yes | **replace** |
-| `courtMotion.js` | One motion recipe per event type (17 checks; shot, rebound, foul, pass...). | yes | **replace** (the mover and play primitives produce the paths) |
-
-### Findings (court)
-
-1. **The split is already the right one.** Everything that does not know the event types (paths, sampling, layout, tokens, player clock) is reusable as it stands; everything that reconstructs movement from events (`courtBuild`, `courtTimeline`, `courtMotion`, about 1,000 lines) is the part the engine's own positions replace. This matches `court-model-v3.md`.
-2. **The court imports from the match folder**: `toPictureY`, `createSvgElement`, `createCourtLines` and `createFarCourtLines` come from `js/match/setDiagram.js`, the DOM-using file the layer check flags, and `courtLayout.js` and `courtTimeline.js` read `data/match/zones.js` (the zone model, replaced by "position is the truth, `zoneOf(x,y)` derived"). Move the court-line drawing and `toPictureY` into `js/court/` so the court no longer depends on `match/`, and so the layer-check violation in `setDiagram.js` is removed with it (it stays for the set diagrams used by `setShapes.js` and `looks.js`).
-3. **`hashNumber` in `courtPaths.js` repeats `hashText`** of `shared/seeded.js` (FNV-1a, divided by 2^32); `courtMotion.js` uses it for per-event angles and lengths. One hash.
-4. **Seeded motion from the player and possession numbers** (`courtMotion.js` lines 225-228): variation of the paths is derived from the event ids, so the same game always draws the same court. Keep that property in `court3` (the same replay must look the same).
-
-
-## Second pass (25 Dec): the page view bodies, the six court files, the avatar files, the config values
-
-What this pass read: `newsPage.js` 60-242, `boardsPage.js`, `trophyCabinet.js`, `looks.js` in full; `courtTimeline.js`, `courtMotion.js`, `courtRender.js`, `courtLayout.js`, `courtTokens.js`, `courtPlayer.js` in full; `avatar.js` in full and the other avatar files by their export lists, entry counts and the dead-path check (not path by path: a path string is geometry and is checked by drawing it, see finding AVA-3); the values of `data/league/` (all but the text in `teamIdentityConfig.js`, `commandLines.js`, `meetingQuotes.js`), `data/media/paperConfig.js` and `fanConfig.js`, and `data/player/` (coach look, loadout, behavior, development, size, progression, player, avatar, body shape). Not read: the text banks (`headlineBanks.js`, `nicknameConfig.js`, `names.js`, `teamIdentityConfig.js`), `poseConfig.js`, `ratingWeights.js` (generated), and `data/match/` (belongs to the engine inventory in `rule-inventory.md`).
+## Second pass: the page view bodies, the six court files, the avatar files, the config values
 
 ### Pages (view bodies)
 
@@ -377,24 +304,11 @@ What this pass read: `newsPage.js` 60-242, `boardsPage.js`, `trophyCabinet.js`, 
 4. `looks.js`: `state.shown` and `state.age` are set and never read; `grid(cards, total, more, size)` takes `total` and `more` and never uses them. Its "in game" tab builds the court with `createToken`, `setToken`, `getRefereePlaces` from `js/court/` and `createCourtLines` from `js/match/setDiagram.js`, with five hard-coded spots: it is the second consumer of the court token API (after `courtRender.js`), so `court3` keeps that API or this tab changes with it.
 5. `trophyCabinet.js` keeps its dust and web colors and the 400 x 120 box as literals in the drawing; the thresholds (`DUST_FROM`, `WEBS_FROM`, `HEAVY_FROM`) are in config.
 
-### Court (bodies)
-
-6. **`addScene` (`courtTimeline.js`) is 424 lines and `playEvent` (`courtMotion.js`) 350: the two longest functions in the repo** (`tools/codeHealth.mjs`). `addScene` does the layout of the scene, the clock, the walks, the ball pieces, the camera, the roles and the commit, with about 25 closures over shared variables; `playEvent` receives them as one object `m` with about 40 members and is one `if` per event type. Both are what `court3` replaces by engine positions, so the fault is not carried over, but the same shape must not be rebuilt in `js/court3/`.
-7. Dead and write-only things in the court model, each checked with grep: `expect` (an array every event type pushes to and `addScene` stores on the scene; nothing reads `scene.expect`); `side0` (defined, never used); `tl.scenesEffects` (written, never created in `createTimeline`, never read); `T1Guess = Infinity`; `void at` after an unused `let at`; `Math.min(minMs, minMs)`; `Math.max(COURT_MOTION.interceptMs, 0)`; `S + walkEndOf(...) - S`; in `courtRender.js` `void COURT_BALL; void easedShare;` (two imports kept alive by a statement; `COURT_BALL` has a second import line of its own from the module that the first import line already reads) and `void rise`. The unused imports in `courtTimeline.js` are the ones already on the follow-up list.
-8. **The ball speed 55 feet per second is a literal three times in `courtMotion.js`** (tip, interception, steal) while `COURT_MOTION.passFeetPerSecond` exists. Further literals in the recipes: 350, 120 and 500 ms, and the shares 0.55, 0.62, 0.45, 0.08, 0.85 and 0.6, and the free-throw miss offset of 4 and 3 feet. They belong in `courtViewConfig.js` with names (standing rule: tuning numbers are named constants).
-9. **The court has two render paths.** `COURT_LAYERS` (switched off by `?layers=off`) keeps the old one-svg drawing alive beside the layered one; `.layered` is tested in 8 places in `courtRender.js`. The layered path is the one measured and chosen. Remove the one-svg path in `court3` (a switch that is never used is the thing the standing rule on dead code is about); `?layers=off` is a debugging tool at most.
-10. **The drawing moves people the engine did not.** `courtLayout.js` `getDefenderPlace` steps a defender out from his man when closer than `COURT_DEFENDER_MIN_DRAW_FEET`, and `spreadFigures` pushes figures apart by two soft passes and a hard one ("only the drawing moves"). The engine's position is therefore not what the court shows. With `match3` the position is the truth, so body spacing has to be a rule in the mover (collision), not a correction in the picture. This is the same item as "zones to positions" in `court-model-v3.md`, and the reason it is not cosmetic.
-11. **`isTurnedAround` guesses that the court turned** by comparing the ten positions of two pictures (thresholds 8 players, 12 feet, 0.5 in code) instead of being told which basket the offense attacks. The engine knows the direction of every possession; the event should carry it. Same for the half-court / full-court choice (`frame.furthest > COURT_FULL_MIN_Y_FEET`) and for `makeTipFrame`, which fakes a frame for the jump ball.
-12. Comments that name files that are gone or moved: `courtLayout.js` refers to "courtPhase.js" (it exists in `js/match/`, and is old-engine code), to the "old court view (archive/court-v1/courtViewV1.js)" and to `turnCourt`. Fix in `court3` by writing the new comments, not by editing these.
-13. The colors of the drawing (`#1f1b3a` outline, `#f4efe6`, the whistle, the hoop parts `#2b2f3a`, `#3a3f4c`...) are literals in `courtTokens.js` and `courtRender.js`; `OUTLINE` exists in `avatarParts.js` with the same value as the literal. The state of a replay lives in three places: the timeline (`tl.state`), the render object (`court.*`) and a loose `tl.reboundDone`.
-14. The ease-in-out is written three times (`easedShare` in `courtPaths.js`, and the quadratic form in `boxAt` and `turnAt` in `courtRender.js`); the two shapes differ slightly. One function.
-15. `createCourtPlayer` has no teardown (the animation frame, the `ResizeObserver` of the layered screen); harmless on a page that is left, a leak if a page ever builds more than one court (the same shape as `fit.js` in the shared section).
-
 ### Avatar
 
 16. **AVA-1: the old limbed figure is still in the code behind a constant.** `AVATAR_BODY_STYLE = "round"` in `bodyShapeConfig.js` ("until it is removed"). Two functions carry the whole old branch after their round `return`: `createAvatarSvg` in `avatar.js` (about 45 lines) and `createCoachSvg` in `coachAvatar.js` (lines 123-189, with legs, sleeves and arms). Dead with it: `drawHand` (`avatar.js`), `armPath` and `ARM_POINTS`, `drawArmGear`, `drawShorts`, `drawJersey`, `CUT_PARTS` and `BUILD_PARTS` in `avatarBody.js`, and `WRISTBAND_PARTS` in `avatarParts.js`. **Not dead:** `getHandSpot`, `EXTRA_ARM_POSES` and `SIDED_POSES` (the round figure's extra poses use them), `TORSO_PATH`, `PATTERN_PARTS` (the court tokens) and `drawTowel`. `archive/avatar-v1/` already holds the old design. Remove the branches and the dead parts.
-17. **AVA-2: looks are generated with parts that are then stripped.** `createAvatarSvg` sets headwear, eyewear, arm sleeves, jersey cut and wristband to nothing for every drawing (Ola, 24 Dec). Three of the chances are already 0 in `avatarConfig.js` (`HEADWEAR_CHANCE`, `EYEWEAR_CHANCE`, `SHOOTING_SLEEVE_CHANCE`), but `WRISTBAND_CHANCE` is 0.1: a tenth of the players carry a wristband that is never drawn. `look.js` is seeded from the player's identity (not the global stream), so removing the parts changes the look of existing identities once (the draw order shifts) and nothing else. Decide in the intake: remove them, or keep them as saved data and stop stripping.
-18. **AVA-3: no check draws every part.** The registries hold about 170 entries (hair 54, face 25, parts 58, expressions 31) of path strings. A render of every id in every registry, parsed as svg, would catch a broken path; nothing ran one until `tools/avatarCheck.mjs` (25 Dec, see finding 51). Cheap to add to `tools/` with the avatar markup (Node, no browser needed for well-formedness; the headless browser for a picture sheet).
+17. **AVA-2: looks are generated with parts that are then stripped.** `createAvatarSvg` sets headwear, eyewear, arm sleeves, jersey cut and wristband to nothing for every drawing. Three of the chances are already 0 in `avatarConfig.js` (`HEADWEAR_CHANCE`, `EYEWEAR_CHANCE`, `SHOOTING_SLEEVE_CHANCE`), but `WRISTBAND_CHANCE` is 0.1: a tenth of the players carry a wristband that is never drawn. `look.js` is seeded from the player's identity (not the global stream), so removing the parts changes the look of existing identities once (the draw order shifts) and nothing else. Decide in the intake: remove them, or keep them as saved data and stop stripping.
+18. **AVA-3: no check draws every part.** The registries hold about 170 entries (hair 54, face 25, parts 58, expressions 31) of path strings. A render of every id in every registry, parsed as svg, would catch a broken path; nothing ran one until `tools/avatarCheck.mjs`. Cheap to add to `tools/` with the avatar markup (Node, no browser needed for well-formedness; the headless browser for a picture sheet).
 19. `drawRoundHand` and `drawRoundHandAt` (`avatarRound.js`) draw hands two ways (`drawHand` in `avatar.js` is the old one, see AVA-1); the trophy, ball, staff and the MVP items (`drawHeadItems`, `drawBodyItems`) are SVG strings with literal colors inside `avatar.js` (the MVP items are also described in `awardsConfig.js`). One file for the held and worn items.
 
 ### Config values
@@ -406,13 +320,10 @@ What this pass read: `newsPage.js` 60-242, `boardsPage.js`, `trophyCabinet.js`, 
 24. **The number of teams is a literal in many configs although `TEAM_COUNT = 16` exists:** `FREE_AGENT_LEVELS` (5 + 6 + 5), `EXPECTATIONS` (`maxRank: 16`), `LOTTERY_WEIGHTS` (16 entries; `offseason.js` line 114 indexes it by the place among the teams that missed the Cup, so at most the first 8 are read), `CIRCUIT_POINTS_TOP = 160` ("160 down to 10 in steps of 10"), `PASS_VOTES: 10` ("of the 16"), `ROOKIE_SALARY` over picks 1 to 32, `REFEREE_POOL_SIZE = 24`, and the literal 3 in the academy text of `PLAYER_STARTS` (`ACADEMY_APPLY_LIMIT` is 3). A league of another size needs each of them derived.
 25. **The coach's minute nudges are in the old engine's unit.** `MINUTE_BOOST_POINTS = 0.008` (`commandConfig.js`), `MODE_BOOST_POINTS = 0.006` and `PLEASE_POINTS = 0.008` (`modeConfig.js`) are "points per possession" added to a player's worth in the substitution value, where one strength point is `SUB_POINTS_PER_STRENGTH = 0.0016`. They are tuned to `possession.js`'s substitution formula. `match3` needs these as what they mean, a wish for minutes, with the unit conversion in one place of the engine interface.
 26. **The `newCoach` story has no emitter.** It is in all four paper weight tables (`paperConfig.js`), in `fanConfig.js` topics, in `headlineBanks.js` and in `poseConfig.js`, and no code in `js/` creates an event of that type (grep). The first paper weight table has 26 keys; seven of them have the same value in all four tables. One base table and four overrides.
-27. **Comments in config that are no longer true:** `behaviorConfig.js` ("Nothing in the match reads them yet": `possession.js`, `game.js` and `coachSettings.js` read drift and screening; `moraleHit`: applied in `game.js` lines 288 and 614), `loadoutConfig.js` ("Still open, 30 is a placeholder"), `coachGenerationConfig.js` ("The tag does nothing in the game yet": `formerPlayer` is set in `coachGenerator.js` by an unseeded `Math.random()` and no code reads it, so it is write-only). `ruleConfig.js` points the foul-out rule to `FOUL_OUT in foulConfig.js`: the file exists but has no `FOUL_OUT`; the limit is `PERSONAL_FOUL_LIMIT` in `data/match/gameConfig.js`.
 28. **Two numbers kept twice by hand:** the body mass index mean and spread (24.4 and 1.7) are in `sizeConfig.js` (`WEIGHT_BMI_*`) and again in `bodyShapeConfig.js` (`BODY_SHAPE_RULE.massAverage`, `massSpread`); the average height 200 in `BODY_SHAPE_RULE` is the mean of `HEIGHT_BY_POSITION` by hand. `FAME_EXPONENT = 60` in `fanConfig.js` makes a follower count move by orders of magnitude over a few rating points (value^60); it works, but a change of one point in the exponent is a different league.
 29. Naming: `playerConfig.js` and `developmentConfig.js` export `positions`, `basketballAttributes`, `baseRatings` and `decline` in lower case, the rest of the config files upper snake case.
 
-### Second pass, part 2 (25 Dec): text banks, poses, names, rating weights, match config
-
-Read: `headlineBanks.js` (counted and checked by script, the first 120 lines read), `nicknameConfig.js` (read, checked by script), `teamIdentityConfig.js` (first 60 lines read, checked by script), `poseConfig.js` (read, every reference checked by script), `names.js` (header read, checked by script), `ratingWeights.js` (checked by script), and in `data/match/` `outcomeConfig.js`, `gameConfig.js`, `staminaConfig.js`, `courtViewConfig.js` (first 60 lines), the first 24-32 lines of `formConfig`, `foulHardnessConfig`, `schemes`, `defenseConfig`, `transitionConfig`, `driveConfig`, `sets`, `controlsConfig`. Not read line by line: the rest of `data/match/` (the engine inventory in `rule-inventory.md` covers what the engine does with them), and the middle of the name, nickname and color lists (they are lists of words; checked for duplicates and odd entries by script).
+### Second pass, part 2: text banks, poses, names, rating weights, match config
 
 30. **Headlines.** 27 event types x 5 voices = 135 banks, 805 headlines and 151 blurbs. Every voice exists for every type; every bank has at least 5 variants except 5 blurb banks with 4. All 44 slots used in the text are named in `js/media` (the header comment of the file lists only 24 of them). Six lines are the same text in two banks (e.g. "{team} beat {opp} {score}" in both `upset` and `blowout`).
 31. **Rules written into the text.** 17 lines say "four" games, "0-4" or "three opponents in a row" (the `champion` and `winless` headlines, and the `champion`, `winless` and `cupChampion` blurbs; 13 headline strings and 4 blurb strings in all). They are true for `TOURNAMENT_ROUNDS = 4` (`seasonConfig.js`) and become false if either changes. Make them slots ({games}, {rounds}) filled from the season config.
@@ -426,10 +337,9 @@ Read: `headlineBanks.js` (counted and checked by script, the first 120 lines rea
 39. **Two tables say what a shot uses, and they differ.** `outcomeConfig.js` `shotStats`: post = hook 0.6 + fadeaway 0.4, mid = midRange. `progressionConfig.js` `SHOT_USE`: post = hook 0.6 + postControl 0.4, mid = midRange 1 + fadeaway 0.3. A player's bars fill for stats the shot did not use (postControl on a post shot) and not for the one it did (fadeaway on a post shot). One table, read by both.
 40. **Calibration artefacts in the match config.** `REBOUND_OFFENSE_MULTIPLIER = 0.36` is a multiplier "tuned so that an average offense gets about 0.26 of the misses"; with the reach model it is a fudge that hides the model's own bias, and in `match3` the share should come out of the model. About 50 comments across `data/` say "first guesses" or "to tune".
 41. **Everything in the stamina and substitution config is per possession or per action:** `DRAIN_PER_POSSESSION`, `RECOVERY_PER_POSSESSION`, `MIN_STINT_POSSESSIONS = 12`, `SUB_HORIZON = 26`, `TIMEOUT_HORIZON = 8`, `ACTIONS_PER_POSSESSION = 8`, `ACTIONS_AFTER_OFFENSIVE_REBOUND = 4` ("actions of 3 seconds"). The time model turns these into seconds. List them in `engine-v3-design.md` as the constants that change unit, not only value.
-42. **Stale or wrong comments in the match config:** `gameConfig.js` says timeouts are "Not used by the engine yet" (`game.js` line 298 and `gameView.js` line 167 use them); `courtViewConfig.js` begins "see js/pages/courtView.js", which is removed; `defenseConfig.js` says a scheme "will be able to override these later" (`schemes.js` already does, through `gapScale` and `sagBelow`). `MORALE_HIT` in `coachSettingsConfig.js` is accurate: `game.js` writes `side.morale` (lines 289 and 615) and nothing reads it, so the morale of the old engine is write-only (the decision of 25 Dec that morale moves ratings is new work, not a port).
 43. **Branches for old saves in the engine config** (`outcomeConfig.js`: "Players without strength (old saves) are 1", "a player without those values (old save)"; `defenseConfig.js`: "A defender with no speed rating (a player from an old save)"). With old saves refused (decided), these go in `match3`.
 
-### Second pass, part 3 (25 Dec): the six `data/match/` files read in full
+### Second pass, part 3: the six `data/match/` files read in full
 
 `formConfig.js`, `foulHardnessConfig.js`, `schemes.js`, `defenseConfig.js`, `sets.js`, `controlsConfig.js` (473 lines), read and run.
 
@@ -441,13 +351,13 @@ Read: `headlineBanks.js` (counted and checked by script, the first 120 lines rea
 49. **Controls.** Default keys repeat across groups on purpose (`drop` and `home` are both "w", `hedge` and `gap` "e", `switch` and `sag` "r", `stay` and `shoot` "s"): `KEY_GROUPS` lists which keys can be on the screen together, and the script found no clash inside any group. Every key has a label and a section. A new option kind needs entries in four places (`DEFAULT_KEYS`, `KEY_GROUPS`, `KEY_LABELS`, `KEY_SECTIONS`).
 50. **Exports nothing references:** `COURT_FULL_MAX_WIDTH_PX` (`courtViewConfig.js`), `SETTING_STEPS` (`coachSettingsConfig.js`), `NEEDS` (`playLibrary.js`), `schemeIds`. (Searched `js/`, `data/`, `tools/` and the html files by name.)
 
-### Avatar review (25 Dec): is it right to keep the avatar out of the rewrite?
+### Avatar review: is it right to keep the avatar out of the rewrite?
 
 51. **Verdict: yes, keep it.** Seven avatar files in `js/shared/` plus `js/media/poses.js` are 1,668 lines, and `coachAvatar.js` adds 194. Of the top-level functions the longest are `createCoachSvg` 80 and `createAvatarSvg` 68 lines (measured); the others are under 40 (the hair and face parts are small functions inside the registries and were not measured one by one). The drawing is string building with no DOM (two wrappers, `createAvatarElement` and `createCoachElement`, call `document.createElement`). Parts are registries, so a new part is one entry. Its outside surface is narrow and the court depends on it: `createAvatarHeadMarkup`, `drawHead`, `createAvatarSvg`, `createCoachSvg` and the `avatarBody.js` pieces the court tokens import. `court3` must keep calling that interface, so it is frozen until the avatar is changed on purpose. What is not right is small and is deletion or fixing, not a rewrite:
     - **Old limbed figure** behind `AVATAR_BODY_STYLE = "round"` (finding 16) is dead code in `avatar.js` and `coachAvatar.js`. Delete.
     - **Two global counters/states:** `nextBodyId()` in `avatarBody.js` is a module counter, so two draws of the same figure differ in their ids (checked: the same call twice gives different markup), and `withCourtOutline` in `avatarParts.js` switches a module variable for the length of a draw. Both work because drawing is synchronous; neither can be compared by markup without normalizing. Fine to keep; a render check must normalize ids (the tool does).
     - **Headwear and eyewear** are removed from the figure by `createAvatarSvg` (they are set to null) but `createAvatarHeadMarkup` still draws them if a look has them. At chance 0 no new look has them; only an old look with them would show them on the court and not on the card. Harmless under "no old saves"; a reason to delete the parts when the old figure goes.
-52. **`tools/avatarCheck.mjs` (new, Node, no browser, deterministic, exit code 1 on a problem).** It draws 176 parts (each registry id on a plain figure, with the head too), checks the markup (balanced tags, path data characters, no `undefined`/`NaN`), checks that no part draws nothing and no two parts of a registry draw the same, checks that every field the generator sets shows in the picture (separately on the card figure and on the head), and checks the ids that marks, back hair, expressions and poses name. Run result on 25 Dec: no malformed markup, no part that draws nothing, and 6 problems, all of them real:
+52. **`tools/avatarCheck.mjs` (new, Node, no browser, deterministic, exit code 1 on a problem).** It draws 176 parts (each registry id on a plain figure, with the head too), checks the markup (balanced tags, path data characters, no `undefined`/`NaN`), checks that no part draws nothing and no two parts of a registry draw the same, checks that every field the generator sets shows in the picture (separately on the card figure and on the head), and checks the ids that marks, back hair, expressions and poses name. Run result: no malformed markup, no part that draws nothing, and 6 problems, all of them real:
     - `build`: `lean`, `average`, `strong` and `heavy` draw the same figure (`BUILD_PARTS` belongs to the old limbed body; the round body takes its shape from `bodyShape`). The generator still sets `look.build` from the BMI.
     - `wristband` (chance 0.1), `jerseyCut` (a random cut is generated; the figure always draws the tank cut) and `armGear.elbowPad` (chance 0.04) are generated and not drawn on the figure.
     - Four removed kinds (headwear, eyewear, shooting sleeve, arm sleeves) are not drawn on the figure, as decided; they are counted, not reported.

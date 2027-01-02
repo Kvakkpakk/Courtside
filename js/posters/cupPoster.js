@@ -8,7 +8,7 @@ import { SEASON_STEPS } from "../../data/league/seasonConfig.js";
 import { POSTER } from "../../data/league/posterConfig.js";
 import { FULL_BOX, SEATED_BOX, esc, place, banner } from "./posterKit.js";
 
-// The poster of The Coronation (Ola, 24 Dec; docs/planned/cutscenes.md): the top star of each of the eight Cup teams looks up toward the throne, where the reigning Cup MVP
+// The poster of The Coronation: the top star of each of the eight Cup teams looks up toward the throne, where the reigning Cup MVP
 // sits with the crown on his head. If he did not make it, the crown sits on an empty chair. The name and the slogan of the tournament are the banner above.
 // Returns an svg string drawn from the real save.
 

@@ -17,10 +17,6 @@ export function getUnitSystem() {
   }
 }
 
-export function setUnitSystem(unitSystem) {
-  localStorage.setItem(UNIT_SYSTEM_STORAGE_KEY, unitSystem);
-}
-
 // A height in centimetres as text: "211 cm" or, in imperial, 6 feet 11 inches.
 export function formatHeight(centimetres, unitSystem = getUnitSystem()) {
   if (centimetres === undefined) {

@@ -1,6 +1,8 @@
-// Render checks of both court views (29 Dec, piece 5 of the vertical half court): built moments are drawn in the half court and the full court in a headless browser, and what is on the
+// Render checks of both court views: built moments are drawn in the half court and the full court in a headless browser, and what is on the
 // page is measured: all ten figures inside the picture and not cut off (corners, the edge of the picture), the ball at its holder's hands (held), inside the picture (loose) or gone
 // (no ball). Run with: node tools/court3RenderCheck.mjs [playwright path]. Needs playwright.
+// One run per batch of changes: more than one run needs Ola's approval first.
+console.log("One run per batch of changes: more than one run needs Ola's approval first.");
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -72,8 +74,11 @@ const results = await page.evaluate(async function () {
           const growX = (r.right - r.left) * 0.3, growY = (r.bottom - r.top) * 0.3;
           atHolder = center.x >= r.left - growX && center.x <= r.right + growX && center.y >= r.top - growY && center.y <= r.bottom + growY;
         }
+        // The ball is drawn in the figures' order: after the man who holds it with no other player between them, so a man in front of him hides it (half court only).
+        const holderEl = ball.holder === undefined ? null : figures.find(function (el) { return el.dataset.figure === String(all[ball.holder].id); });
+        const afterHolder = view === "half" && ball.holder !== 0 && holderEl !== null && ballEl !== null ? (function () { let e = ballEl.previousElementSibling; while (e !== null && e !== holderEl && !figures.includes(e)) { e = e.previousElementSibling; } return e === holderEl; })() : null;
         const ballInside = shown && center.x >= rootRect.left && center.x <= rootRect.right && center.y >= rootRect.top && center.y <= rootRect.bottom;
-        out.push({ name: view + (mirror ? " (other end, turned 180)" : "") + ", ball " + ballName, figures: figures.length, cut, shown, ballInside, atHolder, held: ball.holder !== undefined, none: ball.none === true });
+        out.push({ name: view + (mirror ? " (other end, turned 180)" : "") + ", ball " + ballName, figures: figures.length, cut, shown, ballInside, atHolder, afterHolder, held: ball.holder !== undefined, none: ball.none === true });
       }
     }
   }
@@ -82,7 +87,10 @@ const results = await page.evaluate(async function () {
 for (const result of results) {
   check(result.name + ": ten figures, none cut off by the edge of the picture" + (result.cut.length > 0 ? " (cut: " + result.cut.join(",") + ")" : ""), result.figures === 10 && result.cut.length === 0);
   if (result.none) { check(result.name + ": no ball drawn", !result.shown); }
-  else if (result.held) { check(result.name + ": the ball is at his hands", result.atHolder === true); }
+  else if (result.held) {
+    check(result.name + ": the ball is at his hands", result.atHolder === true);
+    if (result.afterHolder !== null) { check(result.name + ": drawn after its holder with no other player between, so a man in front hides it", result.afterHolder === true); }
+  }
   else { check(result.name + ": the loose ball is inside the picture", result.ballInside); }
 }
 check("no script errors", errors.length === 0);

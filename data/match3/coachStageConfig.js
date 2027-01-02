@@ -1,4 +1,4 @@
-// The coach's other changes at a stop (27 Dec; FOUL-02, CCH-05, FOUL-01 / GAME-23; the numbers are the old engine's in data/match/foulConfig.js and winChanceConfig.js, turned from possessions into units
+// The coach's other changes at a stop (FOUL-02, CCH-05, FOUL-01 / GAME-23; the numbers are the old engine's in data/match/foulConfig.js and winChanceConfig.js, turned from possessions into units
 // through UNITS_PER_POSSESSION). First guesses; recalibrate with the minutes and the late games.
 // Foul trouble: his foul rate is (his fouls + COACH_FOUL_RATE_PRIOR x COACH_FOUL_PRIOR_POSSESSIONS) / (the possessions he has played + COACH_FOUL_PRIOR_POSSESSIONS), read with noise of COACH_FOUL_RATE_NOISE
 // times the Tactics scale; the risk is the chance he reaches the limit in the rest of the game (Poisson over the possessions he would play, COACH_FOUL_PLAY_SHARE of those left) times half the possessions he
@@ -17,7 +17,7 @@ export const COACH_LATE_SAFE_WEIGHT = 2;
 export const COACH_LATE_STRENGTH_WEIGHT = 1;
 export const COACH_LATE_MARGIN = 4;
 export const COACH_LATE_NOISE = 4;
-// The coach's Tactics rating when the game does not give one, and the noise scale from it (the old coachConfig numbers).
+// The coach's Tactics rating when the game does not give one, and the noise scale from it.
 export const DEFAULT_TACTICS = 55;
 export const COACH_TACTICS_NOISE_MIN = 0.15;
 export const COACH_TACTICS_NOISE_BASE = 1;

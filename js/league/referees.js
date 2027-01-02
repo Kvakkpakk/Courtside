@@ -2,9 +2,9 @@ import * as config from "../../data/league/refereeConfig.js";
 import { createReferee } from "../generation/refereeGenerator.js";
 import { nextId } from "./ids.js";
 
-// The referee pool (Ola, 24 Dec). 24 referees work the league, three to a match, and they are rated on the calls they make. The best get the big matches, the worst of the
+// The referee pool. 24 referees work the league, three to a match, and they are rated on the calls they make. The best get the big matches, the worst of the
 // year are replaced by free agents, and the best of the year is the Referee of the Year. Numbers: data/league/refereeConfig.js.
-// Kept on the save: save.referees (everyone, with .status "active", "freeAgent" or "retired"), save.refereeAwards [{ year, refereeId, rating }],
+// Kept on the save: save.referees (everyone, with.status "active", "freeAgent" or "retired"), save.refereeAwards [{ year, refereeId, rating }],
 // and on the season: season.refStats[id] = { games, calls, missed, shaved, fooled }, season.crews["t1:5"] = [three ids].
 
 export function getActiveReferees(save) {
@@ -41,17 +41,6 @@ export function getGameCalls(game) {
     }
   }
   return { calls: calls + fooled + missed, missed: missed, shaved: shaved, fooled: fooled };
-}
-
-// Files a game's calls on each of the three referees who worked it.
-export function addRefereeStats(season, game, crewIds) {
-  if (crewIds === undefined) {
-    return;
-  }
-  if (season.refStats === undefined) {
-    season.refStats = {};
-  }
-  addRefereeCalls(season, getGameCalls(game), crewIds);
 }
 
 // Files a game's calls (getGameCalls, or getResultCalls of a match3 result) on each referee of the crew.

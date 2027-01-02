@@ -1,6 +1,6 @@
 # How Claude checks the court (notes for myself)
 
-Rewritten 25 Dec for the court model (`docs/built/court-model.md`). The old notes (live-page checks, draw log, Shift+D overlay, the traps of the WAAPI engine) are in `archive/court-v1/animation-checks-v1.md`. Ola finds glitches by eye in clips, so find them first by number, then confirm in frames.
+Checks for the court model (`docs/built/court-model.md`). Glitches are found by eye in clips, so find them first by number, then confirm in frames.
 
 ## Rules of thumb
 - **Measure first, look second.** Numbers (speed, distance, gaps) find pops, teleports and timing; frames show sides, order, orientation and "does it read".
@@ -11,7 +11,7 @@ Rewritten 25 Dec for the court model (`docs/built/court-model.md`). The old note
 ## Checks
 1. `node tools/courtModelCheck.mjs [games]` (limits in `data/match/courtChecksConfig.js`): builds each game's timeline, samples every 40 ms. Flags: `build error`, `scene gap`, `speed` (person > 40 ft/s), `ball speed` (> 80 ft/s), `overlap` (two on the court closer than 0.5 ft for 500 ms), `ball missing`, `ball far at end` (the ball not with its holder at the end of a picture, shots and free throws excepted), `event without scene`. 60 games (126k scenes, 6.5M samples): no flags.
 2. `node tools/courtRenderRun.mjs <playwright> [pairs] [stepMs]` (needs the page served: `python3 -m http.server 8123` in `/home/claude/build`, and `/tmp/gamesave.json`): draws whole games on the real screen at every step and flags exceptions, NaN transforms, a missing ball, a court without ten players. Two games, 79k frames: none.
-3. `node tools/courtSceneShots.mjs <playwright> <kind> [seed] [out]` films a rare situation as 8 stills (kinds: block, steal, intercept, freeThrows, tip, timeout, substitution, miss, made, foul, drive, pickAndRoll, lowPost, double, cut, screen, gamble, turn; drive/cut/screen/pickAndRoll pick the scene where the actor moves most; `tip` with seed 8 teams 1 and 2 is an overtime game, the last tip is the overtime one); stills are `/tmp/strip0..7.png`. Use it for the situations Ola has asked to be checked (blocks, timeouts, steal types, overtime tips, free-throw and substitution combinations). `tools/situationScan.js [games]` lists where each situation occurs (seed, event).
+3. `node tools/courtSceneShots.mjs <playwright> <kind> [seed] [out]` films a rare situation as 8 stills (kinds: block, steal, intercept, freeThrows, tip, timeout, substitution, miss, made, foul, drive, pickAndRoll, lowPost, double, cut, screen, gamble, turn; drive/cut/screen/pickAndRoll pick the scene where the actor moves most; `tip` with seed 8 teams 1 and 2 is an overtime game, the last tip is the overtime one); stills are `/tmp/strip0..7.png`. Use it for the situations to be checked (blocks, timeouts, steal types, overtime tips, free-throw and substitution combinations). `tools/situationScan.js [games]` lists where each situation occurs (seed, event).
 4. `node tools/arcTest.mjs`: the pass arc (4320 passes, never backwards).
 5. For a change to motion: Node check first, then the render run, then a strip or a clip.
 

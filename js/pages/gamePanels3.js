@@ -1,5 +1,6 @@
 import { buildBox } from "../match3/flow/boxScore.js";
 import { getShortName } from "../shared/names.js";
+import { UNITS_PER_MINUTE } from "../../data/match3/readersConfig.js";
 
 // The panels of the match3 game page: the play-by-play, the box score and the lineups, each drawn from what the court clock has shown so far (a line, a box row and a score never
 // come before the court shows it). Plain functions on elements; no state of their own.
@@ -57,7 +58,7 @@ function percentOf(made, tried) {
 }
 
 function boxRow(player, line) {
-  const cells = [getShortName(player), Math.round(line.units / 60), line.points, percentOf(line.fgm, line.fga), percentOf(line.tpm, line.tpa), percentOf(line.ftm, line.fta), line.oreb + line.dreb, line.assists, line.steals, line.turnovers, line.fouls, line.plusMinus > 0 ? "+" + line.plusMinus : line.plusMinus];
+  const cells = [getShortName(player), Math.round(line.units / UNITS_PER_MINUTE), line.points, percentOf(line.fgm, line.fga), percentOf(line.tpm, line.tpa), percentOf(line.ftm, line.fta), line.oreb + line.dreb, line.assists, line.steals, line.turnovers, line.fouls, line.plusMinus > 0 ? "+" + line.plusMinus : line.plusMinus];
   const row = make("tr");
   for (const cell of cells) {
     row.append(make("td", "", String(cell)));
@@ -124,7 +125,7 @@ export function drawPrompt(panel, described, onChoose) {
   panel.append(list);
 }
 
-// The banner under the court (Ola, 25 Dec: timeouts and substitutions are shown with a banner; 29 Dec: and a made shot that is fouled, "and one"): the latest timeout, substitution, period
+// The banner under the court: the latest timeout, substitution, period
 // start or period end, or and-one, whose court time is within BANNER_MS before now; "" when there is none. `name(id)` is the short name of a player.
 const BANNER_TYPES = ["timeout", "substitution", "periodStart", "periodEnd"];
 const BANNER_MS = 2500;

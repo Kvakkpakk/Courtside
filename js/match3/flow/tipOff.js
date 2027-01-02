@@ -1,10 +1,12 @@
 import { getRating, canRead } from "../core/ratings.js";
+import { placeOnHex } from "../hex/hexPlace.js";
 import { roll } from "../core/rolls.js";
 import { ROLL_NAMES } from "../core/rollNames.js";
 import { spend } from "../core/clock.js";
 import { createFloor, addAttacker, addDefender, snapshotFloor } from "../movers/moverModel.js";
 import { addFrame, pushEvent } from "../events/eventWriter.js";
 import { getBringUpId } from "./entryRoles.js";
+import { getBestHandler } from "../core/handlerScore.js";
 import { runBringUp } from "./advance.js";
 import * as tipConfig from "../../../data/match/tipOffConfig.js";
 import * as timeConfig from "../../../data/match3/timeConfig.js";
@@ -60,7 +62,7 @@ export function makeTipFloor(setup, winnerJumperId, loserJumperId) {
   for (const id of setup.offense.assignment) {
     addDefender(floor, setup.matchup[id], id, false);
   }
-  const place = function (mover, point) { mover.x = point.x; mover.y = point.y; mover.heading = 0; };
+  const place = function (mover, point) { placeOnHex(floor, mover, point); mover.heading = 0; };
   const defenders = setup.offense.assignment.map(function (id) { return setup.matchup[id]; });
   const around = TIP_SPOTS.around;
   let offenseIndex = 0;
@@ -76,17 +78,29 @@ export function makeTipFloor(setup, winnerJumperId, loserJumperId) {
   return floor;
 }
 
-// The way into the possession after a jump ball (the `advance` of the possession): the toss and the tap cost the units, the winner taps to the bring-up man (the coach's pick,
-// else the best handler), who has the ball from the circle; the entry goes on as after a rebound (advance.js). The tap is not rolled: the winner of the tip decides where it goes.
+// The man the tap goes to: the bring-up man (the coach's pick, else the best handler), who stands on one of the tiles round the circle. A jumper may not catch the ball until a
+// non-jumper has touched it (NBA rule 6), so when the bring-up man is the winner himself the tap goes to the best handler of the other four.
+export function getTapReceiverId(setup, ratingContext) {
+  const bringUpId = getBringUpId(setup, ratingContext);
+  if (bringUpId !== setup.tip.winnerId) {
+    return bringUpId;
+  }
+  const others = setup.offense.players.filter(function (player) { return setup.offense.assignment.includes(player.id) && player.id !== setup.tip.winnerId; });
+  return getBestHandler(others, ratingContext).id;
+}
+
+// The way into the possession after a jump ball (the `advance` of the possession): the toss and the tap cost the units, the winner taps to a teammate on a tile round the circle (`getTapReceiverId`: the bring-up man, never the winner
+// himself), who has the ball from there; the entry goes on as after a rebound (advance.js). The tap is not rolled: the winner of the tip decides where it goes.
 export function runTipOff(context, setup) {
   const floor = context.floor;
   const winnerId = setup.tip.winnerId;
-  const toId = getBringUpId(setup, context.ratingContext);
+  const toId = getTapReceiverId(setup, context.ratingContext);
   spend(context.clock, timeConfig.TIP_UNITS);
   const event = pushEvent(context.log, "tip", winnerId, { loserId: setup.tip.loserId, toId, units: timeConfig.TIP_UNITS });
   floor.ball.holder = toId;
   delete floor.ball.point;
   event.frameId = addFrame(context.log, snapshotFloor(floor, context.log.attackDir));
   context.handlerId = toId;
-  return runBringUp(context, { ...setup, how: "tip" });
+  // The man the tap went to is the bring-up man of this possession (the next in line when the designated one is the winner), so there is no outlet pass.
+  return runBringUp(context, { ...setup, how: "tip", offense: { ...setup.offense, bringUpId: toId } });
 }

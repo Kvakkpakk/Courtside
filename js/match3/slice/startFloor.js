@@ -1,11 +1,10 @@
-import { getRating } from "../core/ratings.js";
 import { getBestHandler } from "../core/handlerScore.js";
 import { roll } from "../core/rolls.js";
 import { ROLL_NAMES } from "../core/rollNames.js";
-import { createFloor, addAttacker, addDefender, separate } from "../movers/moverModel.js";
+import { createFloor, addAttacker, addDefender } from "../movers/moverModel.js";
 import { SLICE_HANDLER_ZONES } from "../../../data/match3/driveAndKickConfig.js";
 
-// How a possession's floor starts (split out of runSlicePossession, 26 Dec). A set possession builds a fresh floor from the set's zones; a continued one (an offensive
+// How a possession's floor starts (split out of runSlicePossession). A set possession builds a fresh floor from the set's zones; a continued one (an offensive
 // rebound) is handed in by the possession before and is not built here.
 
 // The handler: given, or the best ball handler of the five.
@@ -39,6 +38,5 @@ export function makeSetFloor(setup, handlerId) {
   for (const id of setup.offense.assignment) {
     addDefender(floor, setup.matchup[id], id, id === handlerId);
   }
-  separate(floor);
   return floor;
 }

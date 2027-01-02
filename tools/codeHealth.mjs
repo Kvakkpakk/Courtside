@@ -1,7 +1,7 @@
 // Code health numbers for the rewrite scorecard (docs/planned/rewrite-scorecard.md): lines per folder, the largest files, the longest functions,
 // how many files import each other in a circle, and how many `context.` style shared-state references there are in the biggest files.
-//   node tools/codeHealth.mjs [folder ...] [--json out.json]
-// A function is counted from a line that starts a function at the left margin (function, async function, function*, export ...) to the next line that is
+//   node tools/codeHealth.mjs [folder...] [--json out.json]
+// A function is counted from a line that starts a function at the left margin (function, async function, function*, export...) to the next line that is
 // just "}" at the left margin. This is a rough measure (nested helpers are part of the outer function), the same on the old and the new code.
 import fs from "node:fs";
 import path from "node:path";

@@ -4,7 +4,7 @@ import { getAllShapes, getShapeKey } from "../../js/sets/shapes.js";
 // Plays such as the flop are actions run out of a set, and are not sets.
 // Each slot has a zone, the positions that suit it best (first is the best fit) and
 // optionally playtypes that suit it (a player with one of them in his loadout gets a bonus).
-// This only sets the default. The user can swap players in a set (see js/match/setAssignment.js).
+// This only sets the default. The user can swap players in a set (see js/match3/team/setAssignment.js).
 const namedSets = {
   horns: {
     label: "Horns",
@@ -58,7 +58,7 @@ const namedSets = {
   },
 };
 
-// All the shapes are playable sets (Ola, 24 Dec): the five above are the named ones, and every other shape gets slots from the defaults of its zones.
+// All the shapes are playable sets: the five above are the named ones, and every other shape gets slots from the defaults of its zones.
 // The positions and playtypes of a zone are what suits it best (a guard at the top, a big at a block), the same as in the named sets.
 const ZONE_DEFAULTS = {
   top: { label: "Top", positions: ["pg", "sg"], playtypes: ["pickAndRoll"] },

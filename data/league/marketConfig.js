@@ -1,10 +1,9 @@
-// The offseason in rounds (Ola, 24 Dec). The order: the Cup, the draft (the staff of that season is still in charge), the owners' market (free owners look to buy teams), the
+// The offseason in rounds. The order: the Cup, the draft (the staff of that season is still in charge), the owners' market (free owners look to buy teams), the
 // staffing market (GMs and coaches), then player free agency. Markets run in rounds with a limit of offers per team per round. First guesses.
 
 // Owners' reverse free agency: a pool of free owners (rich people with no team). A team's owner is willing to sell by SELL_* (low morale, a bad finish, money talks).
 export const OWNER_POOL_SIZE = 4;
 export const OWNER_ROUNDS = 3;
-export const OWNER_OFFERS_PER_TEAM_PER_ROUND = 1;
 export const SELL_BASE = 0.02;
 export const SELL_LOW_MORALE = 0.12;      // per 50 morale points under 50, times the share
 export const SELL_BAD_FINISH = 0.08;      // when the team finished BAD_FINISH_RANK or worse
@@ -25,7 +24,7 @@ export const STAFF_POOL_EXTRA = 2;
 export const PLAYER_ROUNDS = 8;
 export const PLAYER_OFFERS_PER_ROUND = 3;
 
-// Recruiting (Ola, 24 Dec): the GM's own wish for his team type counts RECRUIT_OWN_WEIGHT, the coach's wish (what his top liked style favours) RECRUIT_COACH_WEIGHT times
+// Recruiting: the GM's own wish for his team type counts RECRUIT_OWN_WEIGHT, the coach's wish (what his top liked style favours) RECRUIT_COACH_WEIGHT times
 // the relationship between GM and coach (0 to 1), the same way an owner pushes a GM. Points on the value scale.
 export const RECRUIT_OWN_WEIGHT = 1;
 export const RECRUIT_COACH_WEIGHT = 0.8;
@@ -35,7 +34,7 @@ export const RECRUIT_COACH_WEIGHT = 0.8;
 export const LOYALTY_TIES_LOOK = 4;
 export const LOYALTY_TIES_WEIGHT = 1;
 
-// Playing time in the contract (Ola, 24 Dec): at signing the contract carries the minutes a game the team gives him for his place on the roster by value (best first). A player
+// Playing time in the contract: at signing the contract carries the minutes a game the team gives him for his place on the roster by value (best first). A player
 // who cares at least CONTRACT_MINUTES_CARE (his playingTime trait) also gets the GM's promise of those minutes, so the coach is pushed to keep it. After free agency the roster
 // has changed: if his place now gives RENEGOTIATE_SLACK minutes or more away from the term, the term is rewritten to what his place gives. A cut costs the relation with the coach
 // RENEGOTIATE_RELATION_HIT times how much he cares (per 10 minutes cut) and RENEGOTIATE_MORALE_HIT the same way.

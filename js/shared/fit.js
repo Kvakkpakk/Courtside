@@ -1,6 +1,6 @@
-// No page scrolls on a PC (Ola, 24 Dec; docs/built/technical.md, "No scrolling"): a page fits the window, long content is split into tabs or pages, and everything is reached
-// from the keyboard. This file is the toolkit: enableFit() (the page fills the window), makeTabs() (the sections of a page as tabs: Left/Right or [ and ], and 1-9),
-// makePager() (a long list in pages: PageUp/PageDown, Home/End, Up/Down by a page), and Esc to the main menu.
+// No page scrolls on a PC: a page fits the window, long content is split into tabs or pages, and everything is reached
+// from the keyboard. This file is the toolkit: enableFit (the page fills the window), makeTabs (the sections of a page as tabs: Left/Right or [ and ], and 1-9),
+// makePager (a long list in pages: PageUp/PageDown, Home/End, Up/Down by a page), and Esc to the main menu.
 
 function isTyping(event) {
   const target = event.target;

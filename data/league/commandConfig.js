@@ -1,4 +1,4 @@
-// The chain of command (Ola, 24 Dec): owner → GM → coach → players. Each level is in charge of the one below, can promise anything to anyone, and can be
+// The chain of command: owner → GM → coach → players. Each level is in charge of the one below, can promise anything to anyone, and can be
 // obeyed, argued with or gone around. First guesses; the code is js/league/command.js.
 
 // How willing a GM is to trade a player: his own level for that player. Index = distance from "would always trade".
@@ -41,7 +41,7 @@ export const UNDERPERFORM_RANK = 7;
 export const UNKEPT_RELATION_HIT = 4;
 export const PROMISE_LIFETIME_YEARS = 2;
 
-// Bonds (Ola, 24 Dec): loyalty is a bar between two people who stay together. It fills each season they are together and get on, and never past the person's own
+// Bonds: loyalty is a bar between two people who stay together. It fills each season they are together and get on, and never past the person's own
 // loyalty trait (a man with 40 loyalty can never fill it above 40). A person can hold only a few loyalty bars (LOYALTY_SLOTS) and, as the reverse, a few grudges
 // against people he does not like (a grudge fills while the relationship is bad and its limit is the opposite of loyalty). A new bond past the limit pushes out the weakest.
 // A person's slots: BASE_SLOTS plus one per SLOT_STEP points of the trait (loyalty for loyalty bars, 100 minus loyalty for grudges).
@@ -61,7 +61,7 @@ export const BOND_KEEP_WEIGHT = 0.3;
 // a trait that cares (winning) sees a losing team.
 export const RELATION_DRIFT = { success: 5, failure: -6, minutesOk: 3, minutesShort: -4 };
 
-// Staff changes at the end of a season (Ola: a low relationship between owner and coach can lead to a firing or a resignation, less so if the team is winning and
+// Staff changes at the end of a season (a low relationship between owner and coach can lead to a firing or a resignation, less so if the team is winning and
 // the one deciding cares about winning). The chance is PRESSURE_SCALE times the pressure (0 to 1), which is the bad relationship, minus the loyalty bar, minus the
 // winning trait times the team's success (a good finish) and plus it times a bad finish. Nobody leaves at a chance below FLOOR.
 export const PRESSURE_SCALE = 0.6;
@@ -69,7 +69,7 @@ export const PRESSURE_FLOOR = 0.03;
 export const GOOD_FINISH_RANK = 5;
 export const BAD_FINISH_RANK = 11;
 
-// Locks (Ola): a bar that reaches LOCK_FILL locks (a sworn enemy, a bound friend) and opens a dynamic slot. A person has at most MAX_LOCKS locks of each kind and at most
+// Locks: a bar that reaches LOCK_FILL locks (a sworn enemy, a bound friend) and opens a dynamic slot. A person has at most MAX_LOCKS locks of each kind and at most
 // MAX_DYNAMIC_SLOTS dynamic bars of each kind (so three locked and three dynamic). A person whose limit is below LOCK_FILL who stays at his limit for 3 (limit from
 // LOCK_FAST_FROM), 4 (from LOCK_MID_FROM) or 5 seasons locks one label up; at most MAX_CAP_LOCKS of those.
 export const LOCK_FILL = 85;
@@ -82,10 +82,10 @@ export const LOCK_MID_FROM = 35;
 // keeps him on the bench (per season short of his minutes), being fired by the one in charge, and a relationship that stays bad (the season drift above).
 export const GRUDGE_DRIVERS = { brokenPromise: 12, orderPerLevel: 3, benched: 3, fired: 25 };
 
-// GM hiring by fit (Ola, 24 Dec): the weights of the four parts of getHiringFit. Reputation alone decides nothing.
+// GM hiring by fit: the weights of the four parts of getHiringFit. Reputation alone decides nothing.
 export const HIRING = { type: 0.3, owner: 0.25, gm: 0.25, relationship: 0.2 };
 
-// The baseline of relationships when a league is made (Ola, 24 Dec; docs/planned/league.md). From the 8-season harness (tools/leagueSim.js) a relation settles within about
+// The baseline of relationships when a league is made. From the 8-season harness (tools/leagueSim.js) a relation settles within about
 // +-20 of 0 after 8 seasons with a small positive drift for owner-GM and owner-coach (mean +4 to +8) and a small negative one for coach-player (mean -6, from benching), so the
 // start is drawn around these means, a little wider (a league has a history). mean and sd are in relation points (-100 to 100); `trait` adds up to +-TRAIT_SWING for people
 // who think alike (winning and loyalty traits close together). A player's relation to his coach rises with his rank on the team. Pairs under MIN_STORED are not stored.

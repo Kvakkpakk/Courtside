@@ -1,13 +1,12 @@
-import { spend, resetShotClock } from "../core/clock.js";
+import { spend, resetShotClock, toSeconds, toUnits } from "../core/clock.js";
 import { distanceBetween, stepToward } from "../movers/geometry.js";
 import { getReachInSeconds, getSecondsToRun } from "../movers/moverSpeed.js";
 import { planChoreography, applyChoreography, writeChoreography } from "../movers/choreography.js";
-import { getDefenderStance, snapshotFloor } from "../movers/moverModel.js";
+import { getDefenderStance, getRunStart, snapshotFloor } from "../movers/moverModel.js";
 import { addFrame, pushEvent } from "../events/eventWriter.js";
 import { getPassChances, resolvePass } from "../drive/passing.js";
 import { getDefendersNow, getStanceShell } from "./floorReaders.js";
 import { getInboundRoles, getInboundPlaces } from "./inboundRoles.js";
-import { runTransition } from "./transition.js";
 import { runBringUp } from "./advance.js";
 import { getSetPlayValue, runSetPlay } from "./inboundScreen.js";
 import { choosePress, getPressStance, runPressFoul, runFiveSeconds } from "./press.js";
@@ -21,10 +20,10 @@ import * as timeConfig from "../../../data/match3/timeConfig.js";
 // The inbound (docs/planned/flow-plan.md, "The inbound"; rule-inventory INB-01, INB-02, POS-40; match.md "the inbound"): after a made basket (from behind the baseline) and after a
 // dead ball (from the sideline). The floor of the possession before has been turned (turnFloor). In order:
 //   1. the ten go to their places: the inbounder out of bounds (a straight walk, the lines do not stop him), the receivers and the runner where the drawing has them, the other
-//      five (the old team) run back toward their stance against the men's places, as far as their speed takes them in the units the others need (a late defender is a real state);
+//      five run back toward their stance against the men's places, as far as their speed takes them in the units the others need (a late defender is a real state);
 //   2. the inbounder looks up the floor: a long pass to a runner who is ahead of his man is the break option of flow/transition.js (he cannot run it himself);
 //   3. else the safe inbound: the one pass of the engine (drive/passing.js) to the bring-up man, which can be taken; then the way into the set as after a rebound (advance.js).
-// The press (27 Dec, flow/press.js): the level is a stance of the defenders; a press foul and the five seconds are checked before the pass; the inbounder may throw to the second receiver
+// The press (flow/press.js): the level is a stance of the defenders; a press foul and the five seconds are checked before the pass; the inbounder may throw to the second receiver
 // when the first is denied. Not here: the set play after a timeout and the quick advance (flow-plan.md).
 
 // The side the ball went out on (the sideline inbound): where it lies, else the right.
@@ -34,7 +33,7 @@ function getSide(floor) {
 }
 
 // The moves of the formation: the inbounder walks straight to his spot out of bounds, the others are planned by the mover layer, the defenders go toward their stance.
-function planFormation(context, roles, places, units, level) {
+function planFormation(context, roles, places, seconds, level) {
   const floor = context.floor;
   const rc = context.ratingContext;
   const intentions = [];
@@ -46,15 +45,15 @@ function planFormation(context, roles, places, units, level) {
   for (const manId of Object.keys(context.matchup).map(Number)) {
     const defenderId = context.matchup[manId];
     const stance = getPressStance(level, roles, places, manId) || getDefenderStance(places[manId], manId === roles.handlerId, getStanceShell(context, manId));
-    const reach = getReachInSeconds(context.defense.byId[defenderId], units, false, rc);
-    intentions.push({ id: defenderId, kind: "relocate", to: stepToward(floor.byId[defenderId], stance, reach), minSeconds: units });
+    const reach = getReachInSeconds(context.defense.byId[defenderId], seconds, false, rc);
+    intentions.push({ id: defenderId, kind: "relocate", to: stepToward(floor.byId[defenderId], stance, reach), minSeconds: seconds });
   }
-  const plan = planChoreography(context, intentions, []);
+  const plan = planChoreography(context, intentions);
   const mover = floor.byId[roles.inbounderId];
   const to = places[roles.inbounderId];
-  const seconds = getSecondsToRun(context.offense.byId[roles.inbounderId], distanceBetween(mover, to), false, rc);
-  plan.moves.push({ id: mover.id, kind: "relocate", from: { x: mover.x, y: mover.y }, via: null, to, delay: 0, seconds, intention: { id: mover.id, kind: "relocate", to } });
-  plan.seconds = Math.max(plan.seconds, seconds);
+  const walk = getSecondsToRun(context.offense.byId[roles.inbounderId], distanceBetween(mover, to), false, rc, getRunStart(mover, to));
+  plan.moves.push({ id: mover.id, kind: "relocate", from: { x: mover.x, y: mover.y }, via: [], to, delay: 0, seconds: walk, intention: { id: mover.id, kind: "relocate", to } });
+  plan.seconds = Math.max(plan.seconds, walk);
   return plan;
 }
 
@@ -64,9 +63,9 @@ function getFormationUnits(context, places) {
   let most = 0;
   for (const id of Object.keys(places).map(Number)) {
     const mover = context.floor.byId[id];
-    most = Math.max(most, getSecondsToRun(context.offense.byId[id], distanceBetween(mover, places[id]), false, rc));
+    most = Math.max(most, getSecondsToRun(context.offense.byId[id], distanceBetween(mover, places[id]), false, rc, getRunStart(mover, places[id])));
   }
-  return Math.max(timeConfig.MIN_ACTION_UNITS, Math.ceil(most));
+  return Math.max(timeConfig.MIN_ACTION_UNITS, toUnits(most));
 }
 
 // The inbounder's target: the first receiver, or the second when the pass to him completes so much more often that the first's lead, at SECOND_RECEIVER_WEIGHT, is gone (a denied first
@@ -103,9 +102,9 @@ export function runInbound(context, setup) {
   const places = getInboundPlaces(kind, roles, getSide(floor), floor.deadAt === undefined ? undefined : floor.deadAt.y);
   const units = getFormationUnits(context, places);
   const level = choosePress(context, context.defense.scheme);
-  const plan = planFormation(context, roles, places, units, level);
+  const plan = planFormation(context, roles, places, toSeconds(units), level);
   applyChoreography(floor, plan);
-  // The NBA rule (Ola, 27 Dec, option B): the game clock runs while the inbounder walks out and the others set up, but the shot clock starts only when the inbound pass is touched in play.
+  // The NBA rule: the game clock runs while the inbounder walks out and the others set up, but the shot clock starts only when the inbound pass is touched in play.
   spend(context.clock, units);
   resetShotClock(context.clock, false);
   floor.ball.holder = roles.inbounderId;
@@ -116,12 +115,7 @@ export function runInbound(context, setup) {
   event.frameId = addFrame(context.log, snapshotFloor(floor, context.log.attackDir));
   context.step += 1;
 
-  context.inbounding = true;
-  const early = runTransition(context, helpers);
-  context.inbounding = false;
-  if (early !== undefined) {
-    return early;
-  }
+  // A dead ball has no break: the ball is out of play, the defence has all the time it needs to get back (the break is for a live ball, flow/transition.js).
   const fouled = runPressFoul(context, helpers, level, roles);
   if (fouled !== null) {
     return fouled;
@@ -146,7 +140,7 @@ export function runInbound(context, setup) {
   event.option = option;
   const pass = resolvePass(context, helpers, { passerId: roles.inbounderId, receiverId: target.id, from, to: target.to, chances });
   if (!pass.completed) {
-    return pass.end === undefined ? { end: "turnover", points: 0 } : pass.end;
+    return { end: "turnover", points: 0 };
   }
   floor.ball.holder = target.id;
   context.handlerId = target.id;

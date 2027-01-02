@@ -1,7 +1,7 @@
 // How long does each page take to start with a big save? Run it with the game served on port 8123:
 //   node tools/pageLoadTime.mjs /opt/npm-tools/node_modules/playwright/index.mjs /tmp/gamesave.json [out.json]
 // For Chromium at 1x and 4x CPU slowdown and for WebKit: puts the save in IndexedDB, then loads every page 3 times and records the time until the load event
-// and the time loadCurrentGame() takes (the read of the save from IndexedDB, parsed). The median is reported.
+// and the time loadCurrentGame takes (the read of the save from IndexedDB, parsed). The median is reported.
 // Written for the question "is a single-page shell worth building?" (docs/planned/redo-and-refactor.md section 5).
 import fs from "node:fs";
 

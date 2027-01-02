@@ -29,7 +29,7 @@ import { getShortName as getName, getFullName } from "../shared/names.js";
 import { createFans } from "../media/fans.js";
 import { createName } from "../generation/nameGenerator.js";
 
-// The page between "New game" and the home page (Ola, 24 Dec): the mode first, then the league (a new one, or the world of a save), then for a team seat the team and its preview,
+// The page between "New game" and the home page: the mode first, then the league (a new one, or the world of a save), then for a team seat the team and its preview,
 // for a player the creation of the player and where he starts, for a journalist where he writes. Nothing is saved until Start.
 
 const wizard = document.getElementById("wizard");
@@ -565,7 +565,7 @@ function drawPoints(panel, player) {
   panel.append(box);
 }
 
-// Player mode: make a player or take one that exists (Ola, 24 Dec). An existing one is a prospect of an academy (in the class of the next draft) or a player of a team.
+// Player mode: make a player or take one that exists. An existing one is a prospect of an academy (in the class of the next draft) or a player of a team.
 function drawKind(panel) {
   panel.append(make("h2", "", "Your player"));
   const row = make("div", "wizard-cards");

@@ -1,8 +1,9 @@
+// Rules (rule-inventory): PRM-01, PRM-02, PRM-04, PRM-05, PRM-06, PRM-07, PRM-08, PRM-09, PRM-13.
 import { getShortName } from "../shared/names.js";
 import { zoneLabels } from "../../data/match/zoneLabels.js";
 import { PROMPT_TITLES, OPTION_LABELS, SHOT_NAMES, SIDE_NAMES, LIKELIHOOD_BANDS } from "../../data/match3/promptTextConfig.js";
 
-// The text of a prompt (js/match3/flow/humanGame.js `getStep()`), made from its kind and option ids; the engine hands out data, this makes the words. describePrompt(prompt, names)
+// The text of a prompt (js/match3/flow/humanGame.js `getStep`), made from its kind and option ids; the engine hands out data, this makes the words. describePrompt(prompt, names)
 // gives { title, options: [{ id, label, detail }] }; `names` is a function id -> short name. The words say how good an option looks (a band), never the numbers.
 function readBand(kind, chance) {
   const band = LIKELIHOOD_BANDS[kind];
@@ -21,7 +22,7 @@ function describePickOption(option, name) {
   const [word, first, second] = option.id.split(":");
   const detail = option.detail || {};
   if (word === "shoot") {
-    return { label: SHOT_NAMES[detail.kind] || "Shoot", detail: detail.chance === undefined ? "" : readBand("shoot", detail.chance) };
+    return { label: SHOT_NAMES[detail.move] || SHOT_NAMES[detail.kind] || "Shoot", detail: detail.chance === undefined ? "" : readBand("shoot", detail.chance) };
   }
   if (word === "pass" || word === "lob") {
     const chance = detail.chances !== undefined ? detail.chances.complete : detail.complete;
@@ -45,7 +46,8 @@ function describeOffBall(option) {
   }
   const detail = option.detail;
   const screen = detail.screenerId === null ? "" : " off a screen";
-  return { label: "Move to the " + zone(detail.toZone).toLowerCase() + screen, detail: "" };
+  const shot = detail.shotKind === "three" ? " for a three" : detail.shotKind === "mid" ? " for a mid-range shot" : "";
+  return { label: "Move to the " + zone(detail.toZone).toLowerCase() + shot + screen, detail: "" };
 }
 
 function describeScreener(option) {

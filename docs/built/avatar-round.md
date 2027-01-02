@@ -1,6 +1,6 @@
-# The round avatar (built 25 Dec 2026)
+# The round avatar
 
-The card avatar is a round figure: a body in the kit colours, big round floating hands, the shoes in front of the body, no arms, legs or neck. The old figure is in `archive/avatar-v1/` (and `AVATAR_BODY_STYLE = "classic"` still draws it).
+The card avatar is a round figure: a body in the kit colours, big round floating hands, the shoes in front of the body, no arms, legs or neck.
 
 ## Files
 - `data/player/bodyShapeConfig.js`: every number. `BODY_SHAPES` (16 shapes), `BODY_SHAPE_RULE` and `BODY_SHAPE_HOMES` (the pick), `FIGURE_SCALE` (height scale), `ROUND_FIGURE` (shoes, hands, towel), `AVATAR_BODY_STYLE`.
@@ -20,19 +20,19 @@ The whole figure is scaled by height, 0.85 at 170 cm to 1.15 at 226 cm, all stan
 
 ## What changed for the other parts
 - No arms: arm gear (elbow pad) is not drawn; sleeves and wristbands were already off.
-- Hand design (Ola, 25 Dec): no fingers. A hand is a plain ball in the skin colour; only the thumbs up has a thumb nub with two creases (`drawRoundHandAt`). Tried and dropped: club fingers, glove, box, white glove, stubs, beads, shaded/gleam/wristband/tape details. Poses that needed fingers (peace, shush, point up) were dropped from `ROUND_POSES`. Poses (all approved by Ola, 25 Dec): thumbsUp, thumbsDown, wave, salute (flat hand above the eye), handsOnHead, handOnForehead, armsWide, flex, earCup, followThrough, crown, pointingAtYou, handsOnCheeks, calmDown, coverMouth, facepalm, headScratch. Thanks, time-out T and shrug were dropped; the two shrug portraits became cheeks-disbelief and calm-frustrated (player only). Thumbs up, wave and point-type poses sit in front of the head by the ear (`front: true`).
+- Hand design: no fingers. A hand is a plain ball in the skin colour; only the thumbs up has a thumb nub with two creases (`drawRoundHandAt`). Tried and dropped: club fingers, glove, box, white glove, stubs, beads, shaded/gleam/wristband/tape details. Poses that needed fingers (peace, shush, point up) were dropped from `ROUND_POSES`. Poses (all approved): thumbsUp, thumbsDown, wave, salute (flat hand above the eye), handsOnHead, handOnForehead, armsWide, flex, earCup, followThrough, crown, pointingAtYou, handsOnCheeks, calmDown, coverMouth, facepalm, headScratch. Thanks, time-out T and shrug were dropped; the two shrug portraits became cheeks-disbelief and calm-frustrated (player only). Thumbs up, wave and point-type poses sit in front of the head by the ear (`front: true`).
 - Hands: wide shapes push the hands out (`getHandSpread`); a hand never sits further out than `handMaxX`, so cheer, point, fist and rest are not cut off.
 - Towel: shifted left and down so it does not cover the number.
 - Seated (bench, throne): the body cut at the bottom of the picture, no shoes. The cup poster draws the shoes only (`shoesOnly`) in front of the throne.
 
-## Coaches, referees and commentators (25 Dec)
+## Coaches, referees and commentators
 They use the same body shapes, hands and shoes (`createRoundCoachSvg` in `js/shared/coachAvatar.js`, the outfit details in `getRoundOutfitDetails`): jacket, shirt V and tie, vest, polo, zip jacket, referee shirt with black side stripes and a whistle; trousers are the lower part of the body; black shoes. They have a build but no height or weight, so `getPersonBody` (js/generation/bodyShape.js) draws a shape from the pool of the build (`PERSON_SHAPE_POOLS`) and a height around 184 cm (`PERSON_HEIGHT`) from their identity; `getCoachLook` adds both, also to a look saved before.
 
 ## Picture boxes
 `AVATAR_BOX_FULL` and `AVATAR_BOX_SEATED` (js/shared/avatar.js) are the boxes of the round figure (220 wide); the posters and the pose portraits use them instead of the old 184 wide boxes.
 
 ## Not done yet
-- The throne figure and the bench look short because the seat covers the round body; needs a look from Ola.
+- The throne figure and the bench look short because the seat covers the round body; needs a look.
 - Court tokens: the token torso is still the old one and the tokens are not scaled by height (decided, see planned/players.md).
 - The old body code (`BUILD_PARTS`, `drawJersey`, the old coach parts and so on) stays behind `AVATAR_BODY_STYLE = "classic"` until it is removed.
-- Poses were only checked on the egg and a few shapes; the clap pose looks rough with the round hands. The crossed pose was dropped (Ola, 25 Dec).
+- Poses were only checked on the egg and a few shapes; the clap pose looks rough with the round hands. The crossed pose was dropped.

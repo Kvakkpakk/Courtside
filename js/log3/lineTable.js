@@ -1,3 +1,4 @@
+// Rules (rule-inventory): LOG-01.
 import { zoneLabels } from "../../data/match/zoneLabels.js";
 import { schemes } from "../../data/match/schemes.js";
 import { OPENNESS_BANDS } from "../../data/match/readConfig.js";
@@ -138,9 +139,6 @@ export const LINE_TABLE = {
   deny: function (event, text) {
     return text.name(event.actor) + " denies " + text.name(event.manId) + " the ball.";
   },
-  gamble: function (event, text) {
-    return event.stole ? null : text.name(event.actor) + (event.cause === "ball" ? " goes for the steal and misses." : " jumps the lane and misses.");
-  },
   offBall: offBallLine,
   screen: screenLine,
   roll: null,
@@ -156,11 +154,12 @@ export const LINE_TABLE = {
     return text.name(event.actor) + " works from the high post.";
   },
   handoff: function (event, text) {
-    return text.name(event.actor) + " hands off to " + text.name(event.receiverId) + (event.switched ? ", and the defenders switch." : ".");
+    return text.name(event.actor) + " hands off to " + text.name(event.receiverId) + ".";
   },
   wait: null,
   shot: shotLine,
   freeThrowSetup: null,
+  switch: null,
   freeThrows: function (event, text) {
     return text.name(event.actor) + " makes " + event.made + " of " + event.attempts + " free throws.";
   },

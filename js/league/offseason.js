@@ -16,7 +16,7 @@ import { randomBellAround } from "../shared/utils.js";
 import { runRefereeMarket } from "./referees.js";
 import { nextId, reserveIds } from "./ids.js";
 
-// The offseason (Ola's order, docs/planned/league.md): the year ends (age, decline, retirements), contracts run out, teams re-sign, the draft, free agency, the pool is trimmed.
+// The offseason (docs/planned/league.md): the year ends (age, decline, retirements), contracts run out, teams re-sign, the draft, free agency, the pool is trimmed.
 // Everything is seeded from the year, so the same league gives the same offseason. runOffseason changes save.playerDatabase and returns a report for the season page.
 // Players who retire or leave are removed from the database and kept in save.retired (name, age, year).
 

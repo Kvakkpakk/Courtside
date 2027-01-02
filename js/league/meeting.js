@@ -10,7 +10,7 @@ import { getPlayerValue } from "./value.js";
 import { QUOTES } from "../../data/league/meetingQuotes.js";
 import { getFullName } from "../shared/names.js";
 
-// The league meeting (Ola, 24 Dec): once a season, after the fans have been counted, the owners vote on changing a rule to give the fans what they want. Only rules marked built in
+// The league meeting: once a season, after the fans have been counted, the owners vote on changing a rule to give the fans what they want. Only rules marked built in
 // data/league/ruleConfig.js change anything yet. In a fan crisis (save.leagueCrisis) the pressure is larger and more rules are on the agenda (MEETING.crisis).
 // Every meeting can move a rule either way: when the fans' direction is closed (the end of the steps, or a step only a crisis opens) the rule is proposed the other way.
 

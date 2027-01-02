@@ -2,8 +2,8 @@ import { OUTLINE, stroke } from "./avatarParts.js";
 import { PATTERN_PARTS, nextBodyId } from "./avatarBody.js";
 import { BODY_SHAPES, BOX_CORNER_RADIUS, FIGURE_SCALE, FIGURE_UNKNOWN_HEIGHT_CM, FIGURE_PIVOT_Y, FIGURE_PIVOT_Y_SEATED, ROUND_FIGURE } from "../../data/player/bodyShapeConfig.js";
 
-// The round figure (Ola, 25 Dec): a round body in the kit colours with the shorts as the lower part of the body, big round hands that float beside it and
-// the shoes in front of it. No arms, legs or neck. The numbers are in data/player/bodyShapeConfig.js. The old figure is in archive/avatar-v1/.
+// The round figure: a round body in the kit colours with the shorts as the lower part of the body, big round hands that float beside it and
+// the shoes in front of it. No arms, legs or neck. The numbers are in data/player/bodyShapeConfig.js.
 
 // Where the top edge of each shoe sprite is (the sprite's own coordinates, measured), so the shoes can be set a fixed gap below the shorts.
 const SHOE_TOP = { highTop: -22, lowTop: -12, chunky: -26, strap: -18, runner: -12, slide: -10, canvas: -12, wingHigh: -28, platform: -14, velcro: -20, sock: -23, spike: -22, stripe: -22, toeCap: -20 };
@@ -140,7 +140,7 @@ export function drawRoundOutfitBody(shapeName, base, lower, details) {
 // A hand of a pose at an exact place (no outward move, no raise): variant is one of the kinds of ROUND_POSES, rot a turn in degrees, flip -1 mirrors it.
 export function drawRoundHandAt(skin, x, y, flip, variant, rot) {
   const S = ROUND_FIGURE.handScale;
-  // Hands are plain round balls (Ola, 25 Dec: no fingers). Only the thumbs up and thumbs down show a thumb nub and two creases.
+  // Hands are plain round balls. Only the thumbs up and thumbs down show a thumb nub and two creases.
   const ball = (rx, ry) => '<ellipse rx="' + rx + '" ry="' + ry + '" fill="' + skin + '" ' + stroke(3.6) + "/>";
   const crease = (d) => '<path d="' + d + '" fill="none" stroke="' + OUTLINE + '" stroke-width="2" stroke-linecap="round" opacity="0.5"/>';
   let behind = "";

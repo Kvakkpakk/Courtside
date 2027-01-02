@@ -8,9 +8,10 @@ import { readFoulRecords, getResultCalls } from "./readers/gameFouls.js";
 import { readGrievances } from "./readers/gameGrievances.js";
 import { runGame } from "../match3/flow/runGame.js";
 import { STARTER_COUNT } from "../../data/match3/seasonMatchConfig.js";
+import { UNITS_PER_MINUTE } from "../../data/match3/readersConfig.js";
 
 // What the season files of a finished match, of a match3 game (layer 5). A summary: { score, lines: { home: { id: line }, away }, grievances,
-// addUnits(playersById), addFouls(season), getCalls() }. A line has the season's stat fields and `minutes`.
+// addUnits(playersById), addFouls(season), getCalls }. A line has the season's stat fields and `minutes`.
 export function summaryOfResult(result, sides) {
   return {
     score: result.score,
@@ -33,7 +34,7 @@ export function buildMatchSetup(rosters, options) {
   }
   const rules = { foulFloor: options.foulFloor || 0 };
   if (options.minutesCap !== undefined && options.minutesCap !== null) {
-    rules.playerUnitsCap = options.minutesCap * 60;
+    rules.playerUnitsCap = options.minutesCap * UNITS_PER_MINUTE;
   }
   const setup = { seed: options.seed, teams, benches, rules, coaches: options.coaches, crew: getCrew(options.referees, options.seed) };
   return options.control === undefined ? setup : { ...setup, control: options.control };

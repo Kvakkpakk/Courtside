@@ -20,14 +20,6 @@ export function getEffectiveLevel(player, settings, name) {
   return clamp(own + clamp(getStep(settings, player, name), -max, max), 0, MAX_BEHAVIOR_LEVEL);
 }
 
-export function getDriftScale(player, settings) {
-  return config.DRIFT_VALUE_SCALE[getEffectiveLevel(player, settings, "drift")];
-}
-
-export function getScreenScale(player, settings) {
-  return config.SCREEN_VALUE_SCALE[getEffectiveLevel(player, settings, "screening")];
-}
-
 // Points added to the value of his own shots.
 export function getShootBias(player, settings) {
   return getStep(settings, player, "shooting") * config.SHOOT_BIAS_POINTS * config.COACHABILITY_EFFECT[getCoachability(player).id];

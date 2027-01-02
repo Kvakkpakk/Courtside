@@ -1,4 +1,4 @@
-// The look of a coach (Ola): the same head as a player's (js/generation/look.js, with no headwear, earrings, mouthguard or wristband) in one of several outfits.
+// The look of a coach: the same head as a player's (js/generation/look.js, with no headwear, earrings, mouthguard or wristband) in one of several outfits.
 // An outfit is picked from the coach's identity by these weights. Suits and trousers take a color from the lists; ties, polos and jackets take the team's jersey color.
 export const OUTFIT_WEIGHTS = { suit: 4, suitOpen: 2, polo: 2, jacket: 2, vest: 1 };
 export const OUTFIT_LABELS = { suit: "suit and tie", suitOpen: "suit, open collar", polo: "team polo", jacket: "team jacket", vest: "vest and tie" };
@@ -7,11 +7,7 @@ export const PANTS_COLORS = ["#25272c", "#33363d", "#4a4036", "#2b3445"];
 export const SHIRT_COLORS = ["#f4f4f1", "#f4f4f1", "#cfe0f2", "#e8dcc8"];
 export const COACH_SHOE_COLOR = "#1a1a1a";
 export const CLIPBOARD_CHANCE = 0.7;
-// The coach's face in the game: frustrated this many possessions after one of his players fouls out, intense this many after he calls a timeout.
-export const COACH_FRUSTRATED_POSSESSIONS = 6;
-export const COACH_TIMEOUT_POSSESSIONS = 2;
-
-// The commentators (Ola): two fixed people at the desk with headsets. They react to the last play (js/pages/sidelines.js).
+// The commentators: two fixed people at the desk with headsets. They react to the last play (js/pages/sidelines.js).
 // Commentators are made with the game (js/generation/commentatorGenerator.js): always in a suit, of one of these types, aged like this. COMMENTATORS is only
 // the fallback for saves made before they existed.
 export const COMMENTATOR_OUTFIT_WEIGHTS = { suit: 4, suitOpen: 3, vest: 2 };
@@ -22,10 +18,9 @@ export const COMMENTATORS = [
   { id: "commentator-2", firstName: "Mina", lastName: "Okafor", region: "Nigeria", age: 41, outfit: "vest", suit: "#1f3550", shirt: "#cfe0f2" },
 ];
 
-// The referees (Ola): three officials on the court (the lead at the baseline, the center on the far side, the trail behind the play), made with the game
+// The referees: three officials on the court (the lead at the baseline, the center on the far side, the trail behind the play), made with the game
 // like the commentators (js/generation/refereeGenerator.js): a name, a region, an age and a gray shirt. Black trousers and shoes. REFEREES is only the
 // fallback for saves made before they existed.
-export const REFEREE_COUNT = 3;
 export const REFEREE_AGE = { average: 44, spread: 8, min: 28, max: 57 };
 export const REFEREE_SHIRT_COLORS = ["#9aa0a6", "#aeb3b8", "#8b9298"];
 export const REFEREE_PANTS_COLOR = "#1d1d1d";

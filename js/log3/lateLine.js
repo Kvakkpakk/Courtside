@@ -2,7 +2,7 @@ import { COURT_LENGTH_FEET, RIM_FROM_BASELINE_FEET } from "../../data/match3/cou
 import { CAUSE_WORDS } from "./causeWords.js";
 import { LATE_LINE_RIM_FEET, LATE_LINE_GAP_FEET } from "../../data/match3/lateDefenderLineConfig.js";
 
-// The late-defender line (Ola, 29 Dec): once a possession at its first advance (bring-up or break), when a man near the rim has a defender far from him.
+// The late-defender line: once a possession at its first advance (bring-up or break), when a man near the rim has a defender far from him.
 // The wording is the cause the engine wrote for that defender on the advance event (event.because; CAUSE_WORDS), "X is still getting back to Y" when there is none (a break). The line belongs to the advance event. Returns { index, text } for each possession that has one; `text.name(id)` gives a short name.
 function getWorstGap(event, frame, possession) {
   const rimX = possession.team === "home" ? COURT_LENGTH_FEET - RIM_FROM_BASELINE_FEET : RIM_FROM_BASELINE_FEET;

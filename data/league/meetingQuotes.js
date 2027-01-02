@@ -1,4 +1,4 @@
-// What an owner says about a rule vote in the news (Ola, 24 Dec). The speaker is the owner on the winning side with the strongest reason; the reason (driver) sets the line.
+// What an owner says about a rule vote in the news. The speaker is the owner on the winning side with the strongest reason; the reason (driver) sets the line.
 // drivers: fans (the pool, the fans' wishes), team (what it does to his own team), standing (his team is doing fine as it is), money (the league's income).
 // Slots: {value} the fan value (lowercase), {rule} the rule in short, {team} the nickname of his team. Short, and several to pick from so they do not wear out.
 export const QUOTES = {

@@ -1,6 +1,6 @@
 import { GREY_COLOR, GREY_ONSET_MIN, GREY_ONSET_SPREAD, GREY_PREMATURE_YEARS, GREY_SPAN, BEARD_GREY_YEARS_EARLIER, BEARD_GREY_SPEED, BALDING_ONSET_MIN, BALDING_ONSET_SPREAD, BALDING_SPAN, BALDING_RESISTANT_STYLES } from "../../data/player/avatarConfig.js";
 
-// The look at a given age (Ola's design): the hair and facial hair go grey, and the hair recedes for those who go bald. The look itself does not
+// The look at a given age: the hair and facial hair go grey, and the hair recedes for those who go bald. The look itself does not
 // change; this returns a copy to draw. look.aging holds the personal traits (see addAgeTraits in js/generation/look.js).
 
 function mixColors(hexA, hexB, amount) {

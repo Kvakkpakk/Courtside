@@ -1,78 +1,93 @@
-import { spend } from "../core/clock.js";
-import * as config from "../../../data/match3/handoffConfig.js";
-import * as timeConfig from "../../../data/match3/timeConfig.js";
-import { planChoreography, applyChoreography, writeChoreography } from "../movers/choreography.js";
 import { snapshotFloor } from "../movers/moverModel.js";
 import { addFrame, pushEvent } from "../events/eventWriter.js";
-import { getDefendersNow } from "../movers/defendersNow.js";
 import { loseBall } from "./dribbleAction.js";
+import { playScreen, getScreen } from "./ballScreen.js";
 import { pickNext } from "./nextPick.js";
-import { runHandoffSwitch } from "../coverage/coverageChoice.js";
-import { getHandoff, isHandoffSpot } from "./handoffValue.js";
+import { getBestHandoff } from "./handoffValue.js";
+import { zoneOf } from "../movers/geometry.js";
+import { spend } from "../core/clock.js";
+import { getFollowIntention } from "../drive/drivePlan.js";
+import { planChoreography, applyChoreography, writeChoreography } from "../movers/choreography.js";
 
-// The handoff (27 Dec, Ola's design). A teammate has moved to a zone next to the handler, from another zone next to him, at the handler's level or further out (isHandoffSpot,
-// the off-ball beat makes the moves). The handler may hand him the ball: the receiver runs on with it, away from the handler, whose body screens the receiver's defender (the gap is
-// the ball screen's: his screener card against the defender's screen navigation), and he picks again as after a catch. The exchange can lose the ball. The handler's other way to use
-// the man is the ball screen (a drive with him as the screener), which is offered as before. The two defenders may switch after it (coverage/coverageChoice.js runHandoffSwitch, 27 Dec).
-
-function getSpots(context) {
-  return context.floor.movers.filter(function (mover) {
-    return mover.side === "offense" && mover.id !== context.handlerId && context.cameFrom !== undefined && isHandoffSpot(context, mover.id, mover, context.cameFrom[mover.id]);
-  });
-}
+// The handoff. The handler may hand the ball to a teammate who stands in a zone next to his and runs to a new place (plays/handoffValue.js: a place next to the handler's zone, at his level or
+// further out). It is an off-ball screen with the ball: the handler walks with it to the line the teammate's defender has to run, the teammate waits for the screen and runs off it (as the off-ball
+// man does, plays/offBallMove.js), and at the screen the ball changes hands. The man who gets it is then the handler and the man who handed it over is the screener, so the ball screen is
+// played at once (coverage over, under or switch; the screener's roll, pop, stay or slip). The walk and the run take whole units, the screen what it costs. The exchange can lose the ball.
 
 function options(context) {
-  const defendersNow = getDefendersNow(context);
-  return getSpots(context).map(function (mover) {
-    const handoff = getHandoff(context, mover.id, mover, defendersNow);
-    return {
-      id: "handoff:" + mover.id, value: handoff.value, own: handoff.own, cost: config.HANDOFF_UNITS + timeConfig.SHOT_UNITS,
-      detail: { receiverId: mover.id, open: Math.round(handoff.open * 10) / 10, gapFeet: Math.round(handoff.gap * 10) / 10, chance: handoff.chance },
-    };
-  });
+  const list = [];
+  for (const mover of context.floor.movers) {
+    const handoff = mover.side === "offense" && mover.id !== context.handlerId ? getBestHandoff(context, mover.id) : null;
+    if (handoff !== null) {
+      list.push({ id: "handoff:" + mover.id, value: handoff.value, own: handoff.own, cost: handoff.cost, detail: { receiverId: mover.id, side: handoff.side, place: handoff.place } });
+    }
+  }
+  return list;
 }
 
+// The giver's walk with the ball to the screen (his defender goes with him) and the receiver's run off it, his defender following: one plan, whole units spent first so the event and its frame
+// carry the same second.
+function moveToScreen(context, helpers, giverId, handoff) {
+  spend(helpers.clock, handoff.units);
+  const plan = planChoreography(context, [
+    { id: giverId, kind: "carry", to: handoff.meet, exact: true, minSeconds: handoff.walkSeconds },
+    getFollowIntention(context, giverId, handoff.meet, handoff.walkSeconds),
+    { id: handoff.receiverId, kind: "move", to: handoff.place, minSeconds: handoff.run.seconds, delay: handoff.walkSeconds },
+    handoff.run.follow,
+  ]);
+  const moves = writeChoreography(helpers.log, plan);
+  applyChoreography(context.floor, plan);
+  return moves;
+}
+
+// The handoff is a ball screen with the ball handed over first: the exchange can lose the ball; then the man who got it is the handler, the man who handed it over sets the screen, and the
+// ball screen is played (coverage, the screener's end, the roll; plays/ballScreen.js).
 function resolve(context, optionId, helpers) {
   const receiverId = Number(optionId.split(":")[1]);
   const handlerId = context.handlerId;
-  const handoff = getHandoff(context, receiverId, context.floor.byId[receiverId], getDefendersNow(context));
+  const handoff = getBestHandoff(context, receiverId);
   const handlerDefenderId = context.matchup[handlerId];
   const frameBefore = addFrame(helpers.log, snapshotFloor(context.floor, helpers.log.attackDir));
-  spend(helpers.clock, config.HANDOFF_UNITS);
-  const event = pushEvent(helpers.log, "handoff", handlerId, { receiverId, defenderId: handoff.defenderId, handlerDefenderId, gapFeet: Math.round(handoff.gap * 10) / 10, units: config.HANDOFF_UNITS });
+  const moves = moveToScreen(context, helpers, handlerId, handoff);
+  const event = pushEvent(helpers.log, "handoff", handlerId, { receiverId, defenderId: context.matchup[receiverId], handlerDefenderId, walkUnits: handoff.units, toZone: zoneOf(handoff.place) });
   event.fromFrameId = frameBefore;
-  const lost = loseBall(context, helpers, context.offense.byId[handlerId], context.defense.byId[handlerDefenderId], handoff.lossChance);
-  if (lost !== null) {
+  event.moves = moves;
+  const giverLost = loseBall(context, helpers, context.offense.byId[handlerId], context.defense.byId[handlerDefenderId], handoff.giverLoss);
+  if (giverLost !== null) {
     event.result = "lost";
     event.frameId = addFrame(helpers.log, snapshotFloor(context.floor, helpers.log.attackDir));
-    return lost;
+    return giverLost;
   }
-  const plan = planChoreography(context, [{ id: receiverId, kind: "cut", to: handoff.place, minSeconds: handoff.seconds }, { ...handoff.follow, to: handoff.heldEnd }], [[handlerId, receiverId], [handoff.defenderId, handlerId, "brush"]]);
-  event.result = "handed";
-  event.moves = writeChoreography(helpers.log, plan);
-  applyChoreography(context.floor, plan);
   context.floor.ball.holder = receiverId;
   delete context.floor.ball.point;
-  event.openFeet = Math.round(Math.hypot(context.floor.byId[handoff.defenderId].x - context.floor.byId[receiverId].x, context.floor.byId[handoff.defenderId].y - context.floor.byId[receiverId].y) * 10) / 10;
+  const receiverLost = loseBall(context, helpers, context.offense.byId[receiverId], context.defense.byId[context.matchup[receiverId]], handoff.receiverLoss);
+  if (receiverLost !== null) {
+    event.result = "lost";
+    event.frameId = addFrame(helpers.log, snapshotFloor(context.floor, helpers.log.attackDir));
+    return receiverLost;
+  }
+  event.result = "handed";
   event.frameId = addFrame(helpers.log, snapshotFloor(context.floor, helpers.log.attackDir));
   context.handlerId = receiverId;
-  event.switched = runHandoffSwitch(context, handlerId);
   context.caught = true;
   delete context.assistId;
-  delete context.cameFrom[receiverId];
   context.step += 1;
-  return pickNext(context, helpers);
+  // The run has moved the men: when the screen can no longer be set where they ended (the drive target is taken), the receiver simply has the ball and picks.
+  if (getScreen(context, handlerId) === null) {
+    return pickNext(context, helpers);
+  }
+  return playScreen(context, helpers, handlerId, handoff.side);
 }
 
 export const handoff = {
   id: "handoff",
   requires: function (context) {
-    return getSpots(context).length > 0;
+    return context.floor.movers.some(function (mover) { return mover.side === "offense" && mover.id !== context.handlerId; });
   },
   options,
   resolve,
   moves: function (result) {
     return result.moves || [];
   },
-  events: ["handoff", "turnover", "pass", "catch", "shot", "drive", "rebound"],
+  events: ["handoff", "screen", "roll", "turnover", "pass", "catch", "shot", "drive", "rebound"],
 };

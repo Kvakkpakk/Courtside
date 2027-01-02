@@ -10,16 +10,6 @@ export const FIT_EXPONENT = 5;
 // The first slot is always filled.
 export const EMPTY_SLOT_CHANCES = [0, 0.15, 0.3];
 
-// Swapping a playtype takes this many tournaments, or the older cost for older players.
-export const SWAP_TOURNAMENTS = 3;
-export const SWAP_TOURNAMENTS_OLDER = 4;
-
-// Players this age or older use the older cost. Still open, 30 is a placeholder.
-export const OLDER_AGE = 30;
-
-// An active mentor cuts a swap by this many tournaments (no stacking).
-export const MENTOR_SWAP_REDUCTION = 1;
-
 // Coverage rule: a player who is very good in a stat has to have a card that uses it, since a stat
 // only gets that good by being used. After the random pick, the generator checks the player's best stat
 // among LOADOUT_COVERAGE_STATS. If its rating is at or above the minimum and no card uses it, the card

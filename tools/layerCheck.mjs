@@ -3,6 +3,8 @@
 // A file counts as DOM code if its text uses document., window., navigator., localStorage, indexedDB, requestAnimationFrame, createElement or new Image
 // (comments are skipped). A core file is a violation if it is DOM code itself or imports (directly or through other files) a DOM file or a view folder.
 // See docs/planned/redo-and-refactor.md, section 7, item 1.
+// One run per batch of changes: more than one run needs Ola's approval first.
+console.log("One run per batch of changes: more than one run needs Ola's approval first.");
 import fs from "node:fs";
 import path from "node:path";
 

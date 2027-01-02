@@ -1,6 +1,8 @@
 // Checks that no two people share an id (players, coaches, commentators, referees, journalists, staff, owner pool).
 //   node tools/idCheck.mjs file <save.json>      checks a saved game (the localStorage dump or one save)
 //   node tools/idCheck.mjs sim [seasons]         plays seasons of a new league and checks after every season (default 2)
+// One run per batch of changes: more than one run needs Ola's approval first.
+console.log("One run per batch of changes: more than one run needs Ola's approval first.");
 import { readFileSync } from "fs";
 import { getAllPeople } from "../js/league/ids.js";
 

@@ -1,4 +1,4 @@
-// Season tags (Ola, 24 Dec): every team gets a mode when the season starts (after the whole offseason), from its average power ranking (the journalists' expected finish), its
+// Season tags: every team gets a mode when the season starts (after the whole offseason), from its average power ranking (the journalists' expected finish), its
 // young high-potential players, and its owner. First guesses.
 export const MODES = [
   { id: "contender", label: "Contender", text: "Good and in its window: wins now, the best players play the most.", favours: "top" },
@@ -63,7 +63,7 @@ export const PLEASE_POINTS = 0.008;
 // How far a team's style moves from its preseason rank to its rank in the circuit points after each tournament (see updateCurrentModes): 0 stays, 1 follows the table fully.
 export const CURRENT_WEIGHT = 0.6;
 
-// The final push (Ola, 24 Dec): before the last tournament every team that still has a real chance at the Cup (top 8 by circuit points) plays for the win whatever its tag,
+// The final push: before the last tournament every team that still has a real chance at the Cup (top 8 by circuit points) plays for the win whatever its tag,
 // the coach leans harder on the best players. A team is in reach when it is no more than HOPEFUL_GAP circuit points from the 8th place (above or below it), which is a bit
 // under what the last tournament gives (240 for the title). Its boost is multiplied by HOPEFUL_BOOST_MULT and a team that is not already playing for the win plays as a
 // "final push" (the top players favoured, like a contender). Cleared after the last tournament.

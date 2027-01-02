@@ -39,7 +39,7 @@ function getNoise(seed, possession, name, id, sd) {
   return (sum - 1.5) * 2 * sd;
 }
 
-// The scheme to pick for the next period from the other team's offence events of the last one (the old coach.js chooseScheme, the read noise by his Tactics). `current` stays with too few shots.
+// The scheme to pick for the next period from the other team's offence events of the last one. `current` stays with too few shots.
 export function chooseScheme(events, players, current, noise) {
   const shots = events.filter(function (event) { return event.type === "shot"; });
   if (shots.length < coachConfig.MIN_SHOTS) {
@@ -70,10 +70,17 @@ export function chooseScheme(events, players, current, noise) {
   return defaultSchemeId;
 }
 
-// Each coach picks his scheme from what the other team's offence did since the last pick (`state.schemeFrom`: the event index), writes a `scheme` event when it changes. reason: "period" or "timeout".
+// The end of a step: the events of its log after the last pick are kept for the next pick, the next step's log starts at 0.
+export function closeSchemeStep(state, log) {
+  state.schemeCarry = state.schemeCarry.concat(log.events.slice(state.schemeMark));
+  state.schemeMark = 0;
+}
+
+// Each coach picks his scheme from what the other team's offence did since the last pick, writes a `scheme` event when it changes. reason: "period" or "timeout".
 export function runSchemePicks(game, state, log, reason) {
-  const events = log.events.slice(state.schemeFrom);
-  state.schemeFrom = log.events.length;
+  const events = state.schemeCarry.concat(log.events.slice(state.schemeMark));
+  state.schemeCarry = [];
+  state.schemeMark = log.events.length;
   for (const side of ["home", "away"]) {
     const coach = (game.coaches || {})[side];
     const scale = getTacticsNoise(coach === undefined || coach.tactics === undefined ? stageConfig.DEFAULT_TACTICS : coach.tactics);

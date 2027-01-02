@@ -1,9 +1,10 @@
-// Plays one game of the match3 engine between two generated teams and prints the box score (ported from the old engine on 29 Dec). Run it with: node tools/simulateGame.js --seed 3 [--log]
+// Plays one game of the match3 engine between two generated teams and prints the box score. Run it with: node tools/simulateGame.js --seed 3 [--log]
 import { generateLeague } from "../js/generation/teamGenerator.js";
 import { runGame } from "../js/match3/flow/runGame.js";
 import { buildMatchSetup } from "../js/season/matchSummary.js";
 import { describeLog } from "../js/log3/describeLog.js";
 import { getShortName } from "../js/shared/names.js";
+import { UNITS_PER_MINUTE } from "../data/match3/readersConfig.js";
 
 function getOption(name, fallback) {
   const index = process.argv.indexOf("--" + name);
@@ -56,7 +57,7 @@ for (const key of ["home", "away"]) {
     const line = result.box.players[player.id];
     if (line === undefined) { continue; }
     console.log(
-      getShortName(player).padEnd(22) + player.positions[0].padEnd(5) + (line.units / 60).toFixed(0).padStart(3) + "  " + String(line.points).padStart(3) + "  " +
+      getShortName(player).padEnd(22) + player.positions[0].padEnd(5) + (line.units / UNITS_PER_MINUTE).toFixed(0).padStart(3) + "  " + String(line.points).padStart(3) + "  " +
       (line.fgm + "/" + line.fga).padEnd(7) + (line.tpm + "/" + line.tpa).padEnd(6) + (line.ftm + "/" + line.fta).padEnd(6) +
       String(line.assists).padStart(3) + "  " + String(line.oreb + line.dreb).padStart(3) + "  " + String(line.steals).padStart(3) + "  " + String(line.blocks).padStart(3) + "  " + String(line.turnovers).padStart(3),
     );

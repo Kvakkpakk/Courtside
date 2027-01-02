@@ -1,4 +1,4 @@
-// Kits of the teams: every team has a home kit and an away kit with a pattern and trim (Ola's design). Colors are hex strings.
+// Kits of the teams: every team has a home kit and an away kit with a pattern and trim. Colors are hex strings.
 
 // Team colors: the primary color of the home kit.
 export const KIT_PRIMARY_COLORS = ["#1b2a5c", "#2c63c4", "#6cb4e8", "#c8232c", "#8c1a2b", "#e8782a", "#f2b82a", "#1f8a4c", "#0e4d34", "#6a3cb0", "#16a0a0", "#1d1d1d", "#e86aa8", "#7a8590", "#4a3a2a"];

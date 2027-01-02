@@ -1,7 +1,7 @@
 import { make } from "./floor3.js";
-import { COURT3_HOOP, COURT3_RAISED_HOOP as H } from "../../data/match3/court3ViewConfig.js";
+import { COURT3_HOOP, COURT3_RAISED_HOOP as H, COURT3_HOOP_SHAKE as SHAKE } from "../../data/match3/court3ViewConfig.js";
 
-// The raised hoop of the upright half court (js/court3/halfCourt3.js; the far basket design of 24 Dec, carried from the v2 court). Drawn in the half court's own feet: x across the court (0 in
+// The raised hoop of the upright half court (js/court3/halfCourt3.js). Drawn in the half court's own feet: x across the court (0 in
 // the middle), y from the attacked baseline, down into the court. Two groups: `floor` (the base and the pole, under the figures) and `high` (the board, the arm, the net and the
 // rim, over the figures, who stand in front of them).
 
@@ -26,17 +26,34 @@ export function createRaisedHoop3() {
   const high = make("g", { class: "court3__hoop-high" });
   const boardCenter = H.boardY - H.lift;
   const rimHeight = COURT3_HOOP.rimX - H.lift;
-  const baseBehind = -H.baseBehind;
-  floor.append(
-    make("rect", { x: -1.6, y: baseBehind - 0.8, width: 3.2, height: 1.6, rx: 0.4, fill: "#2b2f3a", stroke: "#12141a", "stroke-width": 0.2 }),
-    make("line", { x1: 0, y1: baseBehind, x2: 0, y2: boardCenter - H.boardHalfHeight, stroke: "#3a3f4c", "stroke-width": 0.7 }),
-  );
+  // No pole and no base, only the board, the ring and the net (`floor` stays, empty, so the callers do not change).
+
+  // The ring is two arcs: the back half is with the board (under the ball), the front half and the net are over the ball, so a ball dropping through the ring is in front of the back of it and
+  // behind the front. `front` is drawn above the ball's layer by the half court.
+  const front = make("g", { class: "court3__hoop-front" });
+  const ringStyle = { fill: "none", stroke: COURT3_HOOP.color, "stroke-width": H.ringStroke };
+  const left = -H.rimRx + "," + rimHeight;
+  const right = H.rimRx + "," + rimHeight;
+  const backRing = make("path", { d: "M" + left + " A" + H.rimRx + "," + H.rimRy + " 0 0 1 " + right, ...ringStyle });
+  const frontRing = make("path", { d: "M" + left + " A" + H.rimRx + "," + H.rimRy + " 0 0 0 " + right, ...ringStyle });
   high.append(
     make("rect", { x: -H.boardHalfWidth, y: boardCenter - H.boardHalfHeight, width: 2 * H.boardHalfWidth, height: 2 * H.boardHalfHeight, rx: 0.3, fill: "rgba(220,235,245,0.5)", stroke: COURT3_HOOP.boardColor, "stroke-width": 0.35 }),
-    make("rect", { x: -1.1, y: boardCenter + H.boardHalfHeight * 0.05, width: 2.2, height: H.boardHalfHeight * 0.8, fill: "none", stroke: COURT3_HOOP.color, "stroke-width": 0.22 }),
-    make("line", { x1: 0, y1: boardCenter + H.boardHalfHeight * 0.85, x2: 0, y2: rimHeight, stroke: COURT3_HOOP.color, "stroke-width": 0.35 }),
-    makeNet(rimHeight),
-    make("ellipse", { cx: 0, cy: rimHeight, rx: H.rimRx, ry: H.rimRy, fill: "none", stroke: COURT3_HOOP.color, "stroke-width": 0.42 }),
+    // The shooter's square on the glass (white, thin, its bottom edge level with the rim) and the rim's arm, a short orange block from the glass to the back of the ring.
+    make("rect", { x: -H.rimRx * 1.45, y: rimHeight - H.rimRy - 3, width: H.rimRx * 2.9, height: 3, fill: "none", stroke: "rgba(255,255,255,0.9)", "stroke-width": 0.22 }),
+    make("rect", { x: -0.8, y: rimHeight - H.rimRy - 0.45, width: 1.6, height: 0.6, fill: COURT3_HOOP.color }),
+    backRing,
   );
-  return { floor, high };
+  const net = makeNet(rimHeight);
+  front.append(net, frontRing);
+  // The net swings and stretches after a ball goes through (`shake.net`, signed) and the ring dips and comes back after a hit (`shake.ring`, signed), both from the record's sample.
+  // The net hangs from the ring, so it follows the ring's dip.
+  function setShake(shake) {
+    const dip = shake.ring * SHAKE.ringDipFeet;
+    backRing.setAttribute("transform", "translate(0," + dip.toFixed(3) + ")");
+    frontRing.setAttribute("transform", "translate(0," + dip.toFixed(3) + ")");
+    const swing = Math.atan((shake.net * SHAKE.netSwingFeet) / H.netDepth) * 180 / Math.PI;
+    const stretch = 1 + Math.abs(shake.net) * SHAKE.netStretch;
+    net.setAttribute("transform", "translate(0," + (rimHeight + dip).toFixed(3) + ") skewX(" + swing.toFixed(2) + ") scale(1," + stretch.toFixed(3) + ") translate(0," + (-rimHeight).toFixed(3) + ")");
+  }
+  return { floor, high, front, setShake };
 }

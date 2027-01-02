@@ -1,6 +1,6 @@
 import { CAUSES } from "../../../data/match3/causes.js";
 
-// One reason for an event (data/match3/causes.js): { cause, ...fields }. A cause that is not in the registry, or a missing field, is an error here, so a typo cannot reach the log.
+// One reason for an event (data/match3/causes.js): { cause,...fields }. A cause that is not in the registry, or a missing field, is an error here, so a typo cannot reach the log.
 export function makeBecause(cause, fields) {
   const row = CAUSES[cause];
   if (row === undefined) {

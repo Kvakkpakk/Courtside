@@ -1,4 +1,4 @@
-// The tip-off that starts a game (Ola). Each team sends the player of its lineup with the best tip score, the one most likely to win it. The score is his height, his vertical leap and his
+// The tip-off that starts a game. Each team sends the player of its lineup with the best tip score, the one most likely to win it. The score is his height, his vertical leap and his
 // offensive rebounding, plus luck, and the higher score wins the tip: his team has the first possession. The team that lost the tip
 // starts the second and third quarters, the winner the fourth (see playGame). First guesses, to tune.
 //

@@ -335,7 +335,7 @@ if (save && save.season) {
 }
 
 
-// No scrolling (Ola, 24 Dec): the calendar and the "now" panel stay; the tournament, the standings and the report are three views (keys 1, 2, 3).
+// No scrolling: the calendar and the "now" panel stay; the tournament, the standings and the report are three views (keys 1, 2, 3).
 enableFit();
 {
   const views = document.querySelector(".season-views");

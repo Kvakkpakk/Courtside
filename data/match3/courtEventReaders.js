@@ -4,7 +4,7 @@
 // is never silently left out of the court.
 export const COURT_EVENT_READERS = Object.freeze({
   periodStart: "walk", periodEnd: "mark", tip: "frame", possessionStart: "frame", possessionEnd: "mark",
-  advance: "frame", inbound: "frame", gamble: "frame", pass: "frame", catch: "frame", deny: "frame", offBall: "frame", handoff: "frame", screen: "frame", roll: "frame",
+  advance: "frame", inbound: "frame", pass: "frame", catch: "frame", deny: "frame", offBall: "frame", switch: "frame", handoff: "frame", screen: "frame", roll: "frame",
   drive: "frame", stepback: "frame", isolation: "frame", lowPost: "frame", highPost: "frame", wait: "frame", shot: "frame", boardRun: "frame", rebound: "frame",
   turnover: "frame", foul: "mark", missedFoul: "mark", freeThrowSetup: "frame", freeThrows: "frame",
   timeout: "mark", substitution: "walk", injury: "mark", foulOut: "mark", stays: "mark", technical: "mark", annoyed: "mark", scheme: "mark",

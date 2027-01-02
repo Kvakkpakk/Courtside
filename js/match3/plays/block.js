@@ -30,8 +30,9 @@ export function getBlockRating(player, ratingContext) {
 }
 
 // { chance, blockers: [{ id, chance }] } for a shot of `kind` by `shooterId` against `defenderPlayer` at `open` feet; `defenders` are [{ id, x, y, player }] as they stand.
-export function getBlockers(context, shooterId, kind, open, defenderPlayer, defenders) {
-  const shooterPoint = context.floor.byId[shooterId];
+// `at` (optional) is where he shoots from when that is not where he stands (a value for a shot he has not taken yet).
+export function getBlockers(context, shooterId, kind, open, defenderPlayer, defenders, at = context.floor.byId[shooterId]) {
+  const shooterPoint = at;
   let none = 1;
   const blockers = [];
   for (const entry of defenders) {

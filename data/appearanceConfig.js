@@ -1,4 +1,4 @@
-// Colors of the game that the player can change on the Settings page (Ola). The theme colors are CSS variables set on the page; the stat
+// Colors of the game that the player can change on the Settings page. The theme colors are CSS variables set on the page; the stat
 // colors are the bands of statColorConfig.js, with a preset to pick from. Defaults here are the ones in css/variables.css.
 export const APPEARANCE_STORAGE_KEY = "courtside.appearance";
 

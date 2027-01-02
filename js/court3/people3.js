@@ -6,10 +6,12 @@ import { getCrewSpots } from "./referees3.js";
 // A coach or a referee on the court3 view: the person avatar (js/shared/coachAvatar.js) in the same figure interface as the players' (player3.js): an element of its own, sized by
 // setScale(pixelsPerFoot) and set down with place(px, py, courtY) with his soles on the spot. `options` as createCoachElement (age, tieColor...).
 export function createPerson3(person, options) {
-  const picture = createCoachElement(getCoachLook(person), options);
+  const look = getCoachLook(person);
+  let picture = createCoachElement(look, options);
   picture.removeAttribute("class");
   const box = (picture.getAttribute("viewBox") || "0 0 1 1").split(/\s+/).map(Number);
   const aspect = box[2] / box[3];
+  let pose = null;
   const element = document.createElement("div");
   element.className = "court3__person";
   element.dataset.person = String(person.id);
@@ -26,6 +28,17 @@ export function createPerson3(person, options) {
       width = height * aspect;
       picture.setAttribute("width", width.toFixed(1));
       picture.setAttribute("height", height.toFixed(1));
+    },
+    // The hands of a round pose (a referee's signal; null: his own): the picture is drawn again only when the pose changes.
+    setPose(name) {
+      if (name === pose) { return; }
+      pose = name;
+      const next = createCoachElement(look, name === null ? options : { ...options, pose: name });
+      next.removeAttribute("class");
+      next.setAttribute("width", width.toFixed(1));
+      next.setAttribute("height", height.toFixed(1));
+      picture.replaceWith(next);
+      picture = next;
     },
     // `py` is the picture's bottom, or with `onSoles` that moved down by COURT3_PERSON_SOLE_SHARE of its height, so his soles are on the spot (coaches and referees).
     place(px, py, courtY, onSoles) {
@@ -55,6 +68,13 @@ export function createCourtPeople3(setup, kits) {
 }
 
 // The places of the three referees (referees3.js createCrewTrack3 at: [{ x, y }] for referees 0, 1, 2) given to the people of a court before it is drawn.
+// The referee nearest to `signal` { pose, x, y } (or none: signal undefined) has that pose; the others have their own.
+export function applySignal(people, signal) {
+  const referees = people.filter(function (entry) { return entry.referee !== undefined; });
+  const near = signal === undefined ? null : referees.reduce(function (best, entry) { return best === null || Math.hypot(entry.x - signal.x, entry.y - signal.y) < Math.hypot(best.x - signal.x, best.y - signal.y) ? entry : best; }, null);
+  referees.forEach(function (entry) { entry.person.setPose(entry === near ? signal.pose : null); });
+}
+
 export function applyCrew(people, crew) {
   for (const entry of people) {
     if (entry.referee !== undefined && crew[entry.referee] !== undefined) {

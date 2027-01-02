@@ -1,4 +1,4 @@
-// The referee pool (Ola, 24 Dec; docs/built/league.md). Three referees work a match, eight matches a round, so 24 referees work the league and every one of them works once per round.
+// The referee pool. Three referees work a match, eight matches a round, so 24 referees work the league and every one of them works once per round.
 // The rest wait as free agents. All numbers of the pool are here.
 export const REFEREE_POOL_SIZE = 24; // the working referees (3 per match x 8 matches)
 export const REFEREE_FREE_AGENT_MIN = 6; // new referees are made at the end of a year until this many free agents wait

@@ -1,5 +1,5 @@
-// The body shape of an avatar (Ola, 25 Dec): each player gets one of 16 round shapes, picked from his BMI and height (see js/generation/bodyShape.js),
-// and the whole figure is scaled by his height. The old design (a torso whose width follows the build) is in archive/avatar-v1/.
+// The body shape of an avatar: each player gets one of 16 round shapes, picked from his BMI and height (see js/generation/bodyShape.js),
+// and the whole figure is scaled by his height.
 
 // "round" draws the new avatar, "classic" the old one (js/shared/avatarBody.js) until it is removed.
 export const AVATAR_BODY_STYLE = "round";
@@ -62,7 +62,7 @@ export const BODY_SHAPE_HOMES = {
 export const BUILD_TO_SHAPE = { lean: "pill", average: "egg", strong: "widePear", heavy: "bell" };
 export const DEFAULT_BODY_SHAPE = "egg";
 
-// The whole figure is scaled by height, all figures standing on one baseline (Ola, 25 Dec). The court tokens use the same range.
+// The whole figure is scaled by height, all figures standing on one baseline. The court tokens use the same range.
 export const FIGURE_SCALE = { minCm: 170, maxCm: 226, atMin: 0.85, atMax: 1.15 };
 // The picture is made for the tallest figure (scale atMax fills it); every other figure is drawn smaller from the baseline. A look without a height
 // is drawn as an average player. The standing figure is scaled from the ground (y), the seated one from the cut at the bottom of its picture.
@@ -73,7 +73,7 @@ export const FIGURE_PIVOT_Y_SEATED = 110;
 // Parts of the round figure.
 export const ROUND_FIGURE = {
   shoeOffsetX: 25, // how far each shoe sits from the middle
-  shoeTopBelowBody: 7, // the top edge of each shoe sits this far below the bottom of the body (a 2 unit gap below the shorts, Ola 25 Dec)
+  shoeTopBelowBody: 7, // the top edge of each shoe sits this far below the bottom of the body (a 2 unit gap below the shorts)
   shoeScaleHigh: 1.0, // high-top shoes
   shoeScaleLow: 1.3, // low shoes
   handScale: 1.5,

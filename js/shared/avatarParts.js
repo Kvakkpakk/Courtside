@@ -1,4 +1,4 @@
-// The parts library of the avatar (Ola's design). Every kind of part is a registry: one entry is one part, and the recipe in player.look
+// The parts library of the avatar. Every kind of part is a registry: one entry is one part, and the recipe in player.look
 // points at entries by id. To add a hair style, a shoe, a mouth and so on, add one entry here: js/generation/look.js picks from the
 // ids of each registry, and js/shared/avatar.js draws whatever the recipe points at. Colors and weights are in data/player/avatarConfig.js.
 

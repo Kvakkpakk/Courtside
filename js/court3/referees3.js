@@ -1,10 +1,10 @@
 import { COURT3_LENGTH_FEET, COURT3_HALF_WIDTH_FEET, COURT3_CREW, COURT3_BENCH } from "../../data/match3/court3ViewConfig.js";
 
-// The three referees on the court3 view (29 Dec, Ola: one of them is on the baseline of the basket, at the short line; they go back and forth with the play). Three-person mechanics (FIBA and NFHS
+// The three referees on the court3 view. Three-person mechanics (FIBA and NFHS
 // manuals, the NBA has the same three jobs as lead, slot and trail): the lead on the baseline of the basket attacked, the trail on the sideline level with the top of the three-point line on the same
 // (strong) side, the center on the other sideline at the free-throw line extended. When the play crosses the floor the trail becomes the new lead and the lead the new trail, the center stays; when
-// the ball goes over to the other side the lead crosses the baseline, the trail becomes center and the center trail. Not movers of the engine (questions.md, 25 Dec): the track is made from the
-// record's ball and ten, for drawing only. The benches, the bench players and the coaches stand along one sideline (COURT3_BENCH.y), so the referees keep to the other one (30 Dec, Ola): trail and center
+// the ball goes over to the other side the lead crosses the baseline, the trail becomes center and the center trail. Not movers of the engine (questions.md): the track is made from the
+// record's ball and ten, for drawing only. The benches, the bench players and the coaches stand along one sideline (COURT3_BENCH.y), so the referees keep to the other one: trail and center
 // both work on the free sideline whichever side the ball is on, and the strong side only moves the lead across the baseline. `end` is "right" (the attack runs to x = 94) or "left"; `side` is 1 or -1 (the sign of y).
 
 // The sideline without the benches (the benches stand at COURT3_BENCH.y, the coaches beyond them): the sign of its y, and the places where the referees walk.
@@ -43,7 +43,7 @@ export function getRingWay(point) {
   return PATH_H + PATH_W + FREE * (Y_FREE - point.y);
 }
 
-// The three places [lead, trail, center] at the opening tip-off (29 Dec, Ola; the official who tosses stands at the division line with the ball, the other two stand on opposite sides of the court at
+// The three places [lead, trail, center] at the opening tip-off (; the official who tosses stands at the division line with the ball, the other two stand on opposite sides of the court at
 // their 28-foot marks, Referee magazine Oct 2021; the NBA lets the crew chief, referee or umpire toss and shows no diagram). `end` and `side` are those the play takes after the tip (the lead is
 // the one who runs ahead to the baseline, so he starts at the mark nearer that end on the far side, the trail at the mark of the other end on the strong side, the center at the division line).
 export function getTipSpots(end, side) {

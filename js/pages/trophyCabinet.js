@@ -3,7 +3,7 @@ import { AWARDS, CABINET_ROWS, TROPHY_COLORS, DUST_FROM, WEBS_FROM, HEAVY_FROM }
 import { getWinYears } from "../season/awards.js";
 import { createSeededRandom, hashText } from "../shared/seeded.js";
 
-// The trophy cabinet of a team (Ola, 24 Dec): one trophy per win with its year, in the color of the tournament; dust and cobwebs by the years since the last trophy.
+// The trophy cabinet of a team: one trophy per win with its year, in the color of the tournament; dust and cobwebs by the years since the last trophy.
 
 const NS = "http://www.w3.org/2000/svg";
 

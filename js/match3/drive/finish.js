@@ -16,25 +16,25 @@ import { FOULED_SHOT_MAKE_FACTOR } from "../../../data/match3/shootingFoulConfig
 // The end of a possession that starts with a drive or a screen: the shot, and after a miss the rebound (js/match3/rebound).
 
 // Returns the shot: { made, kind, shooterId, defenderId, foul (the called foul or null), foulId }.
-export function takeShot(context, shooterId, kind, open, defenderPlayer, defenders, caught, assistId, helpers) {
+export function takeShot(context, shooterId, kind, open, defenderPlayer, defenders, caught, assistId, helpers, move) {
   const { log, clock } = helpers;
   const shooter = context.offense.byId[shooterId];
   // The shot leaves his hand before the shot clock runs out: with less clock left than a shot takes, it takes what is left (at least one unit).
   spend(clock, isShotClockOn(clock) ? Math.min(timeConfig.SHOT_UNITS, Math.max(timeConfig.SHOT_RESERVE_UNITS, clock.shotClock)) : timeConfig.SHOT_UNITS);
-  const chance = getShotOdds(shooter, kind, { defenderDistance: open, defender: defenderPlayer, defenders, caught, zone: zoneOf(context.floor.byId[shooterId]), transition: context.transition === true, afterPickAndRoll: context.afterScreenerId === shooterId, lob: context.lobReceiverId === shooterId }, context.ratingContext);
+  const chance = getShotOdds(shooter, kind, { defenderDistance: open, defender: defenderPlayer, defenders, caught, move, place: context.floor.byId[shooterId], zone: zoneOf(context.floor.byId[shooterId]), transition: context.transition === true, afterPickAndRoll: context.afterScreenerId === shooterId, lob: context.lobReceiverId === shooterId, passer: assistId === null || assistId === undefined ? null : context.offense.byId[assistId] }, context.ratingContext);
   context.step += 1;
   // A defender in reach may block it (plays/block.js); a blocked shot is a miss and has no foul on the shot.
   const blocking = getBlockers(context, shooterId, kind, open, defenderPlayer, defenders);
   const blocked = blocking.chance > 0 && rollChance(context.seed, context.possession, ROLL_NAMES.SHOT_BLOCK, shooterId, blocking.chance, context.step);
   const blockerId = blocked ? pickBlocker(context, shooterId, blocking.blockers) : null;
-  // The foul is rolled first: contact on the shot (a called foul or one the crew missed, not a flop) spoils it, so it goes in less often (30 Dec, Ola: and-ones were 63% of shooting fouls, the NBA's are about 28%).
+  // The foul is rolled first: contact on the shot (a called foul or one the crew missed, not a flop) spoils it, so it goes in less often.
   const foul = blocked ? null : rollShootingFoul(context, shooter, kind, open, defenderPlayer);
   const spoiled = foul !== null && foul.flopped !== true;
   context.step += 1;
   const made = !blocked && rollChance(context.seed, context.possession, ROLL_NAMES.SHOT_MAKE, shooterId, spoiled ? chance * FOULED_SHOT_MAKE_FACTOR : chance, context.step);
   const frameId = addFrame(log, snapshotFloor(context.floor, log.attackDir));
   const calledFoul = foul !== null && foul.missed !== true ? foul : null;
-  const event = pushEvent(log, "shot", shooterId, { kind, made, points: made ? SHOT_POINTS[kind] : 0, defenderId: defenderPlayer.id, openFeet: Math.round(open * 10) / 10, chance: Math.round(chance * 1000) / 1000, assistId: made ? assistId : null, fouled: calledFoul !== null, blocked, blockerId, posterizerId: made && kind === "rim" && getRating(shooter, "dunk", context.ratingContext) >= POSTERIZER_MIN_DUNK && open < POSTERIZER_MAX_DISTANCE_FEET ? shooterId : null });
+  const event = pushEvent(log, "shot", shooterId, { kind, move, made, points: made ? SHOT_POINTS[kind] : 0, defenderId: defenderPlayer.id, openFeet: Math.round(open * 10) / 10, chance: Math.round(chance * 1000) / 1000, assistId: made ? assistId : null, fouled: calledFoul !== null, blocked, blockerId, dunk: kind === "rim" && getRating(shooter, "dunk", context.ratingContext) >= POSTERIZER_MIN_DUNK, posterizerId: made && kind === "rim" && getRating(shooter, "dunk", context.ratingContext) >= POSTERIZER_MIN_DUNK && open < POSTERIZER_MAX_DISTANCE_FEET ? shooterId : null });
   event.frameId = frameId;
   const shot = { made, kind, shooterId, defenderId: defenderPlayer.id, foul: calledFoul, foulId: null };
   // The ball goes to the rim: a frame with the ball there, so the court shows the shot in the air and the make or the miss.
